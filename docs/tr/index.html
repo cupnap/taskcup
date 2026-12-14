@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini bir araya getiren ücretsiz ve açık kaynaklı bir iş kaydı takip aracı. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.","url":"https://cupnap.github.io/taskcup/tr/","inLanguage":"tr","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini bir araya getiren ücretsiz ve açık kaynaklı bir iş kaydı takip aracı. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.","url":"https://cupnap.github.io/taskcup/tr/","inLanguage":"tr","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe geçin</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Üç komutla kurulum</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Kopyalandı">Kopyala</button></div>
-    <ol><li>Docker’ı Compose ile birlikte hazırlayın. GNU Make ve <code>jq</code> da gerekli. İlk derleme için 8 GB bellek gerekir.</li><li>Komutları çalıştırın. İlk derleme birkaç dakika sürer.</li><li>Son komutun yazdırdığı özel bağlantıyı açıp yönetici hesabını oluşturun. Bağlantı tek kullanımlıktır. Böylece dışarıdan biri yeni kurulumun kontrolünü ele geçiremez.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Kopyalandı">Kopyala</button></div>
+    <ol><li>Docker ve Compose yeterli. Komutlar hazır imajları indirdiği için bilgisayarınızda hiçbir şey derlenmez.</li><li>Komutları çalıştırın. İmajlar diskte yaklaşık 2,5 GB yer kaplar ve indirme tamamlandıktan sonra ilk başlatma bir iki dakika sürer.</li><li>Son komutun yazdırdığı özel bağlantıyı açıp yönetici hesabını oluşturun. Bağlantı tek kullanımlıktır. Böylece dışarıdan biri yeni kurulumun kontrolünü ele geçiremez.</li></ol>
   </div>
-  <p class="note">Bu komutlar denemeniz için yalnızca kendi bilgisayarınızdan erişilebilen bir geliştirme derlemesi başlatır. Ekibinizle kullanmak için <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">üretim kılavuzunu</a> izleyin. Kılavuz TLS’yi, birden fazla replika çalıştırmayı, yükseltmeyi, yedeklemeyi ve kurtarmayı anlatır. Bir de <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm chart’ı</a> var.</p>
+  <p class="note">Böylece Taskcup kendi bilgisayarınızda çalışır ve ona yalnızca siz erişebilirsiniz. Ekipler için Debian veya Ubuntu sunucularına yönelik bir kurulum programı var: veritabanını ve HTTPS’yi ayarlar, yedekleme ve güncelleme için komutlar sunar. Docker ile de Docker olmadan da çalışır, zaten kullandığınız nginx, Caddy veya Traefik’in arkasında da kurulabilir. Tüm seçenekler <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">kılavuzda</a> (İngilizce) anlatılıyor. Kubernetes için bir <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm chart’ı</a> var.</p>
   <h3>Sunucu gereksinimleri</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">CPU iş parçacığı</th><th scope="col">Bellek</th><th scope="col">Disk</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Kendi bilgisayarınızda deneme</th><td data-name="CPU iş parçacığı">4</td><td data-name="Bellek">8 GB</td><td data-name="Disk">20 GB</td></tr>
+      <tr><th scope="row">Kendi bilgisayarınızda deneme</th><td data-name="CPU iş parçacığı">2</td><td data-name="Bellek">4 GB</td><td data-name="Disk">10 GB</td></tr>
       <tr><th scope="row">Aynı anda çalışan en fazla 50 kişi, 20.000 iş kaydı</th><td data-name="CPU iş parçacığı">2</td><td data-name="Bellek">4 GB</td><td data-name="Disk">20 GB</td></tr>
       <tr><th scope="row">Aynı anda çalışan en fazla 100 kişi, 100.000 iş kaydı</th><td data-name="CPU iş parçacığı">4</td><td data-name="Bellek">8 GB</td><td data-name="Disk">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Kopyalandı">Kopyala</button></div
 <section class="band know">
   <h2>Ekibiniz Taskcup’a geçmeden önce bunları okuyun</h2>
   <div class="cols">
-    <div><h3>1.0.0, herkese açık ilk sürüm</h3><p>Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin.</p></div>
+    <div><h3>Taskcup henüz genç</h3><p>Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin.</p></div>
     <div><h3>Bazı araçlardan aktarım yalnızca CSV ile mümkün</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine ve diğerleri için ayrı içe aktarma yolları var. Jira, Linear ve YouTrack’ten iş kayıtlarını CSV ile aktarabilir, ardından iş akışlarını ve panoları yeniden kurabilirsiniz.</p></div>
     <div><h3>Çevirileri yapay zekâ yaptı</h3><p>Arayüzün ve bu sitenin tamamı 15 dilde var. Bazı ifadeler hâlâ kulağa doğal gelmeyebilir. Böyle bir ifadeye rastlarsanız GitHub’da düzeltin. <a href="development/">Dilleri nasıl seçtik?</a></p></div>
     <div><h3>Sunucuyu siz yönetirsiniz</h3><p>Güncellemeler, yedekler ve internetten erişim sizin sorumluluğunuzda. Kılavuz her birini anlatıyor.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Kopyalandı">Kopyala</button></div
 <section class="band next">
   <h2>Sırada ne var</h2>
   <dl class="list">
-    <div><dt>Derlemeden kurulum</dt><dd>Hazır imajlar sayesinde Taskcup’ı kendi bilgisayarınızda derlemeden çalıştırabileceksiniz.</dd></div>
     <div><dt>Telefonda rahat kullanım</dt><dd>Taskcup’ı şimdiden tarayıcıdan yükleyip uygulama gibi açabilirsiniz. Sırada tüm ekranları gerçek iPhone ve Android telefonlarda gözden geçirmek var.</dd></div>
     <div><dt>Jira’dan CSV’siz geçiş</dt><dd>Projeleri geçmişleri, iş akışları ve panolarıyla birlikte doğrudan aktarmayı planlıyoruz.</dd></div>
   </dl>

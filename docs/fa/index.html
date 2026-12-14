@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"ردیاب رایگان و متن‌باز کارها با تابلو، اسپرینت، گردش کار، خودکارسازی، جست‌وجو و ثبت زمان. روی سرور خودتان اجرا می‌شود و محدودیتی برای تعداد کاربران ندارد.","url":"https://cupnap.github.io/taskcup/fa/","inLanguage":"fa","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"ردیاب رایگان و متن‌باز کارها با تابلو، اسپرینت، گردش کار، خودکارسازی، جست‌وجو و ثبت زمان. روی سرور خودتان اجرا می‌شود و محدودیتی برای تعداد کاربران ندارد.","url":"https://cupnap.github.io/taskcup/fa/","inLanguage":"fa","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">رفتن به محتوا</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>نصب با سه فرمان</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="کپی شد">کپی</button></div>
-    <ol><li>Docker با Compose، همچنین GNU Make و <code>jq</code> را آماده کنید. برای ساخت اول 8 گیگابایت حافظه لازم است.</li><li>فرمان‌ها را اجرا کنید. ساخت اول چند دقیقه طول می‌کشد.</li><li>پیوند خصوصی را که فرمان آخر چاپ می‌کند باز کنید و حساب مدیر را بسازید. پیوند فقط یک‌بار کار می‌کند تا فرد دیگری نتواند کنترل نصب تازه را به دست بگیرد.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="کپی شد">کپی</button></div>
+    <ol><li>فقط به Docker همراه با Compose نیاز دارید. این فرمان‌ها ایمیج‌های آماده را دانلود می‌کنند و چیزی روی رایانهٔ شما ساخته نمی‌شود.</li><li>فرمان‌ها را اجرا کنید. ایمیج‌ها حدود 2.5 گیگابایت فضا اشغال می‌کنند و وقتی دانلودشان تمام شد، اولین راه‌اندازی یکی دو دقیقه طول می‌کشد.</li><li>پیوند خصوصی را که فرمان آخر چاپ می‌کند باز کنید و حساب مدیر را بسازید. پیوند فقط یک‌بار کار می‌کند تا فرد دیگری نتواند کنترل نصب تازه را به دست بگیرد.</li></ol>
   </div>
-  <p class="note">با این فرمان‌ها نسخهٔ توسعه برای بررسی اولیه بالا می‌آید و فقط روی رایانهٔ خودتان در دسترس است. برای استفادهٔ تیمی، <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">راهنمای راه‌اندازی در محیط عملیاتی</a> را دنبال کنید. راهنما TLS، اجرای چند نمونه، ارتقا، پشتیبان‌گیری و بازیابی را توضیح می‌دهد. <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">چارت Helm</a> هم در دسترس است.</p>
+  <p class="note">به این ترتیب Taskcup روی رایانهٔ خودتان اجرا می‌شود و فقط خودتان به آن دسترسی دارید. برای استفادهٔ تیمی، یک نصب‌کننده برای سرورهای Debian یا Ubuntu هست که پایگاه‌داده و HTTPS را تنظیم می‌کند و فرمان‌هایی برای پشتیبان‌گیری و به‌روزرسانی در اختیارتان می‌گذارد. با Docker و بدون آن کار می‌کند و می‌تواند پشت nginx، Caddy یا Traefik که از قبل دارید قرار بگیرد. همهٔ روش‌ها در <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">راهنما</a> (به انگلیسی) توضیح داده شده‌اند. برای Kubernetes هم <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">چارت Helm</a> هست.</p>
   <h3>سرور به چه نیاز دارد؟</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">رشته‌های CPU</th><th scope="col">حافظه</th><th scope="col">دیسک</th></tr></thead>
     <tbody>
-      <tr><th scope="row">بررسی اولیه روی رایانهٔ خودتان</th><td data-name="رشته‌های CPU">4</td><td data-name="حافظه">8 GB</td><td data-name="دیسک">20 GB</td></tr>
+      <tr><th scope="row">بررسی اولیه روی رایانهٔ خودتان</th><td data-name="رشته‌های CPU">2</td><td data-name="حافظه">4 GB</td><td data-name="دیسک">10 GB</td></tr>
       <tr><th scope="row">کار هم‌زمان تا 50 نفر، 20,000 مورد کاری</th><td data-name="رشته‌های CPU">2</td><td data-name="حافظه">4 GB</td><td data-name="دیسک">20 GB</td></tr>
       <tr><th scope="row">کار هم‌زمان تا 100 نفر، 100,000 مورد کاری</th><td data-name="رشته‌های CPU">4</td><td data-name="حافظه">8 GB</td><td data-name="دیسک">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="کپی شد">کپی</button></div>
 <section class="band know">
   <h2>پیش از جابه‌جایی تیم این‌ها را بخوانید</h2>
   <div class="cols">
-    <div><h3>1.0.0 اولین نسخهٔ عمومی است</h3><p>آزمون‌های خودکار مجوزها، ارتقا و نصب‌هایی با 200,000 مورد کاری را پوشش می‌دهند. تجربهٔ استفادهٔ طولانی در محیط عملیاتی هنوز در پیش است. پشتیبان بگیرید و روی یک کپی، روال کاری خودتان را امتحان کنید.</p></div>
+    <div><h3>Taskcup هنوز جوان است</h3><p>آزمون‌های خودکار مجوزها، ارتقا و نصب‌هایی با 200,000 مورد کاری را پوشش می‌دهند. تجربهٔ استفادهٔ طولانی در محیط عملیاتی هنوز در پیش است. پشتیبان بگیرید و روی یک کپی، روال کاری خودتان را امتحان کنید.</p></div>
     <div><h3>از بعضی ردیاب‌ها فقط با CSV می‌شود مهاجرت کرد</h3><p>برای Trello، Asana، monday.com، ClickUp، GitHub Issues، Redmine و چند ابزار دیگر راه ورود دادهٔ جداگانه هست. از Jira، Linear و YouTrack می‌توانید موارد کاری را با CSV بیاورید و بعد گردش‌های کار و تابلوها را دوباره تنظیم کنید.</p></div>
     <div><h3>ترجمه‌ها کار هوش مصنوعی است</h3><p>رابط کاربری و این وب‌سایت در هر 15 زبان کامل‌اند. بعضی عبارت‌ها شاید هنوز روان نباشند. اگر به یکی برخوردید، در GitHub اصلاحش کنید. <a href="development/">زبان‌ها را چطور انتخاب کردیم؟</a></p></div>
     <div><h3>سرور را خودتان می‌گردانید</h3><p>به‌روزرسانی، پشتیبان‌گیری و دسترسی از اینترنت به عهدهٔ شماست. راهنما هر سه را توضیح می‌دهد.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="کپی شد">کپی</button></div>
 <section class="band next">
   <h2>برنامه‌های بعدی</h2>
   <dl class="list">
-    <div><dt>نصب بدون ساختن برنامه</dt><dd>با ایمیج‌های آماده می‌توانید Taskcup را بدون نیاز به ساخت روی رایانهٔ خودتان اجرا کنید.</dd></div>
     <div><dt>راحت روی گوشی</dt><dd>همین حالا هم می‌توانید Taskcup را از مرورگر نصب کنید و مثل یک برنامه باز کنید. قدم بعدی بررسی همهٔ صفحه‌ها روی آیفون و گوشی‌های اندرویدی واقعی است.</dd></div>
     <div><dt>مهاجرت از Jira بدون CSV</dt><dd>می‌خواهیم پروژه‌ها را به‌طور مستقیم و همراه با تاریخچه، گردش‌های کار و تابلوهایشان منتقل کنیم.</dd></div>
   </dl>

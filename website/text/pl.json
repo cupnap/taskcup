@@ -122,16 +122,16 @@
   "copy": "Kopiuj",
   "copied": "Skopiowano",
   "steps": [
-    "Do instalacji potrzebujesz Dockera z Compose, GNU Make i <code>jq</code>. Na pierwszą kompilację przeznacz 8 GB pamięci.",
-    "Wykonaj polecenia. Pierwsza kompilacja zajmie kilka minut.",
+    "Potrzebujesz tylko Dockera z Compose. Polecenia pobiorą gotowe obrazy, więc na twoim komputerze nic się nie buduje.",
+    "Wykonaj polecenia. Obrazy zajmą około 2,5 GB na dysku, a po ich pobraniu pierwsze uruchomienie potrwa minutę lub dwie.",
     "Otwórz prywatny link wyświetlony przez ostatnie polecenie i utwórz konto administratora. Link działa tylko raz, więc osoba postronna nie przejmie nowej instalacji."
   ],
-  "prod": "Te polecenia uruchomią wersję deweloperską na próbę. Będzie dostępna tylko na twoim komputerze. Jeśli Taskcup ma służyć zespołowi, skorzystaj z <a href=\"{blob}docker/production/OPERATIONS.txt\">instrukcji wdrożenia produkcyjnego</a>. Opisuje ona TLS, uruchamianie kilku replik, aktualizacje, kopie zapasowe i odtwarzanie danych. Jest też <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "prod": "W ten sposób uruchomisz Taskcup na własnym komputerze i tylko ty będziesz mieć do niego dostęp. Dla zespołu przygotowaliśmy instalator na serwer z Debianem lub Ubuntu: konfiguruje bazę danych i HTTPS oraz daje polecenia do kopii zapasowych i aktualizacji. Działa z Dockerem i bez niego, także za nginx, Caddy lub Traefik, jeśli już ich używasz. Wszystkie możliwości opisuje <a href=\"{blob}docker/production/OPERATIONS.txt\">instrukcja</a> (po angielsku). Dla Kubernetesa jest <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
   "wordP": "Kubek zadań. Cupnap trzyma swoje programy na półce jak kubki – każdy do innej pracy. Taskcup jest pierwszym z nich.",
   "knowH": "Przeczytaj przed migracją zespołu",
   "know": [
     [
-      "1.0.0 to pierwsze publiczne wydanie",
+      "Taskcup jest jeszcze młody",
       "Automatyczne testy sprawdzają uprawnienia, aktualizacje i instalacje z 200 000 zgłoszeń. Długotrwałe użytkowanie na produkcji dopiero przed nami, więc rób kopie zapasowe i wypróbuj swój przepływ pracy na kopii."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Co dalej",
   "next": [
-    [
-      "Instalacja bez budowania",
-      "Dzięki gotowym obrazom uruchomisz Taskcup bez budowania go na własnym komputerze."
-    ],
     [
       "Wygoda na telefonie",
       "Już teraz możesz zainstalować Taskcup z przeglądarki i otwierać go jak aplikację. Potem chcemy sprawdzić wszystkie ekrany na prawdziwych iPhone’ach i telefonach z Androidem."

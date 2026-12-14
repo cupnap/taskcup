@@ -122,16 +122,16 @@
   "copy": "Copier",
   "copied": "Copié",
   "steps": [
-    "Il vous faut Docker avec Compose, GNU Make et <code>jq</code>. Prévoyez aussi 8 Go de mémoire pour le premier build.",
-    "Lancez les commandes. Le premier build prend quelques minutes.",
+    "Il vous faut seulement Docker avec Compose. Les commandes téléchargent des images prêtes à l’emploi, rien n’est donc compilé sur votre ordinateur.",
+    "Lancez les commandes. Les images occupent environ 2,5 Go sur le disque. Une fois le téléchargement terminé, le premier démarrage prend une à deux minutes.",
     "Ouvrez le lien privé affiché par la dernière commande et créez le compte administrateur. Le lien ne sert qu’une fois, pour éviter qu’un tiers ne prenne le contrôle d’une nouvelle installation."
   ],
-  "prod": "Ces commandes lancent une version de développement pour découvrir Taskcup. Elle n’est accessible que depuis votre ordinateur. Si vous voulez utiliser Taskcup en équipe, suivez le <a href=\"{blob}docker/production/OPERATIONS.txt\">guide de mise en production</a>. Il explique comment configurer TLS, déployer plusieurs répliques, effectuer les mises à niveau, sauvegarder et restaurer. Vous trouverez aussi un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "prod": "Taskcup tourne alors sur votre ordinateur, et vous êtes la seule personne à pouvoir y accéder. Pour une équipe, il existe un programme d’installation pour les serveurs Debian ou Ubuntu : il configure la base de données et HTTPS, puis vous donne des commandes pour les sauvegardes et les mises à jour. Il fonctionne avec ou sans Docker, et aussi derrière le nginx, Caddy ou Traefik que vous utilisez déjà. Le <a href=\"{blob}docker/production/OPERATIONS.txt\">guide</a> (en anglais) décrit toutes les possibilités. Pour Kubernetes, il y a un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
   "wordP": "Une tasse de tâches. Chez Cupnap, les programmes sont rangés comme des tasses sur une étagère, chacune dédiée à un type de travail. Taskcup est la première.",
   "knowH": "À lire avant de faire migrer votre équipe",
   "know": [
     [
-      "1.0.0 est la première publication accessible à tous",
+      "Taskcup est encore jeune",
       "Les tests automatisés couvrent les autorisations, les mises à niveau et les installations avec 200 000 tickets. Taskcup n’a pas encore servi longtemps en production. Faites des sauvegardes et testez votre workflow sur une copie."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "La suite",
   "next": [
-    [
-      "Installer sans compiler",
-      "Grâce à des images prêtes à l’emploi, vous pourrez démarrer Taskcup sans le compiler sur votre machine."
-    ],
     [
       "Confortable sur téléphone",
       "Vous pouvez déjà installer Taskcup depuis le navigateur et l’ouvrir comme une application. Nous voulons maintenant vérifier tous les écrans sur de vrais iPhone et téléphones Android."

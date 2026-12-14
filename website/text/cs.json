@@ -122,16 +122,16 @@
   "copy": "Kopírovat",
   "copied": "Zkopírováno",
   "steps": [
-    "Připravte si Docker s Compose, GNU Make a <code>jq</code>. Na první sestavení vyhraďte 8 GB paměti.",
-    "Spusťte příkazy. První sestavení zabere pár minut.",
+    "Potřebujete jen Docker s Compose. Příkazy stáhnou hotové obrazy, takže se na vašem počítači nic nesestavuje.",
+    "Spusťte příkazy. Obrazy zaberou na disku asi 2,5 GB a první spuštění po stažení trvá minutu až dvě.",
     "Otevřete soukromý odkaz, který vypíše poslední příkaz, a vytvořte účet správce. Odkaz je jednorázový, takže novou instalaci nemůže převzít nikdo cizí."
   ],
-  "prod": "Tím spustíte vývojové sestavení na vyzkoušení, dostupné jen na vašem počítači. Při nasazení pro tým se řiďte <a href=\"{blob}docker/production/OPERATIONS.txt\">příručkou k produkčnímu provozu</a>. Popisuje TLS, provoz více replik, aktualizace, zálohování i obnovu. K dispozici je také <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart pro Helm</a>.",
+  "prod": "Taskcup takto běží na vašem počítači a nikdo jiný k němu nemá přístup. Pro tým je tu instalátor na server s Debianem nebo Ubuntu: nastaví databázi i HTTPS a dá vám příkazy pro zálohy a aktualizace. Funguje s Dockerem i bez něj, a to i za nginxem, Caddy nebo Traefikem, který už používáte. Všechny možnosti popisuje <a href=\"{blob}docker/production/OPERATIONS.txt\">příručka</a> (v angličtině). Pro Kubernetes je k dispozici <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart pro Helm</a>.",
   "wordP": "Hrnek plný úkolů. Cupnap má své programy jako hrnky na polici – každý na jinou práci. Taskcup je ten první.",
   "knowH": "Co si přečíst, než s týmem přejdete na Taskcup",
   "know": [
     [
-      "1.0.0 je první veřejná verze",
+      "Taskcup je ještě mladý",
       "Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Co bude dál",
   "next": [
-    [
-      "Instalace bez sestavování",
-      "Díky hotovým obrazům spustíte Taskcup, aniž byste ho museli sestavovat na svém počítači."
-    ],
     [
       "Pohodlí na telefonu",
       "Taskcup už teď můžete nainstalovat z prohlížeče a otevírat jako aplikaci. Dále chceme projít všechny obrazovky na skutečných iPhonech a telefonech s Androidem."

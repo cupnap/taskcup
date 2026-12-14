@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Pelacak tugas gratis dengan kode sumber terbuka, papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu. Berjalan di server Anda sendiri, berapa pun jumlah penggunanya.","url":"https://cupnap.github.io/taskcup/id/","inLanguage":"id","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Pelacak tugas gratis dengan kode sumber terbuka, papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu. Berjalan di server Anda sendiri, berapa pun jumlah penggunanya.","url":"https://cupnap.github.io/taskcup/id/","inLanguage":"id","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Langsung ke isi</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Pasang dengan tiga perintah</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Disalin">Salin</button></div>
-    <ol><li>Siapkan Docker dengan Compose, GNU Make, dan <code>jq</code>, serta 8 GB memori untuk build pertama.</li><li>Jalankan perintahnya. Build pertama memakan waktu beberapa menit.</li><li>Buka tautan privat yang ditampilkan oleh perintah terakhir, lalu buat akun administrator. Tautan itu hanya berlaku sekali agar orang lain tidak bisa mengambil alih instalasi baru.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Disalin">Salin</button></div>
+    <ol><li>Anda hanya perlu Docker dengan Compose. Perintahnya mengunduh image yang sudah jadi, sehingga Anda tidak perlu melakukan build apa pun di komputer.</li><li>Jalankan perintahnya. Image memakan sekitar 2,5 GB ruang disk. Setelah terunduh, Taskcup memerlukan satu sampai dua menit untuk pertama kali menyala.</li><li>Buka tautan privat yang ditampilkan oleh perintah terakhir, lalu buat akun administrator. Tautan itu hanya berlaku sekali agar orang lain tidak bisa mengambil alih instalasi baru.</li></ol>
   </div>
-  <p class="note">Perintah ini menjalankan build pengembangan untuk dicoba di komputer Anda, dan hanya bisa diakses dari sana. Untuk dipakai bersama tim, ikuti <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">panduan produksi</a>. Panduan itu mencakup TLS, beberapa replika, pemutakhiran, pencadangan, dan pemulihan. Ada juga <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart Helm</a>.</p>
+  <p class="note">Dengan cara ini, Taskcup berjalan di komputer pribadi Anda sehingga hanya Anda yang bisa mengaksesnya. Untuk tim, gunakan penginstal bagi server Debian atau Ubuntu. Penginstal itu akan menyiapkan basis data dan HTTPS, serta memberikan perintah untuk pencadangan dan pembaruan. Penginstal bisa dipakai dengan atau tanpa Docker, dan dapat berjalan di belakang nginx, Caddy, atau Traefik yang sudah Anda miliki. Semua opsi dijelaskan dalam <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">panduan</a> (berbahasa Inggris). Bagi pengguna Kubernetes, tersedia <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart Helm</a>.</p>
   <h3>Kebutuhan server</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">Thread CPU</th><th scope="col">Memori</th><th scope="col">Disk</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Mencoba di komputer sendiri</th><td data-name="Thread CPU">4</td><td data-name="Memori">8 GB</td><td data-name="Disk">20 GB</td></tr>
+      <tr><th scope="row">Mencoba di komputer sendiri</th><td data-name="Thread CPU">2</td><td data-name="Memori">4 GB</td><td data-name="Disk">10 GB</td></tr>
       <tr><th scope="row">Hingga 50 orang bekerja bersamaan, 20.000 tugas</th><td data-name="Thread CPU">2</td><td data-name="Memori">4 GB</td><td data-name="Disk">20 GB</td></tr>
       <tr><th scope="row">Hingga 100 orang bekerja bersamaan, 100.000 tugas</th><td data-name="Thread CPU">4</td><td data-name="Memori">8 GB</td><td data-name="Disk">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Disalin">Salin</button></div>
 <section class="band know">
   <h2>Baca ini sebelum mengajak tim pindah</h2>
   <div class="cols">
-    <div><h3>1.0.0 adalah rilis publik pertama</h3><p>Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data.</p></div>
+    <div><h3>Taskcup masih muda</h3><p>Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data.</p></div>
     <div><h3>Dari beberapa pelacak, tugas hanya bisa dipindah lewat CSV</h3><p>Ada impor khusus dari Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, dan lainnya. Dari Jira, Linear, dan YouTrack, Anda bisa memindahkan tugas lewat CSV, lalu menyiapkan kembali alur kerja dan papan.</p></div>
     <div><h3>Terjemahannya dibuat oleh AI</h3><p>Antarmuka dan situs ini tersedia lengkap dalam 15 bahasa. Beberapa kalimat mungkin masih terdengar janggal. Kalau menemukannya, perbaiki di GitHub. <a href="development/">Cara kami memilih bahasa</a></p></div>
     <div><h3>Anda yang mengelola server</h3><p>Pemutakhiran, pencadangan, dan akses dari internet adalah tanggung jawab Anda. Panduan menjelaskan ketiganya.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Disalin">Salin</button></div>
 <section class="band next">
   <h2>Rencana berikutnya</h2>
   <dl class="list">
-    <div><dt>Pemasangan tanpa build</dt><dd>Dengan image siap pakai, Anda bisa langsung menjalankan Taskcup tanpa perlu membangunnya di komputer Anda.</dd></div>
     <div><dt>Nyaman di ponsel</dt><dd>Taskcup sudah bisa dipasang dari peramban dan dibuka seperti aplikasi. Berikutnya kami ingin memeriksa semua layar di iPhone dan ponsel Android sungguhan.</dd></div>
     <div><dt>Pindah dari Jira tanpa CSV</dt><dd>Kami berencana memindahkan proyek secara langsung, lengkap dengan riwayat, alur kerja, dan papannya.</dd></div>
   </dl>

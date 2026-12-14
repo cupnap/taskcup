@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="site.css">
 <script src="theme.js"></script>
 <script src="language.js" data-languages="en es de ja fr pt-BR ru it nl pl tr id zh-CN fa cs"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Free, open-source issue tracker with boards, sprints, workflows, automation, search and time tracking. Runs on your own server for any number of people.","url":"https://cupnap.github.io/taskcup/","inLanguage":"en","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Free, open-source issue tracker with boards, sprints, workflows, automation, search and time tracking. Runs on your own server for any number of people.","url":"https://cupnap.github.io/taskcup/","inLanguage":"en","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -132,17 +132,17 @@
 <section class="band install" id="install">
   <h2>Three commands to install it</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Copied">Copy</button></div>
-    <ol><li>Have Docker with Compose, GNU Make and <code>jq</code> ready, and 8 GB of memory for the first build.</li><li>Run the commands. The first build takes a few minutes.</li><li>Open the private link that the last command prints and create the administrator. The link works once, so a stranger cannot take over a new installation.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Copied">Copy</button></div>
+    <ol><li>You only need Docker with Compose. The commands download ready-made images, so nothing is built on your computer.</li><li>Run the commands. The images take up about 2.5 GB of disk space, and once they are downloaded, the first start takes a minute or two.</li><li>Open the private link that the last command prints and create the administrator. The link works once, so a stranger cannot take over a new installation.</li></ol>
   </div>
-  <p class="note">This starts a development build for a first look, visible only on your computer. For a team, follow the <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">production guide</a>: it covers TLS, several replicas, upgrades, backup and recovery. There is also a <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm chart</a>.</p>
+  <p class="note">This runs Taskcup on your own computer, where only you can see it. For a team, use the installer for a Debian or Ubuntu server: it sets up the database and HTTPS and gives you commands for backups and updates. It works with Docker or without it, and it can run behind the nginx, Caddy or Traefik you already have. The <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">guide</a> explains every option. For Kubernetes there is a <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm chart</a>.</p>
   <h3>What the server needs</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">CPU threads</th><th scope="col">Memory</th><th scope="col">Disk</th></tr></thead>
     <tbody>
-      <tr><th scope="row">A first look on your own computer</th><td data-name="CPU threads">4</td><td data-name="Memory">8 GB</td><td data-name="Disk">20 GB</td></tr>
+      <tr><th scope="row">A first look on your own computer</th><td data-name="CPU threads">2</td><td data-name="Memory">4 GB</td><td data-name="Disk">10 GB</td></tr>
       <tr><th scope="row">Up to 50 people working at the same time, 20,000 issues</th><td data-name="CPU threads">2</td><td data-name="Memory">4 GB</td><td data-name="Disk">20 GB</td></tr>
       <tr><th scope="row">Up to 100 people working at the same time, 100,000 issues</th><td data-name="CPU threads">4</td><td data-name="Memory">8 GB</td><td data-name="Disk">40 GB</td></tr>
     </tbody>
@@ -156,7 +156,7 @@ make up</pre><button type="button" data-done="Copied">Copy</button></div>
 <section class="band know">
   <h2>Read this before you move your team</h2>
   <div class="cols">
-    <div><h3>1.0.0 is the first public release</h3><p>Automated tests cover permissions, upgrades and installations with 200,000 issues. Long production use is still ahead, so keep backups and try your own process on a copy.</p></div>
+    <div><h3>Taskcup is still young</h3><p>Automated tests cover permissions, upgrades and installations with 200,000 issues. Long production use is still ahead, so keep backups and try your own process on a copy.</p></div>
     <div><h3>Some trackers move over only through CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine and others have their own import. From Jira, Linear and YouTrack you can bring issues as CSV, then set up workflows and boards again.</p></div>
     <div><h3>AI made the translations</h3><p>The interface and this website are complete in 15 languages. Some phrases may still sound unnatural. If you notice one, correct it on GitHub. <a href="development/">How we chose the languages</a></p></div>
     <div><h3>You run the server</h3><p>Updates, backups and access from the internet are your job. The guide describes each of them.</p></div>
@@ -165,7 +165,6 @@ make up</pre><button type="button" data-done="Copied">Copy</button></div>
 <section class="band next">
   <h2>What comes next</h2>
   <dl class="list">
-    <div><dt>Installation without a build</dt><dd>Ready-made images will let you start Taskcup without compiling it on your own machine.</dd></div>
     <div><dt>Phone-friendly</dt><dd>You can already install Taskcup from the browser and open it like an app. Next, we want to go through every screen on real iPhones and Android phones.</dd></div>
     <div><dt>Moving from Jira without CSV</dt><dd>We plan to bring projects over directly, together with their history, workflows and boards.</dd></div>
   </dl>

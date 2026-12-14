@@ -122,16 +122,16 @@
   "copy": "复制",
   "copied": "已复制",
   "steps": [
-    "准备好带 Compose 的 Docker、GNU Make 和 <code>jq</code>。首次构建需要 8 GB 内存。",
-    "运行命令。第一次构建需要几分钟。",
+    "只需要带 Compose 的 Docker。命令会下载现成的镜像，不用在你的电脑上构建。",
+    "运行命令。镜像约占 2.5 GB 磁盘空间，下载完成后，第一次启动需要一两分钟。",
     "最后一条命令会输出一个非公开的链接。打开它来创建管理员帐户。链接只能用一次，外人就没法接管刚安装的环境。"
   ],
-  "prod": "这样启动的是供试用的开发构建，只能从你自己的电脑访问。如果要给团队使用，请按<a href=\"{blob}docker/production/OPERATIONS.txt\">生产环境部署指南</a>操作。指南涵盖 TLS、多副本、升级、备份和恢复。我们也提供 <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm Chart</a>。",
+  "prod": "这样 Taskcup 就在你自己的电脑上运行，只有你能访问。如果要给团队使用，可以用安装程序把它装到 Debian 或 Ubuntu 服务器上：它会配置好数据库和 HTTPS，并提供备份和更新命令。有没有 Docker 都能安装，也可以放在你已有的 nginx、Caddy 或 Traefik 后面。<a href=\"{blob}docker/production/OPERATIONS.txt\">指南</a>（英文）介绍了所有安装方式。Kubernetes 可以使用 <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm Chart</a>。",
   "wordP": "Taskcup，直译就是“一杯任务”。Cupnap 把程序看作架子上的杯子，每只杯子负责一类工作，而 Taskcup 是架子上最早放上去的那一只。",
   "knowH": "团队迁移前请先看看",
   "know": [
     [
-      "1.0.0 是首次公开发布",
+      "Taskcup 还很年轻",
       "我们用自动化测试检查权限、升级和有 20 万个事项的安装环境。目前还没有长期在生产环境运行的经验，请做好备份，先用副本试跑你自己的工作流。"
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "接下来的计划",
   "next": [
-    [
-      "无需构建即可安装",
-      "我们会提供现成的镜像，你不必在自己的电脑上构建就能启动 Taskcup。"
-    ],
     [
       "在手机上更好用",
       "现在就可以从浏览器安装 Taskcup，像应用一样打开。接下来，我们想在真实的 iPhone 和安卓手机上逐一检查所有界面。"

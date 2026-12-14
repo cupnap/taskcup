@@ -122,16 +122,16 @@
   "copy": "Kopieren",
   "copied": "Kopiert",
   "steps": [
-    "Sie brauchen Docker mit Compose, GNU Make und <code>jq</code>. Für den ersten Build sind außerdem 8 GB Arbeitsspeicher nötig.",
-    "Führen Sie die Befehle aus. Der erste Build dauert ein paar Minuten.",
+    "Sie brauchen nur Docker mit Compose. Die Befehle laden fertige Images herunter, auf Ihrem Rechner wird also nichts gebaut.",
+    "Führen Sie die Befehle aus. Die Images belegen etwa 2,5 GB Speicherplatz, und nach dem Herunterladen dauert der erste Start ein bis zwei Minuten.",
     "Öffnen Sie den privaten Link, den der letzte Befehl ausgibt, und legen Sie das Administratorkonto an. Der Link funktioniert nur einmal. So können Unbefugte keine neue Installation übernehmen."
   ],
-  "prod": "Damit starten Sie zum Ausprobieren einen Entwicklungsbuild, der nur auf Ihrem Rechner erreichbar ist. Wenn Ihr Team Taskcup einsetzen will, folgen Sie der <a href=\"{blob}docker/production/OPERATIONS.txt\">Anleitung für den Produktivbetrieb</a>. Sie beschreibt TLS, den Betrieb mit mehreren Instanzen, Upgrades, Sicherung und Wiederherstellung. Es gibt auch ein <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm-Chart</a>.",
+  "prod": "So läuft Taskcup auf Ihrem eigenen Rechner, und nur Sie können darauf zugreifen. Für ein Team gibt es einen Installer für Server mit Debian oder Ubuntu: Er richtet die Datenbank und HTTPS ein und stellt Befehle für Sicherungen und Updates bereit. Er funktioniert mit und ohne Docker, auch hinter einem bereits vorhandenen nginx, Caddy oder Traefik. Die <a href=\"{blob}docker/production/OPERATIONS.txt\">Anleitung</a> (auf Englisch) beschreibt alle Varianten. Für Kubernetes gibt es ein <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm-Chart</a>.",
   "wordP": "Eine Tasse voller Aufgaben. Bei Cupnap stehen die Programme wie Tassen im Regal, jede für eine Art von Arbeit. Taskcup ist die erste davon.",
   "knowH": "Vor dem Umzug Ihres Teams",
   "know": [
     [
-      "1.0.0 ist das erste öffentliche Release",
+      "Taskcup ist noch jung",
       "Automatisierte Tests prüfen Berechtigungen, Upgrades und Installationen mit 200.000 Vorgängen. Taskcup hat noch keinen längeren Produktiveinsatz hinter sich. Legen Sie deshalb Sicherungskopien an und probieren Sie Ihren Workflow auf einer Kopie aus."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Wie es weitergeht",
   "next": [
-    [
-      "Installation ohne Build",
-      "Mit fertigen Images starten Sie Taskcup, ohne es auf Ihrem Rechner zu bauen."
-    ],
     [
       "Bequem auf dem Smartphone",
       "Schon jetzt können Sie Taskcup aus dem Browser installieren und wie eine App öffnen. Als Nächstes wollen wir alle Ansichten auf echten iPhones und Android-Geräten durchgehen."

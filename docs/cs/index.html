@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Bezplatný nástroj pro správu úloh s otevřeným kódem. Má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání a evidenci času. Běží na vašem serveru a počet uživatelů není omezený.","url":"https://cupnap.github.io/taskcup/cs/","inLanguage":"cs","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Bezplatný nástroj pro správu úloh s otevřeným kódem. Má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání a evidenci času. Běží na vašem serveru a počet uživatelů není omezený.","url":"https://cupnap.github.io/taskcup/cs/","inLanguage":"cs","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Přeskočit na obsah</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Instalace třemi příkazy</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Zkopírováno">Kopírovat</button></div>
-    <ol><li>Připravte si Docker s Compose, GNU Make a <code>jq</code>. Na první sestavení vyhraďte 8 GB paměti.</li><li>Spusťte příkazy. První sestavení zabere pár minut.</li><li>Otevřete soukromý odkaz, který vypíše poslední příkaz, a vytvořte účet správce. Odkaz je jednorázový, takže novou instalaci nemůže převzít nikdo cizí.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Zkopírováno">Kopírovat</button></div>
+    <ol><li>Potřebujete jen Docker s Compose. Příkazy stáhnou hotové obrazy, takže se na vašem počítači nic nesestavuje.</li><li>Spusťte příkazy. Obrazy zaberou na disku asi 2,5 GB a první spuštění po stažení trvá minutu až dvě.</li><li>Otevřete soukromý odkaz, který vypíše poslední příkaz, a vytvořte účet správce. Odkaz je jednorázový, takže novou instalaci nemůže převzít nikdo cizí.</li></ol>
   </div>
-  <p class="note">Tím spustíte vývojové sestavení na vyzkoušení, dostupné jen na vašem počítači. Při nasazení pro tým se řiďte <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">příručkou k produkčnímu provozu</a>. Popisuje TLS, provoz více replik, aktualizace, zálohování i obnovu. K dispozici je také <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart pro Helm</a>.</p>
+  <p class="note">Taskcup takto běží na vašem počítači a nikdo jiný k němu nemá přístup. Pro tým je tu instalátor na server s Debianem nebo Ubuntu: nastaví databázi i HTTPS a dá vám příkazy pro zálohy a aktualizace. Funguje s Dockerem i bez něj, a to i za nginxem, Caddy nebo Traefikem, který už používáte. Všechny možnosti popisuje <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">příručka</a> (v angličtině). Pro Kubernetes je k dispozici <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart pro Helm</a>.</p>
   <h3>Požadavky na server</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">Vlákna CPU</th><th scope="col">Paměť</th><th scope="col">Disk</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Vyzkoušení na vlastním počítači</th><td data-name="Vlákna CPU">4</td><td data-name="Paměť">8 GB</td><td data-name="Disk">20 GB</td></tr>
+      <tr><th scope="row">Vyzkoušení na vlastním počítači</th><td data-name="Vlákna CPU">2</td><td data-name="Paměť">4 GB</td><td data-name="Disk">10 GB</td></tr>
       <tr><th scope="row">Až 50 lidí pracujících současně, 20 000 úloh</th><td data-name="Vlákna CPU">2</td><td data-name="Paměť">4 GB</td><td data-name="Disk">20 GB</td></tr>
       <tr><th scope="row">Až 100 lidí pracujících současně, 100 000 úloh</th><td data-name="Vlákna CPU">4</td><td data-name="Paměť">8 GB</td><td data-name="Disk">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Zkopírováno">Kopírovat</button>
 <section class="band know">
   <h2>Co si přečíst, než s týmem přejdete na Taskcup</h2>
   <div class="cols">
-    <div><h3>1.0.0 je první veřejná verze</h3><p>Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii.</p></div>
+    <div><h3>Taskcup je ještě mladý</h3><p>Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii.</p></div>
     <div><h3>Z některých nástrojů lze úlohy převést jen přes CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine a další mají vlastní import. Ze systémů Jira, Linear a YouTrack můžete úlohy převést přes CSV a pak pracovní postupy a tabule nastavit znovu.</p></div>
     <div><h3>Překlady vytvořila AI</h3><p>Celé rozhraní i celý tento web jsou dostupné v 15 jazycích. Některé formulace můžou pořád znít nepřirozeně. Pokud na takovou narazíte, opravte ji na GitHubu. <a href="development/">Jak jsme vybírali jazyky</a></p></div>
     <div><h3>Server spravujete vy</h3><p>Aktualizace, zálohy i přístup z internetu jsou na vás. Příručka popisuje každý z těchto kroků.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Zkopírováno">Kopírovat</button>
 <section class="band next">
   <h2>Co bude dál</h2>
   <dl class="list">
-    <div><dt>Instalace bez sestavování</dt><dd>Díky hotovým obrazům spustíte Taskcup, aniž byste ho museli sestavovat na svém počítači.</dd></div>
     <div><dt>Pohodlí na telefonu</dt><dd>Taskcup už teď můžete nainstalovat z prohlížeče a otevírat jako aplikaci. Dále chceme projít všechny obrazovky na skutečných iPhonech a telefonech s Androidem.</dd></div>
     <div><dt>Přechod z Jiry bez CSV</dt><dd>Plánujeme převádět projekty přímo, i s historií, pracovními postupy a tabulemi.</dd></div>
   </dl>

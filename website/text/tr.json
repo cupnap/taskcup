@@ -122,16 +122,16 @@
   "copy": "Kopyala",
   "copied": "Kopyalandı",
   "steps": [
-    "Docker’ı Compose ile birlikte hazırlayın. GNU Make ve <code>jq</code> da gerekli. İlk derleme için 8 GB bellek gerekir.",
-    "Komutları çalıştırın. İlk derleme birkaç dakika sürer.",
+    "Docker ve Compose yeterli. Komutlar hazır imajları indirdiği için bilgisayarınızda hiçbir şey derlenmez.",
+    "Komutları çalıştırın. İmajlar diskte yaklaşık 2,5 GB yer kaplar ve indirme tamamlandıktan sonra ilk başlatma bir iki dakika sürer.",
     "Son komutun yazdırdığı özel bağlantıyı açıp yönetici hesabını oluşturun. Bağlantı tek kullanımlıktır. Böylece dışarıdan biri yeni kurulumun kontrolünü ele geçiremez."
   ],
-  "prod": "Bu komutlar denemeniz için yalnızca kendi bilgisayarınızdan erişilebilen bir geliştirme derlemesi başlatır. Ekibinizle kullanmak için <a href=\"{blob}docker/production/OPERATIONS.txt\">üretim kılavuzunu</a> izleyin. Kılavuz TLS’yi, birden fazla replika çalıştırmayı, yükseltmeyi, yedeklemeyi ve kurtarmayı anlatır. Bir de <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm chart’ı</a> var.",
+  "prod": "Böylece Taskcup kendi bilgisayarınızda çalışır ve ona yalnızca siz erişebilirsiniz. Ekipler için Debian veya Ubuntu sunucularına yönelik bir kurulum programı var: veritabanını ve HTTPS’yi ayarlar, yedekleme ve güncelleme için komutlar sunar. Docker ile de Docker olmadan da çalışır, zaten kullandığınız nginx, Caddy veya Traefik’in arkasında da kurulabilir. Tüm seçenekler <a href=\"{blob}docker/production/OPERATIONS.txt\">kılavuzda</a> (İngilizce) anlatılıyor. Kubernetes için bir <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm chart’ı</a> var.",
   "wordP": "Bir fincan dolusu görev. Cupnap programlarını raftaki fincanlar gibi sıralar; her fincan ayrı bir işe bakar. O raftaki ilk fincan da Taskcup.",
   "knowH": "Ekibiniz Taskcup’a geçmeden önce bunları okuyun",
   "know": [
     [
-      "1.0.0, herkese açık ilk sürüm",
+      "Taskcup henüz genç",
       "Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Sırada ne var",
   "next": [
-    [
-      "Derlemeden kurulum",
-      "Hazır imajlar sayesinde Taskcup’ı kendi bilgisayarınızda derlemeden çalıştırabileceksiniz."
-    ],
     [
       "Telefonda rahat kullanım",
       "Taskcup’ı şimdiden tarayıcıdan yükleyip uygulama gibi açabilirsiniz. Sırada tüm ekranları gerçek iPhone ve Android telefonlarda gözden geçirmek var."

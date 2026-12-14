@@ -1,5 +1,7 @@
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {blob, escape, fill, folder, languages, layout, mark, numbers, repo, site} from './layout.mjs';
+
+const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const sizes = {board: [2520, 1575], search: [2240, 1400], workflow: [2520, 1575], backlog: [2240, 1400]};
 const sources = {
@@ -18,9 +20,15 @@ const sources = {
 
 // People working at the same time, stored issues, CPU threads, gigabytes of memory and of disk space.
 const servers = [
-  {people: 1, issues: 0, threads: 4, memory: 8, disk: 20},
+  {people: 1, issues: 0, threads: 2, memory: 4, disk: 10},
   {people: 50, issues: 20_000, threads: 2, memory: 4, disk: 20},
   {people: 100, issues: 100_000, threads: 4, memory: 8, disk: 40},
+];
+
+const commands = [
+  `curl -fLO ${repo}/releases/latest/download/taskcup-local.yaml`,
+  'docker compose -f taskcup-local.yaml up -d',
+  'docker compose -f taskcup-local.yaml exec api setup-link',
 ];
 
 const noWrap = text => text.replace(/(A?GPL-\d\.\d)/g, '<span class="nb">$1</span>');
@@ -41,7 +49,7 @@ export function homePage(language, t) {
   const address = site + folder(language);
   const app = {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Taskcup', applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Linux, macOS, Windows (Docker)', softwareVersion: '1.0.0', description: t.desc, url: address, inLanguage: language,
+    operatingSystem: 'Linux, macOS, Windows (Docker)', softwareVersion: version, description: t.desc, url: address, inLanguage: language,
     license: 'https://www.gnu.org/licenses/agpl-3.0.html', offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
   };
   const gigabytes = numbers(language, {style: 'unit', unit: 'gigabyte'});
@@ -102,9 +110,7 @@ ${Object.entries(t.cmpRows).map(([name, cells]) =>
 <section class="band install" id="install">
   <h2>${t.instH}</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone ${repo}.git
-cd taskcup
-make up</pre><button type="button" data-done="${escape(t.copied)}">${t.copy}</button></div>
+    <div class="cmd"><pre lang="en" dir="ltr">${commands.map(line => `<code>${line}</code>`).join('\n')}</pre><button type="button" data-done="${escape(t.copied)}">${t.copy}</button></div>
     <ol>${t.steps.map(step => `<li>${step}</li>`).join('')}</ol>
   </div>
   <p class="note">${t.prod}</p>

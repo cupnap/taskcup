@@ -122,16 +122,16 @@
   "copy": "Salin",
   "copied": "Disalin",
   "steps": [
-    "Siapkan Docker dengan Compose, GNU Make, dan <code>jq</code>, serta 8 GB memori untuk build pertama.",
-    "Jalankan perintahnya. Build pertama memakan waktu beberapa menit.",
+    "Anda hanya perlu Docker dengan Compose. Perintahnya mengunduh image yang sudah jadi, sehingga Anda tidak perlu melakukan build apa pun di komputer.",
+    "Jalankan perintahnya. Image memakan sekitar 2,5 GB ruang disk. Setelah terunduh, Taskcup memerlukan satu sampai dua menit untuk pertama kali menyala.",
     "Buka tautan privat yang ditampilkan oleh perintah terakhir, lalu buat akun administrator. Tautan itu hanya berlaku sekali agar orang lain tidak bisa mengambil alih instalasi baru."
   ],
-  "prod": "Perintah ini menjalankan build pengembangan untuk dicoba di komputer Anda, dan hanya bisa diakses dari sana. Untuk dipakai bersama tim, ikuti <a href=\"{blob}docker/production/OPERATIONS.txt\">panduan produksi</a>. Panduan itu mencakup TLS, beberapa replika, pemutakhiran, pencadangan, dan pemulihan. Ada juga <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "prod": "Dengan cara ini, Taskcup berjalan di komputer pribadi Anda sehingga hanya Anda yang bisa mengaksesnya. Untuk tim, gunakan penginstal bagi server Debian atau Ubuntu. Penginstal itu akan menyiapkan basis data dan HTTPS, serta memberikan perintah untuk pencadangan dan pembaruan. Penginstal bisa dipakai dengan atau tanpa Docker, dan dapat berjalan di belakang nginx, Caddy, atau Traefik yang sudah Anda miliki. Semua opsi dijelaskan dalam <a href=\"{blob}docker/production/OPERATIONS.txt\">panduan</a> (berbahasa Inggris). Bagi pengguna Kubernetes, tersedia <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
   "wordP": "Secangkir tugas. Cupnap menata program-programnya seperti cangkir di rak, dan setiap cangkir menampung satu jenis pekerjaan. Taskcup adalah cangkir pertama di rak itu.",
   "knowH": "Baca ini sebelum mengajak tim pindah",
   "know": [
     [
-      "1.0.0 adalah rilis publik pertama",
+      "Taskcup masih muda",
       "Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Rencana berikutnya",
   "next": [
-    [
-      "Pemasangan tanpa build",
-      "Dengan image siap pakai, Anda bisa langsung menjalankan Taskcup tanpa perlu membangunnya di komputer Anda."
-    ],
     [
       "Nyaman di ponsel",
       "Taskcup sudah bisa dipasang dari peramban dan dibuka seperti aplikasi. Berikutnya kami ingin memeriksa semua layar di iPhone dan ponsel Android sungguhan."

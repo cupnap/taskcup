@@ -122,16 +122,16 @@
   "copy": "Copiar",
   "copied": "Copiado",
   "steps": [
-    "Necesitas Docker con Compose, GNU Make y <code>jq</code>. Para la primera compilación hacen falta también 8 GB de memoria.",
-    "Ejecuta los comandos. La primera compilación tarda unos minutos.",
+    "Solo necesitas Docker con Compose. Los comandos descargan imágenes ya preparadas, así que en tu ordenador no se compila nada.",
+    "Ejecuta los comandos. Las imágenes ocupan unos 2,5 GB en el disco y, una vez descargadas, el primer arranque tarda uno o dos minutos.",
     "Abre el enlace privado que muestra el último comando y crea la cuenta de administrador. El enlace funciona una sola vez, así que nadie ajeno puede tomar el control de una instalación nueva."
   ],
-  "prod": "Con estos comandos arrancas una versión de desarrollo para probar Taskcup, a la que solo puedes acceder desde tu ordenador. Para usar Taskcup en equipo, sigue la <a href=\"{blob}docker/production/OPERATIONS.txt\">guía de producción</a>. Explica cómo configurar TLS, usar varias réplicas, actualizar, hacer copias de seguridad y restaurarlas. También hay un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart de Helm</a>.",
+  "prod": "Así Taskcup funciona en tu propio ordenador y solo lo ves tú. Para usarlo en equipo hay un instalador para servidores con Debian o Ubuntu: configura la base de datos y HTTPS y te deja comandos para las copias de seguridad y las actualizaciones. Funciona con Docker o sin él, y también detrás de nginx, Caddy o Traefik si ya los tienes. La <a href=\"{blob}docker/production/OPERATIONS.txt\">guía</a> (en inglés) explica todas las opciones. Para Kubernetes hay un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart de Helm</a>.",
   "wordP": "Una taza de tareas. Cupnap guarda sus programas como tazas en un estante, y cada una sirve para un tipo de trabajo. Taskcup es la primera.",
   "knowH": "Antes de migrar a Taskcup con tu equipo",
   "know": [
     [
-      "1.0.0 es el primer lanzamiento público",
+      "Taskcup todavía es joven",
       "Las pruebas automatizadas cubren permisos, actualizaciones e instalaciones con 200 000 incidencias. Taskcup aún no tiene un historial de uso prolongado en producción. Haz copias de seguridad y prueba tu flujo de trabajo en una copia."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Próximos pasos",
   "next": [
-    [
-      "Instalación sin compilar",
-      "Con imágenes ya preparadas podrás arrancar Taskcup sin tener que compilarlo en tu equipo."
-    ],
     [
       "Comodidad en el móvil",
       "Ya puedes instalar Taskcup desde el navegador y abrirlo como una aplicación. Ahora queremos revisar todas las pantallas en iPhones y móviles Android reales."

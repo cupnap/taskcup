@@ -94,9 +94,10 @@ img{display:block;max-width:100%;height:auto}
 
 .install{background:var(--deeper);color:#fff}
 .install .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px 64px;margin-top:36px;align-items:start}
-.cmd{position:relative;background:#061e17;border:1px solid #2c5547;border-radius:14px}
-.cmd pre{margin:0;padding:24px 22px 26px;font:16px/1.9 var(--mono);overflow-x:auto;color:#e9f5ef}
-.cmd button{position:absolute;right:10px;top:10px;font:600 14px Golos,sans-serif;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid #4b7868;background:#0f3d31;color:#fff;cursor:pointer}
+.cmd{background:#061e17;border:1px solid #2c5547;border-radius:14px}
+.cmd pre{margin:0;padding:22px 22px 18px;font:16px/1.6 var(--mono);display:grid;gap:10px;white-space:normal;color:#e9f5ef}
+.cmd pre code{font:inherit;display:block;padding-left:2ch;text-indent:-2ch;overflow-wrap:anywhere}
+.cmd button{margin:0 22px 20px;font:600 14px Golos,sans-serif;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid #4b7868;background:#0f3d31;color:#fff;cursor:pointer}
 .cmd button:hover{border-color:var(--lime)}
 .install ol{margin:0;padding-inline-start:1.3em;display:grid;gap:12px}.install ol::marker{color:var(--lime)}
 .install .note{margin-top:28px;color:#bcd3ca}
@@ -161,7 +162,7 @@ footer p{flex-basis:100%;max-width:none}
  .req td::before{content:attr(data-name);display:block;font-size:13px;font-weight:400;color:#bcd3ca;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
  .languages ul{width:calc(100vw - 40px);grid-template-columns:repeat(2,minmax(0,1fr))}.languages li a{white-space:normal}
  .cmp table{min-width:940px;font-size:15px}.cmp tbody th,.cmp thead td{position:sticky;inset-inline-start:0;background:var(--paper);width:124px;padding-inline-end:10px}
- .cmd pre{padding-bottom:12px;font-size:15px}.cmd button{position:static;margin:0 16px 16px}
+ .cmd pre{padding:18px 16px 14px;font-size:15px}.cmd button{margin:0 16px 16px}
  .top nav{display:none}.tools{gap:8px}
 }
 @media(max-width:480px){

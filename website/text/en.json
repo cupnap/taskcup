@@ -122,16 +122,16 @@
   "copy": "Copy",
   "copied": "Copied",
   "steps": [
-    "Have Docker with Compose, GNU Make and <code>jq</code> ready, and 8 GB of memory for the first build.",
-    "Run the commands. The first build takes a few minutes.",
+    "You only need Docker with Compose. The commands download ready-made images, so nothing is built on your computer.",
+    "Run the commands. The images take up about 2.5 GB of disk space, and once they are downloaded, the first start takes a minute or two.",
     "Open the private link that the last command prints and create the administrator. The link works once, so a stranger cannot take over a new installation."
   ],
-  "prod": "This starts a development build for a first look, visible only on your computer. For a team, follow the <a href=\"{blob}docker/production/OPERATIONS.txt\">production guide</a>: it covers TLS, several replicas, upgrades, backup and recovery. There is also a <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm chart</a>.",
+  "prod": "This runs Taskcup on your own computer, where only you can see it. For a team, use the installer for a Debian or Ubuntu server: it sets up the database and HTTPS and gives you commands for backups and updates. It works with Docker or without it, and it can run behind the nginx, Caddy or Traefik you already have. The <a href=\"{blob}docker/production/OPERATIONS.txt\">guide</a> explains every option. For Kubernetes there is a <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm chart</a>.",
   "wordP": "A cup of tasks. Cupnap keeps its programs like cups on a shelf, and each cup is for one kind of work. Taskcup is the first one up there.",
   "knowH": "Read this before you move your team",
   "know": [
     [
-      "1.0.0 is the first public release",
+      "Taskcup is still young",
       "Automated tests cover permissions, upgrades and installations with 200,000 issues. Long production use is still ahead, so keep backups and try your own process on a copy."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "What comes next",
   "next": [
-    [
-      "Installation without a build",
-      "Ready-made images will let you start Taskcup without compiling it on your own machine."
-    ],
     [
       "Phone-friendly",
       "You can already install Taskcup from the browser and open it like an app. Next, we want to go through every screen on real iPhones and Android phones."

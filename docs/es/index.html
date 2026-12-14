@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Gestor de incidencias gratuito y de código abierto con tableros, sprints, flujos de trabajo, automatización, búsqueda y seguimiento del tiempo. Funciona en tu servidor, sin límite de usuarios.","url":"https://cupnap.github.io/taskcup/es/","inLanguage":"es","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Gestor de incidencias gratuito y de código abierto con tableros, sprints, flujos de trabajo, automatización, búsqueda y seguimiento del tiempo. Funciona en tu servidor, sin límite de usuarios.","url":"https://cupnap.github.io/taskcup/es/","inLanguage":"es","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Instalación en tres comandos</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Copiado">Copiar</button></div>
-    <ol><li>Necesitas Docker con Compose, GNU Make y <code>jq</code>. Para la primera compilación hacen falta también 8 GB de memoria.</li><li>Ejecuta los comandos. La primera compilación tarda unos minutos.</li><li>Abre el enlace privado que muestra el último comando y crea la cuenta de administrador. El enlace funciona una sola vez, así que nadie ajeno puede tomar el control de una instalación nueva.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Copiado">Copiar</button></div>
+    <ol><li>Solo necesitas Docker con Compose. Los comandos descargan imágenes ya preparadas, así que en tu ordenador no se compila nada.</li><li>Ejecuta los comandos. Las imágenes ocupan unos 2,5 GB en el disco y, una vez descargadas, el primer arranque tarda uno o dos minutos.</li><li>Abre el enlace privado que muestra el último comando y crea la cuenta de administrador. El enlace funciona una sola vez, así que nadie ajeno puede tomar el control de una instalación nueva.</li></ol>
   </div>
-  <p class="note">Con estos comandos arrancas una versión de desarrollo para probar Taskcup, a la que solo puedes acceder desde tu ordenador. Para usar Taskcup en equipo, sigue la <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">guía de producción</a>. Explica cómo configurar TLS, usar varias réplicas, actualizar, hacer copias de seguridad y restaurarlas. También hay un <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart de Helm</a>.</p>
+  <p class="note">Así Taskcup funciona en tu propio ordenador y solo lo ves tú. Para usarlo en equipo hay un instalador para servidores con Debian o Ubuntu: configura la base de datos y HTTPS y te deja comandos para las copias de seguridad y las actualizaciones. Funciona con Docker o sin él, y también detrás de nginx, Caddy o Traefik si ya los tienes. La <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">guía</a> (en inglés) explica todas las opciones. Para Kubernetes hay un <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">chart de Helm</a>.</p>
   <h3>Requisitos del servidor</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">Hilos de CPU</th><th scope="col">Memoria</th><th scope="col">Disco</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Para probarlo en tu ordenador</th><td data-name="Hilos de CPU">4</td><td data-name="Memoria">8 GB</td><td data-name="Disco">20 GB</td></tr>
+      <tr><th scope="row">Para probarlo en tu ordenador</th><td data-name="Hilos de CPU">2</td><td data-name="Memoria">4 GB</td><td data-name="Disco">10 GB</td></tr>
       <tr><th scope="row">Hasta 50 personas trabajando a la vez, 20.000 incidencias</th><td data-name="Hilos de CPU">2</td><td data-name="Memoria">4 GB</td><td data-name="Disco">20 GB</td></tr>
       <tr><th scope="row">Hasta 100 personas trabajando a la vez, 100.000 incidencias</th><td data-name="Hilos de CPU">4</td><td data-name="Memoria">8 GB</td><td data-name="Disco">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Copiado">Copiar</button></div>
 <section class="band know">
   <h2>Antes de migrar a Taskcup con tu equipo</h2>
   <div class="cols">
-    <div><h3>1.0.0 es el primer lanzamiento público</h3><p>Las pruebas automatizadas cubren permisos, actualizaciones e instalaciones con 200 000 incidencias. Taskcup aún no tiene un historial de uso prolongado en producción. Haz copias de seguridad y prueba tu flujo de trabajo en una copia.</p></div>
+    <div><h3>Taskcup todavía es joven</h3><p>Las pruebas automatizadas cubren permisos, actualizaciones e instalaciones con 200 000 incidencias. Taskcup aún no tiene un historial de uso prolongado en producción. Haz copias de seguridad y prueba tu flujo de trabajo en una copia.</p></div>
     <div><h3>De algunos gestores solo se puede migrar por CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine y otros tienen su propio importador. Desde Jira, Linear y YouTrack puedes importar incidencias por CSV y volver a configurar los flujos de trabajo y los tableros.</p></div>
     <div><h3>Las traducciones las hizo la IA</h3><p>La interfaz y este sitio están disponibles por completo en 15 idiomas. Puede que alguna frase suene poco natural. Si encuentras una, corrígela en GitHub. <a href="development/">Cómo elegimos los idiomas</a></p></div>
     <div><h3>Tú administras el servidor</h3><p>Tú te encargas de las actualizaciones, las copias de seguridad y el acceso desde internet. La guía explica los tres pasos.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Copiado">Copiar</button></div>
 <section class="band next">
   <h2>Próximos pasos</h2>
   <dl class="list">
-    <div><dt>Instalación sin compilar</dt><dd>Con imágenes ya preparadas podrás arrancar Taskcup sin tener que compilarlo en tu equipo.</dd></div>
     <div><dt>Comodidad en el móvil</dt><dd>Ya puedes instalar Taskcup desde el navegador y abrirlo como una aplicación. Ahora queremos revisar todas las pantallas en iPhones y móviles Android reales.</dd></div>
     <div><dt>Migrar desde Jira sin CSV</dt><dd>Queremos importar los proyectos directamente, con su historial, sus flujos de trabajo y sus tableros.</dd></div>
   </dl>

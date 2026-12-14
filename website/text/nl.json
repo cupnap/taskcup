@@ -122,16 +122,16 @@
   "copy": "Kopiëren",
   "copied": "Gekopieerd",
   "steps": [
-    "Je hebt Docker met Compose, GNU Make en <code>jq</code> nodig. Voor de eerste build heb je ook 8 GB geheugen nodig.",
-    "Voer de opdrachten uit. De eerste build duurt een paar minuten.",
+    "Je hebt alleen Docker met Compose nodig. De opdrachten downloaden kant-en-klare images, dus op je computer wordt niets gebouwd.",
+    "Voer de opdrachten uit. De images nemen ongeveer 2,5 GB schijfruimte in. Als ze zijn gedownload, duurt de eerste start een tot twee minuten.",
     "Open de privélink die de laatste opdracht toont en maak een beheerdersaccount aan. De link werkt maar één keer, zodat niemand anders een nieuwe installatie kan overnemen."
   ],
-  "prod": "Dit start een ontwikkelbuild die alleen op je eigen computer bereikbaar is, zodat je Taskcup kunt uitproberen. Volg voor gebruik in een team de <a href=\"{blob}docker/production/OPERATIONS.txt\">productiehandleiding</a>. Die behandelt TLS, meerdere replica’s, upgrades, back-ups en herstel. Er is ook een <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm-chart</a>.",
+  "prod": "Zo draait Taskcup op je eigen computer en kun alleen jij erbij. Voor een team is er een installatieprogramma voor servers met Debian of Ubuntu: het stelt de database en HTTPS in en geeft je opdrachten voor back-ups en updates. Het werkt met en zonder Docker, ook achter de nginx, Caddy of Traefik die je al gebruikt. De <a href=\"{blob}docker/production/OPERATIONS.txt\">handleiding</a> (in het Engels) beschrijft alle mogelijkheden. Voor Kubernetes is er een <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm-chart</a>.",
   "wordP": "Een kop vol taken. Cupnap bewaart zijn programma’s als kopjes op een plank, elk voor één soort werk. Taskcup staat er als eerste.",
   "knowH": "Lees dit voordat je team overstapt",
   "know": [
     [
-      "1.0.0 is de eerste openbare release",
+      "Taskcup is nog jong",
       "Geautomatiseerde tests controleren rechten, upgrades en installaties met 200.000 werkitems. Er is nog geen ervaring met langdurig gebruik in productie. Maak daarom back-ups en probeer je eigen workflow uit op een kopie."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "Wat er hierna komt",
   "next": [
-    [
-      "Installeren zonder build",
-      "Met kant-en-klare images start je Taskcup zonder het zelf te bouwen."
-    ],
     [
       "Prettig op je telefoon",
       "Je kunt Taskcup nu al vanuit de browser installeren en als app openen. Daarna willen we alle schermen nalopen op echte iPhones en Android-telefoons."

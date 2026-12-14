@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Gratis tracker voor werkitems met open broncode. Je krijgt borden, sprints, workflows, automatisering, zoeken en tijdregistratie op je eigen server, zonder limiet op het aantal gebruikers.","url":"https://cupnap.github.io/taskcup/nl/","inLanguage":"nl","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Gratis tracker voor werkitems met open broncode. Je krijgt borden, sprints, workflows, automatisering, zoeken en tijdregistratie op je eigen server, zonder limiet op het aantal gebruikers.","url":"https://cupnap.github.io/taskcup/nl/","inLanguage":"nl","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Naar de inhoud</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Installeren in drie opdrachten</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Gekopieerd">Kopiëren</button></div>
-    <ol><li>Je hebt Docker met Compose, GNU Make en <code>jq</code> nodig. Voor de eerste build heb je ook 8 GB geheugen nodig.</li><li>Voer de opdrachten uit. De eerste build duurt een paar minuten.</li><li>Open de privélink die de laatste opdracht toont en maak een beheerdersaccount aan. De link werkt maar één keer, zodat niemand anders een nieuwe installatie kan overnemen.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Gekopieerd">Kopiëren</button></div>
+    <ol><li>Je hebt alleen Docker met Compose nodig. De opdrachten downloaden kant-en-klare images, dus op je computer wordt niets gebouwd.</li><li>Voer de opdrachten uit. De images nemen ongeveer 2,5 GB schijfruimte in. Als ze zijn gedownload, duurt de eerste start een tot twee minuten.</li><li>Open de privélink die de laatste opdracht toont en maak een beheerdersaccount aan. De link werkt maar één keer, zodat niemand anders een nieuwe installatie kan overnemen.</li></ol>
   </div>
-  <p class="note">Dit start een ontwikkelbuild die alleen op je eigen computer bereikbaar is, zodat je Taskcup kunt uitproberen. Volg voor gebruik in een team de <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">productiehandleiding</a>. Die behandelt TLS, meerdere replica’s, upgrades, back-ups en herstel. Er is ook een <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm-chart</a>.</p>
+  <p class="note">Zo draait Taskcup op je eigen computer en kun alleen jij erbij. Voor een team is er een installatieprogramma voor servers met Debian of Ubuntu: het stelt de database en HTTPS in en geeft je opdrachten voor back-ups en updates. Het werkt met en zonder Docker, ook achter de nginx, Caddy of Traefik die je al gebruikt. De <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">handleiding</a> (in het Engels) beschrijft alle mogelijkheden. Voor Kubernetes is er een <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm-chart</a>.</p>
   <h3>Wat je server nodig heeft</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">CPU-threads</th><th scope="col">Geheugen</th><th scope="col">Schijf</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Uitproberen op je eigen computer</th><td data-name="CPU-threads">4</td><td data-name="Geheugen">8 GB</td><td data-name="Schijf">20 GB</td></tr>
+      <tr><th scope="row">Uitproberen op je eigen computer</th><td data-name="CPU-threads">2</td><td data-name="Geheugen">4 GB</td><td data-name="Schijf">10 GB</td></tr>
       <tr><th scope="row">Tot 50 mensen tegelijk aan het werk, 20.000 werkitems</th><td data-name="CPU-threads">2</td><td data-name="Geheugen">4 GB</td><td data-name="Schijf">20 GB</td></tr>
       <tr><th scope="row">Tot 100 mensen tegelijk aan het werk, 100.000 werkitems</th><td data-name="CPU-threads">4</td><td data-name="Geheugen">8 GB</td><td data-name="Schijf">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Gekopieerd">Kopiëren</button></di
 <section class="band know">
   <h2>Lees dit voordat je team overstapt</h2>
   <div class="cols">
-    <div><h3>1.0.0 is de eerste openbare release</h3><p>Geautomatiseerde tests controleren rechten, upgrades en installaties met 200.000 werkitems. Er is nog geen ervaring met langdurig gebruik in productie. Maak daarom back-ups en probeer je eigen workflow uit op een kopie.</p></div>
+    <div><h3>Taskcup is nog jong</h3><p>Geautomatiseerde tests controleren rechten, upgrades en installaties met 200.000 werkitems. Er is nog geen ervaring met langdurig gebruik in productie. Maak daarom back-ups en probeer je eigen workflow uit op een kopie.</p></div>
     <div><h3>Bij sommige trackers kun je alleen via CSV overstappen</h3><p>Voor Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine en andere is er een eigen importfunctie. Uit Jira, Linear en YouTrack neem je werkitems mee via CSV. Workflows en borden stel je opnieuw in.</p></div>
     <div><h3>AI maakte de vertalingen</h3><p>De hele interface en deze website zijn beschikbaar in 15 talen. Sommige zinnen kunnen nog wat onnatuurlijk klinken. Kom je zo’n zin tegen, pas die dan aan op GitHub. <a href="development/">Hoe we de talen hebben gekozen</a></p></div>
     <div><h3>Je beheert de server zelf</h3><p>Updates, back-ups en toegang vanaf internet regel je zelf. De handleiding beschrijft alle drie.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Gekopieerd">Kopiëren</button></di
 <section class="band next">
   <h2>Wat er hierna komt</h2>
   <dl class="list">
-    <div><dt>Installeren zonder build</dt><dd>Met kant-en-klare images start je Taskcup zonder het zelf te bouwen.</dd></div>
     <div><dt>Prettig op je telefoon</dt><dd>Je kunt Taskcup nu al vanuit de browser installeren en als app openen. Daarna willen we alle schermen nalopen op echte iPhones en Android-telefoons.</dd></div>
     <div><dt>Overstappen van Jira zonder CSV</dt><dd>We willen projecten rechtstreeks overzetten, met geschiedenis, workflows en borden.</dd></div>
   </dl>

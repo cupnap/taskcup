@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"免费开源的事项跟踪工具，支持看板、冲刺、工作流、自动化、搜索和工时跟踪。在你自己的服务器上运行，不限使用人数。","url":"https://cupnap.github.io/taskcup/zh-cn/","inLanguage":"zh-CN","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"免费开源的事项跟踪工具，支持看板、冲刺、工作流、自动化、搜索和工时跟踪。在你自己的服务器上运行，不限使用人数。","url":"https://cupnap.github.io/taskcup/zh-cn/","inLanguage":"zh-CN","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>三条命令完成安装</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="已复制">复制</button></div>
-    <ol><li>准备好带 Compose 的 Docker、GNU Make 和 <code>jq</code>。首次构建需要 8 GB 内存。</li><li>运行命令。第一次构建需要几分钟。</li><li>最后一条命令会输出一个非公开的链接。打开它来创建管理员帐户。链接只能用一次，外人就没法接管刚安装的环境。</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="已复制">复制</button></div>
+    <ol><li>只需要带 Compose 的 Docker。命令会下载现成的镜像，不用在你的电脑上构建。</li><li>运行命令。镜像约占 2.5 GB 磁盘空间，下载完成后，第一次启动需要一两分钟。</li><li>最后一条命令会输出一个非公开的链接。打开它来创建管理员帐户。链接只能用一次，外人就没法接管刚安装的环境。</li></ol>
   </div>
-  <p class="note">这样启动的是供试用的开发构建，只能从你自己的电脑访问。如果要给团队使用，请按<a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">生产环境部署指南</a>操作。指南涵盖 TLS、多副本、升级、备份和恢复。我们也提供 <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm Chart</a>。</p>
+  <p class="note">这样 Taskcup 就在你自己的电脑上运行，只有你能访问。如果要给团队使用，可以用安装程序把它装到 Debian 或 Ubuntu 服务器上：它会配置好数据库和 HTTPS，并提供备份和更新命令。有没有 Docker 都能安装，也可以放在你已有的 nginx、Caddy 或 Traefik 后面。<a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">指南</a>（英文）介绍了所有安装方式。Kubernetes 可以使用 <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">Helm Chart</a>。</p>
   <h3>服务器需要什么配置</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">CPU 线程数</th><th scope="col">内存</th><th scope="col">磁盘</th></tr></thead>
     <tbody>
-      <tr><th scope="row">在自己的电脑上试用</th><td data-name="CPU 线程数">4</td><td data-name="内存">8 GB</td><td data-name="磁盘">20 GB</td></tr>
+      <tr><th scope="row">在自己的电脑上试用</th><td data-name="CPU 线程数">2</td><td data-name="内存">4 GB</td><td data-name="磁盘">10 GB</td></tr>
       <tr><th scope="row">最多 50 人同时使用，20,000 个事项</th><td data-name="CPU 线程数">2</td><td data-name="内存">4 GB</td><td data-name="磁盘">20 GB</td></tr>
       <tr><th scope="row">最多 100 人同时使用，100,000 个事项</th><td data-name="CPU 线程数">4</td><td data-name="内存">8 GB</td><td data-name="磁盘">40 GB</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="已复制">复制</button></div>
 <section class="band know">
   <h2>团队迁移前请先看看</h2>
   <div class="cols">
-    <div><h3>1.0.0 是首次公开发布</h3><p>我们用自动化测试检查权限、升级和有 20 万个事项的安装环境。目前还没有长期在生产环境运行的经验，请做好备份，先用副本试跑你自己的工作流。</p></div>
+    <div><h3>Taskcup 还很年轻</h3><p>我们用自动化测试检查权限、升级和有 20 万个事项的安装环境。目前还没有长期在生产环境运行的经验，请做好备份，先用副本试跑你自己的工作流。</p></div>
     <div><h3>部分工具只能通过 CSV 迁移</h3><p>Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine 等有专用导入工具。Jira、Linear 和 YouTrack 的事项可通过 CSV 导入，之后需要重新设置工作流和看板。</p></div>
     <div><h3>翻译由 AI 完成</h3><p>界面和这个网站都完整支持 15 种语言。有些地方读起来可能还不太自然。发现了就请到 GitHub 上改一改。<a href="development/">我们是怎么选语言的</a></p></div>
     <div><h3>服务器由你自己管理</h3><p>更新、备份和互联网访问都由你负责。指南说明了各项操作。</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="已复制">复制</button></div>
 <section class="band next">
   <h2>接下来的计划</h2>
   <dl class="list">
-    <div><dt>无需构建即可安装</dt><dd>我们会提供现成的镜像，你不必在自己的电脑上构建就能启动 Taskcup。</dd></div>
     <div><dt>在手机上更好用</dt><dd>现在就可以从浏览器安装 Taskcup，像应用一样打开。接下来，我们想在真实的 iPhone 和安卓手机上逐一检查所有界面。</dd></div>
     <div><dt>不用 CSV 也能从 Jira 迁移</dt><dd>我们计划直接从 Jira 迁移项目，把历史记录、工作流和看板一起带过来。</dd></div>
   </dl>

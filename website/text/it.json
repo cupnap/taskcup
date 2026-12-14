@@ -122,16 +122,16 @@
   "copy": "Copia",
   "copied": "Copiato",
   "steps": [
-    "Ti servono Docker con Compose, GNU Make e <code>jq</code>. Per la prima build occorrono anche 8 GB di memoria.",
-    "Esegui i comandi. La prima build richiede qualche minuto.",
+    "Ti basta Docker con Compose. I comandi scaricano immagini già pronte, quindi sul tuo computer non si compila nulla.",
+    "Esegui i comandi. Le immagini occupano circa 2,5 GB su disco e, una volta scaricate, il primo avvio richiede uno o due minuti.",
     "Apri il link privato mostrato dall’ultimo comando e crea l’account amministratore. Il link funziona una volta sola, così nessun estraneo può prendere il controllo di una nuova installazione."
   ],
-  "prod": "Con questi comandi avvii una build di sviluppo per provare Taskcup. Puoi accedervi solo dal tuo computer. Se vuoi usare Taskcup in team, segui la <a href=\"{blob}docker/production/OPERATIONS.txt\">guida alla messa in produzione</a>. Spiega come configurare TLS, usare più repliche, aggiornare, fare i backup e ripristinarli. C’è anche un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "prod": "Così Taskcup gira sul tuo computer e lo vedi solo tu. Per un team c’è un programma di installazione per server Debian o Ubuntu: configura il database e HTTPS e ti mette a disposizione i comandi per backup e aggiornamenti. Funziona con Docker o senza, anche dietro l’nginx, il Caddy o il Traefik che usi già. La <a href=\"{blob}docker/production/OPERATIONS.txt\">guida</a> (in inglese) descrive tutte le opzioni. Per Kubernetes c’è un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
   "wordP": "Una tazza di attività. Cupnap tiene i suoi programmi come tazze su una mensola: ogni tazza è per un tipo di lavoro. Taskcup è la prima lassù.",
   "knowH": "Da leggere prima di passare a Taskcup con il tuo team",
   "know": [
     [
-      "1.0.0 è la prima pubblicazione accessibile a tutti",
+      "Taskcup è ancora giovane",
       "I test automatici coprono permessi, aggiornamenti e installazioni con 200.000 attività. Taskcup deve ancora affrontare periodi di utilizzo prolungato in produzione. Per questo fai i backup e prova il tuo flusso di lavoro su una copia."
     ],
     [
@@ -149,10 +149,6 @@
   ],
   "nextH": "I prossimi passi",
   "next": [
-    [
-      "Installazione senza compilare",
-      "Con immagini già pronte potrai avviare Taskcup senza compilarlo sul tuo computer."
-    ],
     [
       "Comodo sul telefono",
       "Puoi già installare Taskcup dal browser e usarlo come un’app. Poi vogliamo passare in rassegna ogni schermata su iPhone e telefoni Android reali."

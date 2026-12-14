@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.0.0","description":"Бесплатный трекер задач с открытым кодом: доски, спринты, процессы, автоматизация, поиск и учёт времени. Работает на вашем сервере, число людей не ограничено.","url":"https://cupnap.github.io/taskcup/ru/","inLanguage":"ru","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.1.0","description":"Бесплатный трекер задач с открытым кодом: доски, спринты, процессы, автоматизация, поиск и учёт времени. Работает на вашем сервере, число людей не ограничено.","url":"https://cupnap.github.io/taskcup/ru/","inLanguage":"ru","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -131,17 +131,17 @@
 <section class="band install" id="install">
   <h2>Установка в три команды</h2>
   <div class="cols">
-    <div class="cmd"><pre lang="en" dir="ltr" tabindex="0">git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up</pre><button type="button" data-done="Скопировано">Скопировать</button></div>
-    <ol><li>Понадобятся Docker с Compose, GNU Make и <code>jq</code>, а для первой сборки ещё и 8 ГБ памяти.</li><li>Выполните команды. Первая сборка займёт несколько минут.</li><li>Последняя команда напечатает ссылку. Откройте её и создайте администратора. Ссылка одноразовая и видна только вам, поэтому посторонний не сможет занять новую установку.</li></ol>
+    <div class="cmd"><pre lang="en" dir="ltr"><code>curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml</code>
+<code>docker compose -f taskcup-local.yaml up -d</code>
+<code>docker compose -f taskcup-local.yaml exec api setup-link</code></pre><button type="button" data-done="Скопировано">Скопировать</button></div>
+    <ol><li>Понадобится только Docker с Compose. Команды скачают готовые образы, поэтому на вашем компьютере ничего не собирается.</li><li>Выполните команды. Образы займут около 2,5 ГБ на диске, а первый запуск после скачивания длится минуту-две.</li><li>Последняя команда напечатает ссылку. Откройте её и создайте администратора. Ссылка одноразовая и видна только вам, поэтому посторонний не сможет занять новую установку.</li></ol>
   </div>
-  <p class="note">Так вы запустите Taskcup на своём компьютере для знакомства, и никто, кроме вас, его не увидит. Чтобы с ним работала команда, поставьте его на сервер по <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">инструкции</a> (она на английском). Там описаны TLS, несколько копий сервиса, обновления, резервные копии и восстановление. Для Kubernetes есть <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">чарт Helm</a>.</p>
+  <p class="note">Так вы запустите Taskcup на своём компьютере, и никто, кроме вас, его не увидит. Чтобы с ним работала команда, поставьте его на сервер с Debian или Ubuntu. Для этого есть установщик: он настроит базу данных и HTTPS и даст команды для резервных копий и обновлений. Установщик работает и с Docker, и без него. Если на сервере уже есть nginx, Caddy или Traefik, Taskcup может работать за ними. Все варианты описаны в <a href="https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt">инструкции</a> (она на английском), а для Kubernetes есть <a href="https://github.com/cupnap/taskcup/tree/main/docker/helm/taskcup">чарт Helm</a>.</p>
   <h3>Какой нужен сервер</h3>
   <table class="req">
     <thead><tr><td></td><th scope="col">Потоки процессора</th><th scope="col">Память</th><th scope="col">Диск</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Познакомиться на своём компьютере</th><td data-name="Потоки процессора">4</td><td data-name="Память">8 ГБ</td><td data-name="Диск">20 ГБ</td></tr>
+      <tr><th scope="row">Познакомиться на своём компьютере</th><td data-name="Потоки процессора">2</td><td data-name="Память">4 ГБ</td><td data-name="Диск">10 ГБ</td></tr>
       <tr><th scope="row">До 50 человек работают одновременно, задач: 20 000</th><td data-name="Потоки процессора">2</td><td data-name="Память">4 ГБ</td><td data-name="Диск">20 ГБ</td></tr>
       <tr><th scope="row">До 100 человек работают одновременно, задач: 100 000</th><td data-name="Потоки процессора">4</td><td data-name="Память">8 ГБ</td><td data-name="Диск">40 ГБ</td></tr>
     </tbody>
@@ -155,7 +155,7 @@ make up</pre><button type="button" data-done="Скопировано">Скопи
 <section class="band know">
   <h2>Прочитайте, прежде чем переводить команду</h2>
   <div class="cols">
-    <div><h3>1.0.0 — первый публичный выпуск</h3><p>Автоматические тесты проверяют права, обновления и установки на 200 000 задач, но долгой работы в реальных командах пока не было. Поэтому делайте резервные копии и сначала попробуйте свой процесс на пробной установке.</p></div>
+    <div><h3>Taskcup ещё молод</h3><p>Автоматические тесты проверяют права, обновления и установки на 200 000 задач, но долгой работы в реальных командах пока не было. Поэтому делайте резервные копии и сначала попробуйте свой процесс на пробной установке.</p></div>
     <div><h3>Из некоторых трекеров перенос только через CSV</h3><p>Для Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine и других есть готовый импорт. Из Jira, Linear и YouTrack задачи можно перенести через CSV, а процессы и доски придётся настроить заново.</p></div>
     <div><h3>Переводил ИИ</h3><p>Интерфейс и этот сайт целиком есть на 15 языках. Некоторые фразы могут звучать неестественно. Если заметите такую, поправьте её на GitHub. <a href="development/">Как мы выбирали языки</a></p></div>
     <div><h3>Сервером управляете вы</h3><p>Обновления, резервные копии и доступ из интернета настраиваете вы сами. Каждый из этих шагов есть в инструкции.</p></div>
@@ -164,7 +164,6 @@ make up</pre><button type="button" data-done="Скопировано">Скопи
 <section class="band next">
   <h2>Что дальше</h2>
   <dl class="list">
-    <div><dt>Установка без сборки</dt><dd>Готовые образы позволят запускать Taskcup сразу, без сборки на своём компьютере.</dd></div>
     <div><dt>Удобство на телефоне</dt><dd>Taskcup уже сейчас можно установить из браузера и открывать как приложение. Дальше мы хотим пройтись по всем экранам на настоящих iPhone и Android-телефонах.</dd></div>
     <div><dt>Переезд из Jira без CSV</dt><dd>Мы планируем переносить проекты напрямую, вместе с историей, процессами и досками.</dd></div>
   </dl>
@@ -174,8 +173,8 @@ make up</pre><button type="button" data-done="Скопировано">Скопи
   <h2>Вопросы</h2>
   <details><summary>Можно ли пользоваться в компании бесплатно?</summary><p>Да, для любых целей и с любым числом людей. Сам Taskcup бесплатен, понадобится только свой сервер.</p></details>
   <details><summary>Нужно ли публиковать свои доработки?</summary><p>Если вы изменили Taskcup и дали людям пользоваться этой версией по сети, AGPL требует предложить им её исходный код. Если вы ничего не меняли, такой обязанности нет. А если передаёте копии другим, изменённые или нет, приложите и исходный код. SDK для плагинов и примеры выпущены под лицензией MIT.</p></details>
-  <details><summary>Заменит ли Taskcup наш нынешний трекер?</summary><p>В ней есть задачи, процессы, доски, спринты, планы, отчёты, автоматизация и права. Возьмите копию своих данных и сначала проверьте на ней то, без чего ваша команда не обойдётся.</p></details>
-  <details><summary>Отправляет ли Taskcup куда-нибудь данные?</summary><p>Статистику использования она не отправляет. Данные уходят в сервисы, которые подключил администратор: почту, чат, хостинг Git или поставщика ИИ. И ещё один случай: если показать ссылку в задаче карточкой, сервер откроет этот адрес, чтобы взять заголовок и картинку.</p></details>
+  <details><summary>Заменит ли Taskcup наш нынешний трекер?</summary><p>В нём есть задачи, процессы, доски, спринты, планы, отчёты, автоматизация и права. Возьмите копию своих данных и сначала проверьте на ней то, без чего ваша команда не обойдётся.</p></details>
+  <details><summary>Отправляет ли Taskcup куда-нибудь данные?</summary><p>Статистику использования он не отправляет. Данные уходят в сервисы, которые подключил администратор: почту, чат, хостинг Git или поставщика ИИ. И ещё один случай: если показать ссылку в задаче карточкой, сервер откроет этот адрес, чтобы взять заголовок и картинку.</p></details>
   <details><summary>Куда написать о проблеме?</summary><p>Откройте задачу на GitHub. Если нашли уязвимость, не публикуйте подробности, а сообщите о ней так, как описано в <a href="https://github.com/cupnap/taskcup/blob/main/SECURITY.md">SECURITY.md</a>.</p></details>
 </section>
 </main>
