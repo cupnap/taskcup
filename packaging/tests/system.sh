@@ -345,7 +345,7 @@ native_isolation() {
   inside systemctl daemon-reload
   inside systemctl restart taskcup-extract.service
   inside journalctl -u taskcup-extract.service --no-pager -g 'extractor shell can neither connect'
-  inside curl -fsS --unix-socket /run/taskcup-extract/extract.sock http://localhost/health >/dev/null
+  bounded 25 inside curl -fsS --unix-socket /run/taskcup-extract/extract.sock http://localhost/health >/dev/null 2>&1
   inside rm /etc/systemd/system/taskcup-extract.service.d/fixture.conf
   inside systemctl daemon-reload
   printf '%s\n' 'system: native API and web listen exclusively on loopback'
@@ -586,7 +586,11 @@ exercise_lifecycle() {
   printf '%s\n' 'system: release downgrade refused'
 }
 foreign_db_ready() {
-  inside docker exec foreign-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1
+  if [[ $backend == installer ]]; then
+    inside docker exec foreign-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1
+  else
+    foreign_sql postgres -c 'SELECT 1' >/dev/null 2>&1
+  fi
 }
 install_foreign() {
   inside sh -ec '
@@ -604,6 +608,8 @@ install_foreign() {
       export DEBIAN_FRONTEND=noninteractive
       apt-get update
       apt-get install -y --no-install-recommends postgresql curl
+      # Hosted runners ship PostgreSQL with its service turned off.
+      systemctl enable --now postgresql
       cd /fixture
       if apt-cache show caddy >/dev/null 2>&1; then
         apt-get download caddy
@@ -621,6 +627,7 @@ install_foreign() {
       dpkg-query -W "postgresql-$(cat /fixture/foreign-version)" libpq5 > /fixture/foreign-packages
     '
     start_linux_neighbor_container
+    bounded 25 foreign_db_ready
   fi
   foreign_sql postgres -c 'CREATE DATABASE foreign_fixture'
   foreign_sql foreign_fixture -c "CREATE TABLE control (value text); INSERT INTO control VALUES ('foreign data')"
