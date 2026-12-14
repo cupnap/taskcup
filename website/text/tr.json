@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine ve diğerleri için ayrı içe aktarma yolları var. Jira, Linear ve YouTrack’ten iş kayıtlarını CSV ile aktarabilir, ardından iş akışlarını ve panoları yeniden kurabilirsiniz."
     ],
     [
-      "Her dildeki metinleri yapay zekâ yazdı",
+      "Çevirileri yapay zekâ yaptı",
       "Arayüzün ve bu sitenin tamamı 15 dilde var. Bazı ifadeler hâlâ kulağa doğal gelmeyebilir. Böyle bir ifadeye rastlarsanız GitHub’da düzeltin. <a href=\"development/\">Dilleri nasıl seçtik?</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Taskcup’ın geliştirilmesi: diller, yapay zekâ ve testler",
     "desc": "Taskcup’ın neden bu 15 dilde sunulduğu, yapay zekâ ajanlarının ne kadar iş yaptığı ve otomatik testlerin neleri kontrol ettiği.",
     "h1": "Taskcup nasıl geliştirildi?",
-    "lead": "Kodu, testleri ve çevirileri yapay zekâ ajanları yazdı. Hedefleri bir kişi belirledi, seçenekler arasından seçim yaptı ve sürümün ne zaman yayımlanacağına karar verdi. Bu sayfada çalışmanın sayısal dökümü var.",
+    "lead": "Taskcup’ı bir insan tasarladı, yapay zekâ ise araç oldu. Kodu, testleri ve çevirileri ajanlar geliştiricinin gereksinimlerine göre yazdı. Bu sayfada çalışmanın nasıl ilerlediğini ve ne kadar iş yapıldığını anlatıyoruz.",
+    "whoH": "Kim ne yaptı",
+    "whoP": [
+      "Geliştirici 20 yılı aşkın süredir ticari yazılım geliştiriyor. Taskcup’ın mimarisi, kod kuralları ve test edilme biçimi bu deneyime dayanıyor. Programın neler yapacağına geliştirici karar verdi, seçenekler arasından seçim yaptı ve zayıf çözümleri yeniden yapılması için geri gönderdi.",
+      "Yapay zekâ bu gereksinimlere göre çalıştı ama zaman zaman onlardan saptı. Bazen bir işi kaba kuvvetle çözdü, bir keresinde de diski geçici test veritabanlarıyla doldurdu. Geliştirici böyle bir şey fark ettiğinde yeni bir kural ya da kontrol eklendi.",
+      "Bu yüzden Taskcup, insanla yapay zekânın ortak çalışmasıdır. Fikirden, gereksinimlerden ve sonuçtan insan sorumlu, yapay zekâ ise çok miktarda işi hızla yapıyor. Bizce bugün yazılımın nasıl geliştirilebileceğine iyi bir örnek."
+    ],
     "langH": "Web’de en çok kullanılan 15 dil",
     "langP": [
       "Her dilin kaç sitede kullanıldığını gösteren <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a> sıralamasındaki ilk 15 dili aldık. Veriler {ranked} tarihine ait.",

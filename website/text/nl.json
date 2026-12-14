@@ -139,7 +139,7 @@
       "Voor Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine en andere is er een eigen importfunctie. Uit Jira, Linear en YouTrack neem je werkitems mee via CSV. Workflows en borden stel je opnieuw in."
     ],
     [
-      "AI schreef de teksten in alle talen",
+      "AI maakte de vertalingen",
       "De hele interface en deze website zijn beschikbaar in 15 talen. Sommige zinnen kunnen nog wat onnatuurlijk klinken. Kom je zo’n zin tegen, pas die dan aan op GitHub. <a href=\"development/\">Hoe we de talen hebben gekozen</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Zo bouwen we Taskcup – talen, AI en tests",
     "desc": "Waarom Taskcup juist deze 15 talen spreekt, hoeveel werk AI-agenten deden en wat de geautomatiseerde tests controleren.",
     "h1": "Zo bouwen we Taskcup",
-    "lead": "AI-agenten schreven de code, de tests en de vertalingen. Een mens stelde de doelen, koos tussen voorstellen en bepaalde wanneer Taskcup uitkwam. Hier staan de cijfers over dat werk.",
+    "lead": "Taskcup is ontworpen door een mens, en AI was het gereedschap. Agenten schreven de code, de tests en de vertalingen volgens de eisen van de auteur. Hier lees je hoe dat ging en hoeveel werk het was.",
+    "whoH": "Wie wat deed",
+    "whoP": [
+      "De auteur werkt al meer dan 20 jaar in de commerciële softwareontwikkeling. De architectuur van Taskcup, de regels voor de code en de manier van testen komen uit die ervaring voort. De auteur bepaalde wat het programma moest kunnen, koos tussen voorstellen en stuurde zwakke oplossingen terug om ze over te laten doen.",
+      "AI werkte volgens die eisen en week er af en toe van af. Soms loste het een taak met brute kracht op, en één keer liep de schijf vol met tijdelijke testdatabases. Als de auteur zoiets merkte, kwam er een nieuwe regel of controle bij.",
+      "Taskcup is dus het gezamenlijke werk van een mens en AI. De mens is verantwoordelijk voor het idee, de eisen en het resultaat, en AI verzet snel een grote hoeveelheid werk. Wij vinden het een goed voorbeeld van hoe je vandaag software kunt maken."
+    ],
     "langH": "De 15 meest gebruikte talen op het web",
     "langP": [
       "We namen de eerste 15 talen uit de ranglijst van <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>. Die laat zien hoeveel websites elke taal gebruiken. De cijfers zijn van {ranked}.",

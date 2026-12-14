@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine i inne mają osobne narzędzia importu. Z Jiry, Lineara i YouTracka możesz przenieść zgłoszenia przez CSV, a następnie od nowa skonfigurować przepływy pracy i tablice."
     ],
     [
-      "Teksty we wszystkich językach napisała AI",
+      "Tłumaczenia przygotowała AI",
       "Cały interfejs i cała witryna są dostępne w 15 językach. Niektóre sformułowania mogą wciąż brzmieć nienaturalnie. Jeśli na takie trafisz, popraw je na GitHubie. <a href=\"development/\">Jak wybraliśmy języki</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Jak powstaje Taskcup: języki, AI i testy",
     "desc": "Dlaczego Taskcup jest dostępny akurat w tych 15 językach, ile pracy wykonali agenci AI i co sprawdzają automatyczne testy.",
     "h1": "Jak powstaje Taskcup",
-    "lead": "Kod, testy i tłumaczenia napisali agenci AI. Cele wyznaczał człowiek. To on wybierał spośród różnych rozwiązań i decydował, kiedy wypuścić nową wersję. Tu zebraliśmy liczby dotyczące tej pracy.",
+    "lead": "Taskcup zaprojektował człowiek, a AI była narzędziem. Kod, testy i tłumaczenia pisali agenci według wymagań autora. Tutaj opisujemy, jak ta praca przebiegała i ile jej było.",
+    "whoH": "Kto co robił",
+    "whoP": [
+      "Autor od ponad 20 lat zajmuje się komercyjnym tworzeniem oprogramowania. Na tym doświadczeniu opierają się architektura Taskcup, zasady dotyczące kodu i sposób jego testowania. Autor decydował, co program ma umieć, wybierał spośród różnych rozwiązań i odsyłał słabe do poprawy.",
+      "AI pracowała według tych wymagań, ale od czasu do czasu od nich odbiegała. Czasem rozwiązywała zadanie na siłę, a raz zapełniła dysk tymczasowymi bazami danych do testów. Gdy autor zauważał coś takiego, pojawiała się kolejna reguła albo mechanizm kontrolny.",
+      "Dlatego Taskcup to wspólna praca człowieka i AI. Człowiek odpowiada za pomysł, wymagania i wynik, a AI szybko radzi sobie z dużą ilością pracy. Naszym zdaniem to dobry przykład tego, jak można dziś tworzyć oprogramowanie."
+    ],
     "langH": "15 najczęściej używanych języków w sieci",
     "langP": [
       "Wybraliśmy pierwsze 15 języków z rankingu <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>. Ranking podaje, ile witryn używa poszczególnych języków. Dane z {ranked}.",

@@ -139,7 +139,7 @@
       "Ada impor khusus dari Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, dan lainnya. Dari Jira, Linear, dan YouTrack, Anda bisa memindahkan tugas lewat CSV, lalu menyiapkan kembali alur kerja dan papan."
     ],
     [
-      "AI menulis teks dalam semua bahasa",
+      "Terjemahannya dibuat oleh AI",
       "Antarmuka dan situs ini tersedia lengkap dalam 15 bahasa. Beberapa kalimat mungkin masih terdengar janggal. Kalau menemukannya, perbaiki di GitHub. <a href=\"development/\">Cara kami memilih bahasa</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Cara Taskcup dibuat: bahasa, AI, dan tes",
     "desc": "Kenapa Taskcup memakai 15 bahasa ini, berapa banyak pekerjaan yang dikerjakan agen AI, dan apa yang diperiksa tes otomatis.",
     "h1": "Cara Taskcup dibuat",
-    "lead": "Agen AI menulis kode, tes, dan terjemahan. Manusia menentukan sasaran, memilih dari beberapa opsi, dan memutuskan kapan produk dirilis. Ini angka-angka di balik prosesnya.",
+    "lead": "Taskcup dirancang oleh manusia, dan AI menjadi alatnya. Kode, tes, dan terjemahan ditulis oleh agen sesuai persyaratan dari penciptanya. Halaman ini menceritakan bagaimana prosesnya berjalan dan seberapa banyak pekerjaannya.",
+    "whoH": "Siapa mengerjakan apa",
+    "whoP": [
+      "Pencipta Taskcup sudah lebih dari 20 tahun berkecimpung dalam pengembangan perangkat lunak komersial. Arsitektur Taskcup, aturan untuk kodenya, dan cara mengujinya berasal dari pengalaman itu. Ia memutuskan apa yang harus bisa dilakukan program, memilih dari beberapa opsi, dan mengembalikan solusi yang lemah untuk dikerjakan ulang.",
+      "AI bekerja sesuai persyaratan itu dan sesekali menyimpang. Kadang AI menyelesaikan tugas dengan cara paksa, dan pernah sekali memenuhi disk dengan basis data uji sementara. Saat hal seperti itu ketahuan, aturan atau pemeriksaan baru pun ditambahkan.",
+      "Jadi, Taskcup adalah hasil kerja bersama manusia dan AI. Manusia bertanggung jawab atas gagasan, persyaratan, dan hasilnya, sedangkan AI cepat menyelesaikan pekerjaan dalam jumlah besar. Menurut kami, ini contoh yang baik tentang cara membuat perangkat lunak saat ini."
+    ],
     "langH": "15 bahasa yang paling banyak dipakai di web",
     "langP": [
       "Kami mengambil 15 bahasa teratas dari peringkat <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, yang menghitung berapa banyak situs memakai tiap bahasa. Data ini per {ranked}.",

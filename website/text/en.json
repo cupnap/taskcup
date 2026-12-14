@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine and others have their own import. From Jira, Linear and YouTrack you can bring issues as CSV, then set up workflows and boards again."
     ],
     [
-      "AI wrote the texts in every language",
+      "AI made the translations",
       "The interface and this website are complete in 15 languages. Some phrases may still sound unnatural. If you notice one, correct it on GitHub. <a href=\"development/\">How we chose the languages</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "How Taskcup is built: languages, AI and tests",
     "desc": "Why Taskcup speaks these 15 languages, how much work AI agents did, and what the automated tests check.",
     "h1": "How Taskcup is built",
-    "lead": "AI agents wrote the code, the tests and the translations. A person set the goals, chose between options and decided when to release. These are the numbers behind that work.",
+    "lead": "A person designed Taskcup, and AI was the tool. Agents wrote the code, tests and translations to the author’s requirements. This page describes how that went and how much work it took.",
+    "whoH": "Who did what",
+    "whoP": [
+      "The author has worked in commercial software development for more than 20 years. The architecture of Taskcup, the rules for its code and the way it is tested all come from that experience. The author decided what the program should do, chose between options and sent weak solutions back to be redone.",
+      "AI worked to these requirements and strayed from them now and then. Sometimes it took the brute-force way, and once it filled the disk with temporary test databases. When the author noticed something like that, a new rule or check followed.",
+      "So Taskcup is the joint work of a person and AI. The person is responsible for the idea, the requirements and the result, and AI gets through a large amount of work quickly. We think it is a good example of how software can be made today."
+    ],
     "langH": "15 languages, chosen by their share of the web",
     "langP": [
       "We took the first 15 languages in the <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a> ranking, which counts how many websites use each language. The figures are from {ranked}.",

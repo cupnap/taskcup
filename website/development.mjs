@@ -33,7 +33,11 @@ ${rows.map(([first, ...cells]) => `      <tr><th scope="row">${first}</th>${cell
     <h1>${dev.h1}</h1>
     <p>${dev.lead}</p>
   </div>`;
-  const main = `<section class="band languages-used">
+  const main = `<section class="band who">
+  <h2>${dev.whoH}</h2>
+  <div class="text">${dev.whoP.map(text => `<p>${text}</p>`).join('')}</div>
+</section>
+<section class="band languages-used">
   <h2>${dev.langH}</h2>
   <div class="text">${dev.langP.map(text => `<p>${say(text)}</p>`).join('')}</div>
   <ol class="rank">

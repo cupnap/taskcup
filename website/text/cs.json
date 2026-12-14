@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine a další mají vlastní import. Ze systémů Jira, Linear a YouTrack můžete úlohy převést přes CSV a pak pracovní postupy a tabule nastavit znovu."
     ],
     [
-      "Texty ve všech jazycích napsala AI",
+      "Překlady vytvořila AI",
       "Celé rozhraní i celý tento web jsou dostupné v 15 jazycích. Některé formulace můžou pořád znít nepřirozeně. Pokud na takovou narazíte, opravte ji na GitHubu. <a href=\"development/\">Jak jsme vybírali jazyky</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Jak vzniká Taskcup: jazyky, AI a testy",
     "desc": "Proč Taskcup mluví právě těmito 15 jazyky, kolik práce odvedli agenti AI a co ověřují automatické testy.",
     "h1": "Jak vzniká Taskcup",
-    "lead": "Kód, testy i překlady napsali agenti AI. Člověk určoval cíle, vybíral z různých možností a rozhodoval, kdy vydat novou verzi. Tady je ta práce v číslech.",
+    "lead": "Taskcup navrhl člověk a AI byla nástrojem. Kód, testy i překlady psali agenti podle požadavků autora. Tady popisujeme, jak ta práce probíhala a kolik jí bylo.",
+    "whoH": "Kdo co dělal",
+    "whoP": [
+      "Autor se už přes 20 let věnuje komerčnímu vývoji softwaru. Z této zkušenosti vychází architektura Taskcupu, pravidla pro kód i způsob, jakým se testuje. Autor rozhodoval, co má program umět, vybíral z různých možností a slabá řešení vracel k přepracování.",
+      "AI pracovala podle těchto požadavků a občas se od nich odchýlila. Někdy řešila úkol hrubou silou a jednou zaplnila disk dočasnými testovacími databázemi. Když si autor něčeho takového všiml, přibylo nové pravidlo nebo kontrola.",
+      "Taskcup je proto společnou prací člověka a AI. Člověk odpovídá za záměr, požadavky a výsledek a AI rychle zvládne velké množství práce. Myslíme si, že je to dobrý příklad toho, jak se dnes dá vyvíjet software."
+    ],
     "langH": "15 nejpoužívanějších jazyků na webu",
     "langP": [
       "Vzali jsme prvních 15 jazyků z žebříčku <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, který sleduje, kolik webů jednotlivé jazyky používá. Údaje z {ranked}.",

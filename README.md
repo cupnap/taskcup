@@ -70,7 +70,7 @@ Taskcup will stay free and open. There will never be a paid edition, paid featur
 
 ## Development
 
-AI agents wrote the code, the tests and the translations. A person set the goals and made the decisions. The page [How Taskcup is built](https://cupnap.github.io/taskcup/development/) shows which models worked on it, how much they did and what the tests check.
+Taskcup was designed by a person who has worked in commercial software development for more than 20 years and who set the architecture, the rules for the code and the way everything is tested. AI was the tool: agents wrote the code, the tests and the translations to those requirements. The page [How Taskcup is built](https://cupnap.github.io/taskcup/development/) shows who did what, which models worked on it and what the tests check.
 
 ```bash
 make install
@@ -84,6 +84,8 @@ make test-e2e
 The server is NestJS with PostgreSQL 17, the interface is React. See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
+
+Copyright © 2026 Cupnap
 
 [GNU Affero General Public License v3.0](LICENSE). If you change Taskcup and let people use it over a network, you must offer them your source code. If you pass copies on to others, modified or not, include the source as well.
 

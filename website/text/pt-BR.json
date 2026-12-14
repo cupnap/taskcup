@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine e outros têm importadores próprios. De Jira, Linear e YouTrack, você pode trazer os itens por CSV. Depois, configure de novo os fluxos de trabalho e os quadros."
     ],
     [
-      "A IA escreveu os textos em todos os idiomas",
+      "As traduções foram feitas pela IA",
       "A interface e este site estão disponíveis por inteiro em 15 idiomas. Algumas frases ainda podem soar estranhas. Se encontrar uma, corrija no GitHub. <a href=\"development/\">Como escolhemos os idiomas</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Como o Taskcup é feito: idiomas, IA e testes",
     "desc": "Por que o Taskcup fala estes 15 idiomas, quanto trabalho os agentes de IA fizeram e o que os testes automatizados verificam.",
     "h1": "Como o Taskcup é feito",
-    "lead": "Agentes de IA escreveram o código, os testes e as traduções. Uma pessoa definiu os objetivos, escolheu entre as opções e decidiu quando lançar. Estes são os números desse trabalho.",
+    "lead": "O Taskcup foi projetado por uma pessoa, e a IA foi a ferramenta. Os agentes escreveram o código, os testes e as traduções de acordo com os requisitos do autor. Aqui contamos como foi esse trabalho e quanto dele houve.",
+    "whoH": "Quem fez o quê",
+    "whoP": [
+      "O autor trabalha com desenvolvimento de software comercial há mais de 20 anos. Dessa experiência vêm a arquitetura do Taskcup, as regras do código e a forma de testá-lo. O autor decidiu o que o programa deveria fazer, escolheu entre as opções e devolveu as soluções fracas para serem refeitas.",
+      "A IA trabalhou de acordo com esses requisitos e, de vez em quando, se desviou deles. Às vezes resolvia uma tarefa na força bruta, e uma vez encheu o disco com bancos de dados temporários de teste. Quando o autor percebia algo assim, surgia uma nova regra ou verificação.",
+      "Por isso, o Taskcup é um trabalho conjunto de uma pessoa e da IA. A pessoa responde pela ideia, pelos requisitos e pelo resultado, e a IA dá conta rapidamente de um grande volume de trabalho. Achamos que é um bom exemplo de como dá para fazer software hoje."
+    ],
     "langH": "Os 15 idiomas mais usados na web",
     "langP": [
       "Pegamos os 15 primeiros idiomas do ranking da <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, que conta quantos sites usam cada idioma. Os dados são de {ranked}.",

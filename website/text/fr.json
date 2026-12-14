@@ -139,7 +139,7 @@
       "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine et d’autres disposent de leur propre importateur. Pour Jira, Linear et YouTrack, importez les tickets par CSV puis reconfigurez vos workflows et vos tableaux."
     ],
     [
-      "L’IA a écrit les textes dans toutes les langues",
+      "Les traductions ont été faites par l’IA",
       "Toute l’interface et tout le site sont disponibles en 15 langues. Certaines phrases peuvent encore manquer de naturel. Si vous en repérez une, corrigez-la sur GitHub. <a href=\"development/\">Comment nous avons choisi les langues</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "Comment nous développons Taskcup : langues, IA et tests",
     "desc": "Le choix des 15 langues de Taskcup, le travail des agents d’IA en chiffres et ce que vérifient les tests automatisés.",
     "h1": "Comment est fait Taskcup",
-    "lead": "Des agents d’IA ont écrit le code, les tests et les traductions. Une personne a fixé les objectifs, tranché entre les options et décidé quand publier. Voici les chiffres de ce travail.",
+    "lead": "Taskcup a été conçu par une personne, et l’IA lui a servi d’outil. Des agents ont écrit le code, les tests et les traductions selon les exigences de l’auteur. Cette page raconte comment cela s’est passé et combien de travail il a fallu.",
+    "whoH": "Qui a fait quoi",
+    "whoP": [
+      "L’auteur travaille dans le développement de logiciels commerciaux depuis plus de 20 ans. L’architecture de Taskcup, les règles du code et la façon de le tester viennent de cette expérience. L’auteur a décidé de ce que le programme devait faire, tranché entre les options et renvoyé les solutions trop faibles pour qu’elles soient refaites.",
+      "L’IA a travaillé selon ces exigences et s’en est parfois écartée. Il lui arrivait de résoudre un problème en force, et un jour elle a rempli le disque de bases de données de test temporaires. Quand l’auteur remarquait ce genre de choses, une nouvelle règle ou une nouvelle vérification était ajoutée.",
+      "Taskcup est donc le travail commun d’une personne et de l’IA. La personne répond de l’idée, des exigences et du résultat, et l’IA abat vite une grande quantité de travail. Nous pensons que c’est un bon exemple de la manière dont on peut créer un logiciel aujourd’hui."
+    ],
     "langH": "Les 15 langues les plus utilisées sur le Web",
     "langP": [
       "Nous avons pris les 15 premières langues du classement de <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, qui compte les sites dans chaque langue. Date des données : {ranked}.",

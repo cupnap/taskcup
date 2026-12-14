@@ -139,7 +139,7 @@
       "Für Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine und andere gibt es einen eigenen Import. Aus Jira, Linear und YouTrack können Sie Vorgänge per CSV übernehmen. Workflows und Boards richten Sie anschließend neu ein."
     ],
     [
-      "KI hat die Texte in allen Sprachen geschrieben",
+      "Die Übersetzungen hat die KI erstellt",
       "Die gesamte Benutzeroberfläche und diese Website gibt es in 15 Sprachen. Manche Formulierungen klingen vielleicht noch unnatürlich. Wenn Ihnen eine auffällt, korrigieren Sie sie auf GitHub. <a href=\"development/\">Wie wir die Sprachen ausgewählt haben</a>"
     ],
     [
@@ -307,7 +307,13 @@
     "title": "So entsteht Taskcup – Sprachen, KI und Tests",
     "desc": "Warum Taskcup diese 15 Sprachen spricht, wie viel Arbeit KI-Agenten übernommen haben und was die automatisierten Tests prüfen.",
     "h1": "So entsteht Taskcup",
-    "lead": "KI-Agenten haben den Code, die Tests und die Übersetzungen geschrieben. Ein Mensch hat die Ziele gesetzt, zwischen den Vorschlägen gewählt und entschieden, wann Taskcup erscheinen sollte. Hier stehen die Zahlen dazu.",
+    "lead": "Entworfen hat Taskcup ein Mensch, die KI war das Werkzeug. Code, Tests und Übersetzungen haben Agenten nach den Vorgaben des Autors geschrieben. Diese Seite beschreibt, wie das ablief und wie aufwändig es war.",
+    "whoH": "Wer was gemacht hat",
+    "whoP": [
+      "Der Autor arbeitet seit über 20 Jahren in der kommerziellen Softwareentwicklung. Auf dieser Erfahrung beruhen die Architektur von Taskcup, die Regeln für den Code und die Art, wie er getestet wird. Er legte fest, was das Programm können soll, wählte zwischen Varianten und schickte schwache Lösungen zur Überarbeitung zurück.",
+      "Die KI arbeitete nach diesen Vorgaben, wich aber ab und zu davon ab. Manchmal löste sie Aufgaben mit der Brechstange, und einmal füllte sie die Festplatte mit temporären Testdatenbanken. Wenn dem Autor so etwas auffiel, kam eine neue Regel oder Prüfung hinzu.",
+      "Taskcup ist deshalb eine gemeinsame Arbeit von Mensch und KI. Der Mensch ist verantwortlich für Idee, Anforderungen und Ergebnis, die KI bewältigt schnell große Arbeitsmengen. Wir finden, das ist ein gutes Beispiel dafür, wie heute Software entstehen kann."
+    ],
     "langH": "Die 15 häufigsten Sprachen im Web",
     "langP": [
       "Wir haben die ersten 15 Sprachen aus der Rangliste von <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a> genommen. Sie zeigt, wie viele Websites die jeweilige Sprache verwenden. Stand der Zahlen: {ranked}.",
