@@ -1,0 +1,101 @@
+:root {
+  --field-border: color-mix(in srgb, var(--muted) 83%, var(--surface));
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.stack > h2 {
+  margin: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field label,
+.field-caption,
+.file-picker-label {
+  font-size: 13px;
+  font-weight: 590;
+}
+input,
+textarea,
+select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--field-border);
+  border-radius: 5px;
+  line-height: 1.45;
+}
+/* Chromium ignores line-height in select, and the Persian font is taller. */
+select:lang(fa) {
+  padding-block: 4px;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--ring);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input[readonly],
+textarea[readonly] {
+  background: var(--bg);
+}
+textarea {
+  resize: vertical;
+}
+.field small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.key-input {
+  max-width: 13ch;
+  text-transform: uppercase;
+}
+.notice {
+  margin: 10px 0;
+  padding: 9px 13px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.notice.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.notice.success {
+  color: var(--selected-text);
+  background: var(--selected);
+}
+.stack > .notice {
+  margin: 0;
+}
+
+.file-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.file-picker[data-active] {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+.file-picker > span {
+  min-width: 0;
+  font-size: 13px;
+}

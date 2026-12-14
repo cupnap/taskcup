@@ -1,0 +1,15 @@
+{
+  "extension.description": "Exécutez des requêtes TQL, créez et mettez à jour des tickets Taskcup, puis créez des branches Git à partir de ces tickets.",
+  "command.connect": "Connecter Taskcup",
+  "command.disconnect": "Déconnecter Taskcup",
+  "command.search": "Rechercher des tickets",
+  "command.issue": "Rechercher un ticket par clé",
+  "command.pullRequests": "Afficher les demandes de fusion liées",
+  "command.myIssues": "Mes tickets",
+  "command.tql": "Exécuter une requête TQL",
+  "command.create": "Créer un ticket",
+  "command.transition": "Modifier le statut du ticket",
+  "command.assign": "Attribuer un ticket",
+  "command.comments": "Afficher les commentaires du ticket",
+  "command.branch": "Créer une branche à partir d’un ticket"
+}

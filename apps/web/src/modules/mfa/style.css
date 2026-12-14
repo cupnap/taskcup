@@ -1,0 +1,113 @@
+.security-auth-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 18px;
+}
+.security-auth-link { justify-self: center; text-align: center; }
+.security-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.security-check > input { margin: 0; accent-color: var(--accent); flex: none; }
+.provider-verify-button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.security-captcha {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--soft);
+}
+.security-captcha-title { margin: 0; color: var(--text); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.security-captcha-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.security-captcha-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.security-captcha-meter progress {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--accent);
+}
+.security-captcha-meter progress::-webkit-progress-bar { background: var(--surface); }
+.security-captcha-meter progress::-webkit-progress-value { background: var(--accent); transition: width 0.2s; }
+.security-captcha-meter progress::-moz-progress-bar { background: var(--accent); }
+.security-qr { display: block; max-width: 100%; height: auto; border-radius: 5px; }
+.security-code { font-family: ui-monospace, Consolas, monospace; }
+.security-code[readonly] { color: var(--text); }
+
+.security-stack { max-width: 760px; }
+.security-section-title { display: grid; gap: 4px; }
+.security-section-title h2 { margin: 0; }
+.security-title-badge { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.security-records, .security-group-list { list-style: none; margin: 0; padding: 0; }
+.security-records { border: 1px solid var(--border); border-radius: 7px; }
+.security-record {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+}
+.security-record + .security-record { border-top: 1px solid var(--border); }
+.security-record-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.security-record-content { min-width: 0; overflow-wrap: anywhere; }
+.security-record > button { flex: none; }
+.security-details { display: flex; gap: 5px 16px; flex-wrap: wrap; font-size: 12px; margin: 4px 0 0; }
+.security-details dt { color: var(--muted); }
+.security-details dd { margin: 0; }
+
+.security-policy { max-width: 1000px; }
+.security-policy-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.security-policy-columns > .panel { min-width: 0; }
+.security-group-list { display: grid; gap: 6px 15px; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.security-admin-toolbar { display: flex; flex-wrap: wrap; justify-content: end; margin-bottom: 8px; }
+.security-admin-toolbar .notice { margin: 0; }
+
+.security-dialog {
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  background: var(--surface);
+  color: var(--text);
+}
+.security-dialog::backdrop { background: rgb(8 15 21 / 57%); }
+.security-dialog > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 18px;
+}
+.security-dialog h2 { margin: 0; }
+.security-dialog-body { padding: 16px 18px; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .security-policy-columns { grid-template-columns: minmax(0, 1fr); }
+  .security-record { flex-wrap: wrap; gap: 6px 10px; }
+  .security-admin-toolbar { justify-content: start; }
+}

@@ -1,0 +1,17 @@
+.sprint-insights { margin-bottom: 14px; }
+.sprint-insights-panel { display: grid; gap: 12px; padding: 12px; margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.sprint-insights-panel h3, .sprint-insights-panel p { margin: 0 0 6px; }
+.sprint-insights-picker { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.sprint-insights-picker .field { flex: 0 1 25rem; min-width: 0; margin: 0; }
+.sprint-insights-picker select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.sprint-insights-metrics { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.sprint-insights-metrics div { min-width: 100px; }
+.sprint-insights-metrics dt, .sprint-insights-legend { color: var(--muted); font-size: 12px; }
+.sprint-insights-metrics dd { margin: 0; font-weight: 600; }
+.sprint-insights-chart { width: min(100%, 400px); height: 110px; }
+.sprint-insights-chart polyline { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.sprint-insights-actual { stroke: var(--accent); }
+.sprint-insights-ideal { stroke: var(--muted); stroke-dasharray: 4 3; }
+.sprint-insights-panel ul { list-style: none; padding: 0; margin: 0; }
+.sprint-insights-panel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.sprint-insights-panel progress { width: 100%; grid-column: 1 / -1; }

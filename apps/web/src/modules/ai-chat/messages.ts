@@ -1,0 +1,36 @@
+import type {Dictionary} from '../../i18n';
+
+const messages={
+  title:['ИИ-чат','AI chat'],
+  open:['Открыть ИИ-чат','Open AI chat'],
+  close:['Закрыть чат','Close chat'],
+  newChat:['Новый чат','New chat'],
+  history:['История чата','Chat history'],
+  back:['К разговору','Back to conversation'],
+  empty:['Спросите о работе в Taskcup','Ask about your work in Taskcup'],
+  help:['Укажите ключ задачи или спросите о проекте. Изменения можно проверить и подтвердить в чате.',
+    'Mention a work item key or ask about a project. Review and confirm changes in the chat.'],
+  noHistory:['Здесь появятся ваши разговоры.','Your conversations will appear here.'],
+  currentIssue:['Контекст задачи {key}','Work item context {key}'],
+  currentProject:['Контекст открытого проекта','Current project context'],
+  question:['Ваш вопрос','Your question'],
+  reply:['Ответ','Answer'],
+  sourceCount:['Источники ({count})','Sources ({count})'],
+  send:['Отправить','Send'],
+  more:['Загрузить ещё','Load more'],
+  earlier:['Предыдущие сообщения','Earlier messages'],
+  review:['Предлагаемое действие','Proposed action'],
+  'proposal.create':['Создать задачу','Create work item'],
+  'proposal.edit':['Изменить задачу','Edit work item'],
+  'proposal.comment':['Добавить комментарий','Add a comment'],
+  'proposal.transition':['Изменить статус','Change status'],
+  'action.ai-chat.review':['Подтверждать действия ИИ-чата','Review actions proposed in AI chat'],
+  accept:['Подтвердить и выполнить','Confirm and run'],
+  reject:['Отклонить','Reject'],
+  rejected:['Предложение отклонено.','Proposal rejected.'],
+  done:['Действие выполнено.','Action completed.'],
+  'error.CHAT_PROPOSAL_UNAVAILABLE':['Предложение устарело или уже обработано. Обновите чат и проверьте ответ.',
+    'The proposal has expired or has already been reviewed. Refresh the chat to check the result.'],
+} satisfies Dictionary;
+declare module '../../i18n' { interface MessageNamespaces {'ai-chat':typeof messages} }
+export default messages;

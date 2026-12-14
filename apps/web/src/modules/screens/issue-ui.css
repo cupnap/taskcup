@@ -1,0 +1,65 @@
+.screen-tabs { min-width: 0; }
+.screen-tab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.screen-tab-button {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.screen-tab-button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+.screen-tab-panel[hidden] { display: none; }
+.screen-form-controls { display: grid; gap: 12px; min-width: 0; }
+.screen-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-width: 0;
+}
+.screen-field-row > dl { min-width: 0; }
+.screen-pin-controls { display: flex; flex-wrap: wrap; gap: 2px; padding-top: 4px; justify-content: end; }
+.screen-pin-controls .icon-btn { min-width: 25px; min-height: 25px; width: 25px; height: 25px; color: var(--muted); }
+.screen-pin-controls .icon-btn[aria-pressed="true"] { color: var(--accent); }
+.screen-pin-controls .icon { width: 14px; height: 14px; }
+.screen-pin-controls .screen-pin-up .icon { transform: rotate(180deg); }
+.screen-field-group + .screen-field-group { margin-top: 12px; }
+.screen-pinned-fields {
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.screen-pinned-fields > h4 {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.screen-pinned-fields > .screen-field-row {
+  gap: 4px;
+  padding-inline: 10px 6px;
+  border-top: 1px solid var(--border);
+}
+.screen-pinned-fields .issue-detail-row {
+  border-top: 0;
+}
+.screen-field-group summary { cursor: pointer; color: var(--accent); font-size: .875rem; margin: 4px 0; }
+.screen-detail-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 5px; }
+.screen-configure { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; }
+.screen-configure .icon { width: 13px; height: 13px; }
+@media (hover: hover) and (pointer: fine) {
+  .screen-field-row:not(:hover):not(:focus-within) .screen-pin-controls button[aria-pressed="false"] { opacity: 0; }
+}

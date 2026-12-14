@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY IF NOT EXISTS security_detect_scan_owner_dispatch ON security_detect_scan_owners(last_dispatch,project_id);

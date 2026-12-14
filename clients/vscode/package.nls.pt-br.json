@@ -1,0 +1,15 @@
+{
+  "extension.description": "Execute consultas TQL, crie e atualize tarefas no Taskcup e crie branches do Git a partir delas.",
+  "command.connect": "Conectar ao Taskcup",
+  "command.disconnect": "Desconectar do Taskcup",
+  "command.search": "Itens de pesquisa",
+  "command.issue": "Buscar tarefa pela chave",
+  "command.pullRequests": "Mostrar pull requests vinculadas",
+  "command.myIssues": "Minhas tarefas",
+  "command.tql": "Executar consulta TQL",
+  "command.create": "Criar item",
+  "command.transition": "Alterar status da tarefa",
+  "command.assign": "Atribuir tarefa",
+  "command.comments": "Mostrar comentários da tarefa",
+  "command.branch": "Criar branch a partir de tarefa"
+}

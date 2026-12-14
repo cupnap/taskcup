@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["releaseVersion", "replicas", "images", "ingress", "database", "runtimeSecret", "attachments", "assets", "apiEnv", "proxy", "resources"],
+  "properties": {
+    "releaseVersion": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,127}$"},
+    "replicas": {"type": "integer", "minimum": 2},
+    "images": {
+      "type": "object",
+      "required": ["api", "web", "proxy"],
+      "properties": {
+        "api": {"$ref": "#/definitions/releaseImage"},
+        "web": {"$ref": "#/definitions/releaseImage"},
+        "proxy": {"$ref": "#/definitions/releaseImage"},
+        "pullSecrets": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/dnsName"}}
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": ["className", "host", "tlsSecret", "controllerNamespace", "controllerLabels"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "className": {"$ref": "#/definitions/dnsName"},
+        "host": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$", "maxLength": 253},
+        "tlsSecret": {"$ref": "#/definitions/dnsName"},
+        "upstreamTLSSecret": {"anyOf": [{"const": ""}, {"$ref": "#/definitions/dnsName"}]},
+        "controllerNamespace": {"$ref": "#/definitions/dnsName"},
+        "controllerLabels": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+        "annotations": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "database": {
+      "type": "object",
+      "required": ["secretName"],
+      "properties": {
+        "secretName": {"$ref": "#/definitions/dnsName"},
+        "migrationSecretName": {"anyOf": [{"const": ""}, {"$ref": "#/definitions/dnsName"}]},
+        "caConfigMap": {"anyOf": [{"const": ""}, {"$ref": "#/definitions/dnsName"}]}
+      }
+    },
+    "runtimeSecret": {"$ref": "#/definitions/dnsName"},
+    "attachments": {"$ref": "#/definitions/volume"},
+    "assets": {"$ref": "#/definitions/volume"},
+    "apiEnv": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Z_][A-Z0-9_]*$",
+        "not": {"enum": ["APP_ORIGIN", "ATTACHMENTS_DIR", "COOKIE_SECURE", "DATABASE_URL", "IP_ALLOWLIST_BYPASS", "NODE_EXTRA_CA_CERTS", "PORT", "TASKCUP_DRAIN_DELAY_MS", "TASKCUP_RELEASE_VERSION", "TASKCUP_SETUP_CODE", "TRUSTED_PROXY_HOST"]}
+      },
+      "additionalProperties": {"type": "string"}
+    },
+    "proxy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxConnections", "apiConnectionsPerPod", "websocketConnectionsPerPod", "queueTimeoutMs"],
+      "properties": {
+        "maxConnections": {"type": "integer", "minimum": 16, "maximum": 100000},
+        "apiConnectionsPerPod": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "websocketConnectionsPerPod": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "queueTimeoutMs": {"type": "integer", "minimum": 1, "maximum": 30000}
+      }
+    },
+    "resources": {"type": "object", "required": ["api", "web", "proxy", "migration"]}
+  },
+  "definitions": {
+    "dnsName": {"type": "string", "maxLength": 253, "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"},
+    "volume": {"type": "object", "required": ["claim"], "properties": {"claim": {"$ref": "#/definitions/dnsName"}}},
+    "releaseImage": {
+      "type": "string",
+      "pattern": "^.+(:[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}|@sha256:[a-f0-9]{64})$",
+      "not": {"pattern": ":([lL][aA][tT][eE][sS][tT])$"}
+    }
+  }
+}

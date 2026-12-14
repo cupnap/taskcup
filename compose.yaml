@@ -1,0 +1,319 @@
+x-node: &node
+  image: taskcup-workspace:pnpm10-node22
+  pull_policy: never
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  working_dir: /work
+  volumes:
+    - .:/work
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  APP_ORIGIN: ${APP_ORIGIN}
+  OAUTH_REFRESH_REUSE_SECONDS: ${OAUTH_REFRESH_REUSE_SECONDS:-30}
+  MCP_RESOURCE_URI: ${MCP_RESOURCE_URI:-}
+  PLUGIN_ASSET_ORIGIN: ${PLUGIN_ASSET_ORIGIN:-}
+  PLUGIN_RUNTIME_PENDING_PER_APP: ${PLUGIN_RUNTIME_PENDING_PER_APP:-250}
+  PLUGIN_REQUESTS_PER_DAY: ${PLUGIN_REQUESTS_PER_DAY:-5}
+  PLUGIN_HISTORY_RETENTION_DAYS: ${PLUGIN_HISTORY_RETENTION_DAYS:-30}
+  TASKCUP_SECRET_ACTIVE_KEY: ${TASKCUP_SECRET_ACTIVE_KEY:-}
+  TASKCUP_SECRET_KEYS: ${TASKCUP_SECRET_KEYS:-}
+  OUTBOUND_ALLOWLIST: ${OUTBOUND_ALLOWLIST:-}
+  OUTBOUND_CONNECT_TIMEOUT_MS: ${OUTBOUND_CONNECT_TIMEOUT_MS:-3000}
+  OUTBOUND_TIMEOUT_MS: ${OUTBOUND_TIMEOUT_MS:-10000}
+  ECOSYSTEM_QUEUE_PROJECT_LIMIT: ${ECOSYSTEM_QUEUE_PROJECT_LIMIT:-1000}
+  OUTBOUND_MAX_RESPONSE_BYTES: ${OUTBOUND_MAX_RESPONSE_BYTES:-1048576}
+  MAIL_NOTICE_OWNER_IN_FLIGHT: ${MAIL_NOTICE_OWNER_IN_FLIGHT:-2}
+  MAIL_WORKER_BATCH: ${MAIL_WORKER_BATCH:-8}
+  FILTER_SUBSCRIPTION_PENDING_MAIL: ${FILTER_SUBSCRIPTION_PENDING_MAIL:-32}
+  AUTOMATION_WEBHOOK_RULE_PER_MINUTE: ${AUTOMATION_WEBHOOK_RULE_PER_MINUTE:-120}
+  AUTOMATION_WEBHOOK_PROJECT_PER_MINUTE: ${AUTOMATION_WEBHOOK_PROJECT_PER_MINUTE:-240}
+  AUTOMATION_WEBHOOK_PROJECT_QUEUE: ${AUTOMATION_WEBHOOK_PROJECT_QUEUE:-256}
+  AUTOMATION_PROJECT_MONTHLY_LIMIT: ${AUTOMATION_PROJECT_MONTHLY_LIMIT:-}
+  AUTOMATION_MAIL_RUN_LIMIT: ${AUTOMATION_MAIL_RUN_LIMIT:-100}
+  AUTOMATION_MAIL_RULE_LIMIT: ${AUTOMATION_MAIL_RULE_LIMIT:-100}
+  AUTOMATION_MAIL_PROJECT_LIMIT: ${AUTOMATION_MAIL_PROJECT_LIMIT:-1000}
+  PUSH_DEVICE_LIMIT: ${PUSH_DEVICE_LIMIT:-10}
+  PUSH_OWNER_QUEUE_LIMIT: ${PUSH_OWNER_QUEUE_LIMIT:-64}
+  WEBHOOK_GLOBAL_CONCURRENCY: ${WEBHOOK_GLOBAL_CONCURRENCY:-16}
+  WEBHOOK_SUBSCRIPTION_CONCURRENCY: ${WEBHOOK_SUBSCRIPTION_CONCURRENCY:-2}
+  WEBHOOK_FAILURE_DAYS: ${WEBHOOK_FAILURE_DAYS:-3}
+  WEBHOOK_RETRY_WINDOW_MS: ${WEBHOOK_RETRY_WINDOW_MS:-86400000}
+  WEBHOOK_RETRY_BASE_MS: ${WEBHOOK_RETRY_BASE_MS:-1000}
+  WEBHOOK_LOG_RETENTION_DAYS: ${WEBHOOK_LOG_RETENTION_DAYS:-30}
+  IP_ALLOWLIST_BYPASS: ${IP_ALLOWLIST_BYPASS:-0}
+  STATUS_TRUSTED_NETWORKS: ${STATUS_TRUSTED_NETWORKS:-}
+  TRUSTED_PROXY_HOST: ${TRUSTED_PROXY_HOST:-web}
+  DIRECTORY_PROXY_HMAC_KEY: ${DIRECTORY_PROXY_HMAC_KEY:-}
+  PROJECT_CREATE_FOR_ALL_USERS: ${PROJECT_CREATE_FOR_ALL_USERS:-false}
+  OUTBOX_RETENTION_DAYS: ${OUTBOX_RETENTION_DAYS:-7}
+  DATABASE_TRANSACTION_TIMEOUT_MS: ${DATABASE_TRANSACTION_TIMEOUT_MS:-10000}
+  TASKCUP_SCHEDULER_LEASE_MS: ${TASKCUP_SCHEDULER_LEASE_MS:-45000}
+  OUTBOX_CONSUMER_STALE_MS: ${OUTBOX_CONSUMER_STALE_MS:-86400000}
+  OUTBOX_HANDLER_TIMEOUT_MS: ${OUTBOX_HANDLER_TIMEOUT_MS:-10000}
+  OUTBOX_DEAD_LETTER_RETENTION_DAYS: ${OUTBOX_DEAD_LETTER_RETENTION_DAYS:-30}
+  QUERY_POOL_SIZE: ${QUERY_POOL_SIZE:-5}
+  QUERY_WAIT_TIMEOUT_MS: ${QUERY_WAIT_TIMEOUT_MS:-5000}
+  QUERY_EXPORT_TIMEOUT_MS: ${QUERY_EXPORT_TIMEOUT_MS:-60000}
+  QUERY_EXPORT_MAX_ROWS: ${QUERY_EXPORT_MAX_ROWS:-50000}
+  QUERY_FIELD_CACHE_TTL_MS: ${QUERY_FIELD_CACHE_TTL_MS:-60000}
+  TOKEN_RATE_LIMIT: ${TOKEN_RATE_LIMIT:-120}
+  TOKEN_RATE_WINDOW_MS: ${TOKEN_RATE_WINDOW_MS:-60000}
+  TOKEN_RATE_WAIT_MS: ${TOKEN_RATE_WAIT_MS:-1000}
+  FORMS_PUBLIC_IP_POSTS_PER_MINUTE: ${FORMS_PUBLIC_IP_POSTS_PER_MINUTE:-60}
+  FORMS_PUBLIC_PROJECT_POSTS_PER_MINUTE: ${FORMS_PUBLIC_PROJECT_POSTS_PER_MINUTE:-300}
+  FORMS_EXPORT_PROJECT_ACTIVE_JOBS: ${FORMS_EXPORT_PROJECT_ACTIVE_JOBS:-4}
+  FORMS_EXPORT_RETENTION_HOURS: ${FORMS_EXPORT_RETENTION_HOURS:-24}
+  FORMS_EXPORT_MAX_ROWS: ${FORMS_EXPORT_MAX_ROWS:-50000}
+  FORMS_EXPORT_MAX_SPOOL_BYTES: ${FORMS_EXPORT_MAX_SPOOL_BYTES:-268435456}
+  TOKEN_RETENTION_DAYS: ${TOKEN_RETENTION_DAYS:-180}
+  ISSUE_TRASH_RETENTION_DAYS: ${ISSUE_TRASH_RETENTION_DAYS:-60}
+  BULK_TASK_RETENTION_DAYS: ${BULK_TASK_RETENTION_DAYS:-30}
+  AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-180}
+  AUDIT_EXPORT_MAX_ROWS: ${AUDIT_EXPORT_MAX_ROWS:-10000}
+  AUDIT_LOG_DIR: ${AUDIT_LOG_DIR:-}
+  AUDIT_SYSLOG_URL: ${AUDIT_SYSLOG_URL:-}
+  SECURITY_DETECT_RETENTION_DAYS: ${SECURITY_DETECT_RETENTION_DAYS:-180}
+  SECURITY_DETECT_SCAN_MAX_BYTES: ${SECURITY_DETECT_SCAN_MAX_BYTES:-20000000}
+  SECURITY_DETECT_EXTRACT_MAX_BYTES: ${SECURITY_DETECT_EXTRACT_MAX_BYTES:-25000000}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+  OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+  OTEL_EXPORTER_OTLP_TRACES_HEADERS: ${OTEL_EXPORTER_OTLP_TRACES_HEADERS:-}
+  OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
+
+x-postgres: &postgres
+  image: taskcup-postgres:17-alpine-vector
+  build:
+    context: ./docker
+    dockerfile: postgres-vector.Dockerfile
+  pull_policy: never
+
+x-pg-health: &pg-health
+  test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+  interval: 1s
+  timeout: 3s
+  retries: 40
+
+services:
+  postgres:
+    <<: *postgres
+    command:
+      - postgres
+      - -c
+      - tcp_keepalives_idle=10
+      - -c
+      - tcp_keepalives_interval=5
+      - -c
+      - tcp_keepalives_count=3
+      - -c
+      - tcp_user_timeout=15000
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PLUGIN_SQL_ROLES: ${PLUGIN_SQL_ROLES:-32}
+      PLUGIN_SQL_APP_ROLE: ${POSTGRES_USER}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      - ./docker/plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
+      - data:/var/lib/postgresql/data
+    healthcheck: *pg-health
+
+  api:
+    <<: *node
+    environment:
+      <<: *api-env
+      TASKCUP_SETUP_CODE: ${TASKCUP_SETUP_CODE:-}
+      ATTACHMENTS_DIR: /home/node/.taskcup-attachments
+      SITE_BACKUP_DIR: /home/node/.taskcup-backups
+      SITE_RESTORE_UPLOAD_DIR: /home/node/.taskcup-restore-uploads
+      SITE_RESTORE_UPLOAD_MAX_BYTES: ${SITE_RESTORE_UPLOAD_MAX_BYTES:-23622320128}
+      ATTACHMENTS_MAX_BYTES: ${ATTACHMENTS_MAX_BYTES:-26214400}
+      SECURITY_DETECT_EXTRACT_SOCKET: /run/taskcup-extract/extract.sock
+    volumes:
+      - .:/work
+      - issue-attachments:/home/node/.taskcup-attachments
+      - audit-log:/home/node/.taskcup-audit
+      - extract-socket:/run/taskcup-extract
+      - site-backups:/home/node/.taskcup-backups:ro
+      - site-restore-uploads:/home/node/.taskcup-restore-uploads
+    command: ["sh", "-ec", "pnpm --filter @taskcup/api migrate && exec pnpm --filter @taskcup/api dev"]
+    networks: [default, ocr]
+    ports:
+      - "127.0.0.1:${API_PORT}:3000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      extract: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      start_period: 60s
+      # The watcher restarts the running API while make up rebuilds shared packages.
+      retries: 15
+
+  shared:
+    <<: *node
+    command: ["sh", "-ec", "node packages/shared/scripts/catalog.mjs --watch & exec pnpm exec tsc -p packages/shared --watch --preserveWatchOutput"]
+
+  web:
+    <<: *node
+    command: pnpm --filter @taskcup/web dev
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT}:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tools:
+    <<: *node
+    profiles: [tools]
+    build: .
+    environment:
+      <<: *api-env
+      TEST_DB_CLUSTERS: ${TEST_DB_CLUSTERS:-${TEST_DB_DEFAULT_CLUSTERS:-1}}
+      TEST_DB_DATASET_CLUSTERS: ${TEST_DB_DATASET_CLUSTERS:-}
+      TEST_DB_DATASET_CACHE_BYTES: ${TEST_DB_DATASET_CACHE_BYTES:-21474836480}
+
+  # PDF and Office text for DLP is parsed here: no network interface, read-only root, resource
+  # limits and no application secrets: only the parser code and its packages are mounted.
+  # The API reaches it only through the shared unix socket.
+  extract:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    restart: unless-stopped
+    user: "0:0"
+    init: true
+    working_dir: /work
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 64
+    tmpfs: [/tmp]
+    environment:
+      EXTRACT_SOCKET: /run/taskcup-extract/extract.sock
+      EXTRACT_UID: ${LOCAL_UID:-1000}
+      EXTRACT_GID: ${LOCAL_GID:-1000}
+      EXTRACT_CONCURRENCY: 2
+      EXTRACT_MAX_BYTES: ${SECURITY_DETECT_EXTRACT_MAX_BYTES:-25000000}
+      EXTRACT_RESIDENT_MB: 360
+    volumes:
+      - ./apps/api/src/modules/security-detect/extract:/work/apps/api/src/modules/security-detect/extract:ro
+      - ./apps/api/package.json:/work/apps/api/package.json:ro
+      - ./apps/api/node_modules:/work/apps/api/node_modules:ro
+      - ./node_modules/.pnpm:/work/node_modules/.pnpm:ro
+      - extract-socket:/run/taskcup-extract
+    command: ["node", "apps/api/src/modules/security-detect/extract/server.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Optional image text recognition for DLP: `docker compose --profile ocr up -d ocr`, then set
+  # SECURITY_DETECT_OCR_URL=http://ocr:8085 and add "ocr" to OUTBOUND_ALLOWLIST for the API.
+  ocr:
+    profiles: [ocr]
+    build: {context: ./docker, dockerfile: Dockerfile.ocr}
+    networks: [ocr]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    pids_limit: 64
+
+  backup-db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: taskcup_verify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - backup-verification:/var/lib/postgresql/data
+    networks: [backup-verification]
+    healthcheck: *pg-health
+
+  site-backup:
+    image: taskcup-site-backup:pg17-node22
+    build:
+      context: .
+      dockerfile: docker/site-backup.Dockerfile
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    init: true
+    working_dir: /work
+    environment:
+      <<: *api-env
+      ATTACHMENTS_DIR: /home/node/.taskcup-attachments
+      SITE_BACKUP_DIR: /home/node/.taskcup-backups
+      SITE_RESTORE_UPLOAD_DIR: /home/node/.taskcup-restore-uploads
+      SITE_BACKUP_VERIFY_DATABASE_URL: postgresql://taskcup_verify:${POSTGRES_PASSWORD}@backup-db:5432/postgres
+      SITE_BACKUP_MAX_BYTES: ${SITE_BACKUP_MAX_BYTES:-21474836480}
+      SITE_BACKUP_MAX_COMPRESSION_RATIO: ${SITE_BACKUP_MAX_COMPRESSION_RATIO:-256}
+      SITE_BACKUP_ROLLBACK_RETENTION_DAYS: ${SITE_BACKUP_ROLLBACK_RETENTION_DAYS:-7}
+    volumes:
+      - .:/work:ro
+      - issue-attachments:/home/node/.taskcup-attachments
+      - site-backups:/home/node/.taskcup-backups
+      - site-restore-uploads:/home/node/.taskcup-restore-uploads
+    networks: [default,backup-verification]
+    depends_on:
+      postgres: {condition: service_healthy}
+      backup-db: {condition: service_healthy}
+    entrypoint: ["pnpm","--filter","@taskcup/api","exec","tsx","tools/site-backup/archive-cli.ts"]
+    command: [worker]
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  test-db:
+    <<: *postgres
+    profiles: [testing]
+    environment:
+      POSTGRES_USER: taskcup
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: taskcup_test
+      TEST_DB_CLUSTERS: ${TEST_DB_CLUSTERS:-}
+      TEST_DB_DEFAULT_CLUSTERS: ${TEST_DB_DEFAULT_CLUSTERS:-1}
+      PLUGIN_SQL_ROLES: 8
+      PLUGIN_SQL_APP_ROLE: taskcup
+    volumes:
+      - ./docker/test-db.sh:/usr/local/bin/taskcup-test-db:ro
+      - ./docker/plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
+      - test-db-data:/var/lib/postgresql/data
+    entrypoint: ["taskcup-test-db"]
+    shm_size: 1gb
+    # Shared WAL ceiling for all test clusters. Equal limits disable swap for tmpfs.
+    # The memory limit also counts the page cache: at 6g the clusters kept evicting it and read twice as much from disk.
+    tmpfs:
+      - /var/lib/postgresql/wal:size=4g
+    mem_limit: 16g
+    memswap_limit: 16g
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD", "taskcup-test-db", "--check"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+networks:
+  ocr:
+    internal: true
+  backup-verification:
+    internal: true
+
+volumes:
+  data:
+  test-db-data:
+  issue-attachments:
+  audit-log:
+  extract-socket:
+  site-backups:
+  site-restore-uploads:
+  backup-verification:

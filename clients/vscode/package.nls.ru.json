@@ -1,0 +1,15 @@
+{
+  "extension.description": "Запросы TQL, создание и обновление задач Taskcup, создание веток Git.",
+  "command.connect": "Подключить Taskcup",
+  "command.disconnect": "Отключить Taskcup",
+  "command.search": "Поиск задач",
+  "command.issue": "Найти задачу по ключу",
+  "command.pullRequests": "Связанные запросы на слияние",
+  "command.myIssues": "Мои задачи",
+  "command.tql": "Выполнить запрос TQL",
+  "command.create": "Создать задачу",
+  "command.transition": "Изменить статус задачи",
+  "command.assign": "Назначить исполнителя",
+  "command.comments": "Комментарии задачи",
+  "command.branch": "Создать ветку из задачи"
+}

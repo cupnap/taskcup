@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS mail_delivery_head_refreshes_order;

@@ -1,0 +1,11 @@
+.forms-reference-options > p {
+  margin: 0;
+}
+
+.forms-reference-results {
+  display: grid;
+  gap: 6px;
+  max-block-size: 12rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

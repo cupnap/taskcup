@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Automate connector</title>
+<link rel="stylesheet" href="panel.css">
+<script defer src="panel.js"></script>
+<main>
+<section lang="en" data-language="en"><h1>Connect Power Automate</h1>
+<p>Build the native connector with <code>make connector-package PLUGIN=power-automate</code>.</p>
+<p>Set <code>TASKCUP_CONNECTOR_ORIGIN</code>, <code>TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, and <code>TASKCUP_CONNECTOR_CLIENT_ID</code> when building it.</p>
+<p>Import apiDefinition.swagger.json and apiProperties.json as a custom connector. Register the OAuth relay callback and Power Automate webhook origin in Taskcup. Use the Taskcup origin for the API and the relay origin for OAuth.</p>
+<p>In Taskcup, select <code>read write manage:webhook offline_access</code> scopes and client_secret_post. To disconnect the connector, revoke its OAuth access.</p>
+<p>Set <code>TASKCUP_ORIGIN</code>, <code>OAUTH_BROKER_ORIGIN</code>, <code>POWER_REDIRECT_URI</code>, <code>CLIENT_ID</code>, <code>CLIENT_SECRET</code>, and <code>OAUTH_BROKER_KEY</code> (32 bytes in hex) for the relay. Run <code>npm start</code> behind an HTTPS proxy.</p>
+<p>Keep the webhook URL private. Update the flow trigger to start a new subscription.</p>
+<button type="button">Open OAuth apps</button></section>
+<section lang="es" data-language="es" hidden><h1>Conector de Power Automate</h1>
+<p>Compila el conector nativo con <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Al compilar, define <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Importa apiDefinition.swagger.json y apiProperties.json como un conector personalizado. Registra en Taskcup la URL de retorno del intermediario OAuth y el origen de los webhooks de Power Automate. Usa el origen de Taskcup para la API y el del intermediario para OAuth.</p>
+<p>En Taskcup, selecciona los permisos <code dir="ltr">read write manage:webhook offline_access</code> y el método client_secret_post. Para desconectar el conector, revoca su acceso OAuth.</p>
+<p>Define <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 bytes en hexadecimal) para el intermediario. Ejecútalo con <code dir="ltr">npm start</code> detrás de un proxy HTTPS.</p>
+<p>Mantén en secreto la URL del webhook. Actualiza el disparador del flujo para iniciar una nueva suscripción.</p>
+<button type="button">Abrir aplicaciones OAuth</button></section>
+<section lang="de" data-language="de" hidden><h1>Power Automate-Konnektor</h1>
+<p>Erstellen Sie den nativen Konnektor mit <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Legen Sie beim Erstellen <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code> fest.</p>
+<p>Importieren Sie apiDefinition.swagger.json und apiProperties.json als benutzerdefinierten Konnektor. Registrieren Sie die OAuth-Callback-URL des Relays und den Webhook-Ursprung von Power Automate in Taskcup. Verwenden Sie für die API den Taskcup-Ursprung und für OAuth den Relay-Ursprung.</p>
+<p>Wählen Sie in Taskcup die Berechtigungen <code dir="ltr">read write manage:webhook offline_access</code> und die Methode client_secret_post. Widerrufen Sie den OAuth-Zugriff, um den Konnektor zu trennen.</p>
+<p>Konfigurieren Sie für das Relay <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 Byte im Hexadezimalformat). Starten Sie es mit <code dir="ltr">npm start</code> hinter einem HTTPS-Proxy.</p>
+<p>Halten Sie die Webhook-URL geheim. Aktualisieren Sie den Auslöser des Flows, um ein neues Abonnement zu starten.</p>
+<button type="button">OAuth-Apps öffnen</button></section>
+<section lang="ja" data-language="ja" hidden><h1>Power Automate コネクター</h1>
+<p><code dir="ltr">make connector-package PLUGIN=power-automate</code> でネイティブコネクターをビルドします。</p>
+<p>ビルド時に <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code> を設定します。</p>
+<p>apiDefinition.swagger.json と apiProperties.json をカスタムコネクターとしてインポートします。OAuth リレーのコールバック URL と Power Automate の Webhook オリジンを Taskcup に登録してください。API には Taskcup のオリジン、OAuth にはリレーのオリジンを使用します。</p>
+<p>Taskcup でスコープ <code dir="ltr">read write manage:webhook offline_access</code> と認証方式 client_secret_post を選択します。接続を解除するにはコネクターの OAuth アクセスを取り消してください。</p>
+<p>リレーに <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 バイトの16進数) を設定します。HTTPS プロキシの背後で <code dir="ltr">npm start</code> を実行してください。</p>
+<p>Webhook URL は公開しないでください。新しく購読するにはフローのトリガーを更新します。</p>
+<button type="button">OAuth アプリを開く</button></section>
+<section lang="fr" data-language="fr" hidden><h1>Connecteur Power Automate</h1>
+<p>Compilez le connecteur natif avec <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Lors de la compilation, renseignez <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Importez apiDefinition.swagger.json et apiProperties.json comme connecteur personnalisé. Enregistrez dans Taskcup l’URL de retour du relais OAuth et l’origine des webhooks Power Automate. Utilisez l’origine Taskcup pour l’API et celle du relais pour OAuth.</p>
+<p>Dans Taskcup, sélectionnez les autorisations <code dir="ltr">read write manage:webhook offline_access</code> et la méthode client_secret_post. Pour déconnecter le connecteur, révoquez son accès OAuth.</p>
+<p>Configurez <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 octets en hexadécimal) pour le relais. Lancez-le avec <code dir="ltr">npm start</code> derrière un proxy HTTPS.</p>
+<p>Gardez l’URL du webhook confidentielle. Mettez à jour le déclencheur du flux pour créer un nouvel abonnement.</p>
+<button type="button">Ouvrir les applications OAuth</button></section>
+<section lang="pt-BR" data-language="pt-BR" hidden><h1>Conector do Power Automate</h1>
+<p>Compile o conector nativo com <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Durante a compilação, defina <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Importe apiDefinition.swagger.json e apiProperties.json como um conector personalizado. Cadastre no Taskcup a URL de retorno do intermediário OAuth e a origem dos webhooks do Power Automate. Use a origem do Taskcup para a API e a do intermediário para o OAuth.</p>
+<p>No Taskcup, selecione os escopos <code dir="ltr">read write manage:webhook offline_access</code> e o método client_secret_post. Para desconectar o conector, revogue seu acesso OAuth.</p>
+<p>Defina <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 bytes em hexadecimal) para o intermediário. Execute-o com <code dir="ltr">npm start</code> atrás de um proxy HTTPS.</p>
+<p>Mantenha a URL do webhook em sigilo. Atualize o gatilho do fluxo para iniciar uma nova assinatura.</p>
+<button type="button">Abrir aplicativos OAuth</button></section>
+<section lang="ru" data-language="ru" hidden><h1>Подключение Power Automate</h1>
+<p>Соберите пакет коннектора командой <code>make connector-package PLUGIN=power-automate</code>.</p>
+<p>При сборке задайте <code>TASKCUP_CONNECTOR_ORIGIN</code>, <code>TASKCUP_CONNECTOR_BROKER_ORIGIN</code> и <code>TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Импортируйте apiDefinition.swagger.json и apiProperties.json как пользовательский коннектор. Зарегистрируйте в Taskcup URL возврата OAuth-релея и адрес вебхуков Power Automate. Используйте адрес Taskcup для API и адрес релея для OAuth.</p>
+<p>Выберите в Taskcup области <code>read write manage:webhook offline_access</code> и метод client_secret_post. Для отключения отзовите доступ OAuth приложения.</p>
+<p>Задайте для релея <code>TASKCUP_ORIGIN</code>, <code>OAUTH_BROKER_ORIGIN</code>, <code>POWER_REDIRECT_URI</code>, <code>CLIENT_ID</code>, <code>CLIENT_SECRET</code> и <code>OAUTH_BROKER_KEY</code> (32 байта в hex). Запустите его командой <code>npm start</code> за HTTPS-прокси.</p>
+<p>Храните URL вебхука в секрете. Чтобы начать новую подписку, обновите триггер процесса.</p>
+<button type="button">Открыть OAuth-приложения</button></section>
+<section lang="it" data-language="it" hidden><h1>Connettore Power Automate</h1>
+<p>Compila il connettore nativo con <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Durante la compilazione, imposta <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Importa apiDefinition.swagger.json e apiProperties.json come connettore personalizzato. Registra in Taskcup l’URL di callback del relay OAuth e l’origine dei webhook Power Automate. Usa l’origine Taskcup per l’API e quella del relay per OAuth.</p>
+<p>In Taskcup, seleziona gli ambiti <code dir="ltr">read write manage:webhook offline_access</code> e il metodo client_secret_post. Per scollegare il connettore, revoca il suo accesso OAuth.</p>
+<p>Imposta <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 byte in esadecimale) per il relay. Avvialo con <code dir="ltr">npm start</code> dietro un proxy HTTPS.</p>
+<p>Mantieni riservato l’URL del webhook. Aggiorna il trigger del flusso per avviare una nuova sottoscrizione.</p>
+<button type="button">Apri le app OAuth</button></section>
+<section lang="nl" data-language="nl" hidden><h1>Power Automate-connector</h1>
+<p>Bouw de native connector met <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Stel tijdens het bouwen <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code> in.</p>
+<p>Importeer apiDefinition.swagger.json en apiProperties.json als aangepaste connector. Registreer de callback-URL van de OAuth-relay en de webhook-oorsprong van Power Automate in Taskcup. Gebruik de Taskcup-oorsprong voor de API en de relay-oorsprong voor OAuth.</p>
+<p>Selecteer in Taskcup de machtigingen <code dir="ltr">read write manage:webhook offline_access</code> en de methode client_secret_post. Trek de OAuth-toegang in om de connector te ontkoppelen.</p>
+<p>Stel <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 bytes in hexadecimale notatie) in voor de relay. Start de relay met <code dir="ltr">npm start</code> achter een HTTPS-proxy.</p>
+<p>Houd de webhook-URL geheim. Werk de trigger van de stroom bij om een nieuw abonnement te starten.</p>
+<button type="button">OAuth-apps openen</button></section>
+<section lang="pl" data-language="pl" hidden><h1>Łącznik Power Automate</h1>
+<p>Zbuduj natywny łącznik poleceniem <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Podczas kompilacji ustaw <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Zaimportuj apiDefinition.swagger.json i apiProperties.json jako niestandardowy łącznik. Zarejestruj w Taskcupie adres zwrotny pośrednika OAuth i adres źródłowy webhooków Power Automate. Dla API użyj adresu Taskcupu, a dla OAuth adresu pośrednika.</p>
+<p>W Taskcupie wybierz zakresy <code dir="ltr">read write manage:webhook offline_access</code> i metodę client_secret_post. Aby odłączyć łącznik, cofnij jego dostęp OAuth.</p>
+<p>Ustaw <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 bajty w zapisie szesnastkowym) dla pośrednika. Uruchom go poleceniem <code dir="ltr">npm start</code> za serwerem proxy HTTPS.</p>
+<p>Zachowaj adres URL webhooka w tajemnicy. Zaktualizuj wyzwalacz przepływu, aby rozpocząć nową subskrypcję.</p>
+<button type="button">Otwórz aplikacje OAuth</button></section>
+<section lang="tr" data-language="tr" hidden><h1>Power Automate bağlayıcısı</h1>
+<p>Yerel bağlayıcıyı <code dir="ltr">make connector-package PLUGIN=power-automate</code> komutuyla derleyin.</p>
+<p>Derleme sırasında <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code> değerlerini ayarlayın.</p>
+<p>apiDefinition.swagger.json ve apiProperties.json dosyalarını özel bağlayıcı olarak içe aktarın. OAuth aracısının geri çağırma adresini ve Power Automate’in webhook kaynağını Taskcup’a kaydedin. API için Taskcup kaynağını, OAuth için aracı kaynağını kullanın.</p>
+<p>Taskcup’ta <code dir="ltr">read write manage:webhook offline_access</code> kapsamlarını ve client_secret_post yöntemini seçin. Bağlayıcının bağlantısını kesmek için OAuth erişimini iptal edin.</p>
+<p>Aracı için <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (onaltılık biçimde 32 bayt) değerlerini ayarlayın. Aracıyı bir HTTPS proxy’si arkasında <code dir="ltr">npm start</code> komutuyla çalıştırın.</p>
+<p>Webhook URL’sini gizli tutun. Yeni abonelik başlatmak için akışın tetikleyicisini güncelleyin.</p>
+<button type="button">OAuth uygulamalarını aç</button></section>
+<section lang="id" data-language="id" hidden><h1>Konektor Power Automate</h1>
+<p>Build konektor native dengan <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Saat melakukan build, atur <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Impor apiDefinition.swagger.json dan apiProperties.json sebagai konektor kustom. Daftarkan URL callback relay OAuth dan origin webhook Power Automate di Taskcup. Gunakan origin Taskcup untuk API dan origin relay untuk OAuth.</p>
+<p>Di Taskcup, pilih cakupan <code dir="ltr">read write manage:webhook offline_access</code> dan metode client_secret_post. Untuk memutus konektor, cabut akses OAuth-nya.</p>
+<p>Atur <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 byte dalam heksadesimal) untuk relay. Jalankan <code dir="ltr">npm start</code> di balik proksi HTTPS.</p>
+<p>Rahasiakan URL webhook. Perbarui pemicu alur untuk memulai langganan baru.</p>
+<button type="button">Buka aplikasi OAuth</button></section>
+<section lang="zh-CN" data-language="zh-CN" hidden><h1>Power Automate 连接器</h1>
+<p>使用 <code dir="ltr">make connector-package PLUGIN=power-automate</code> 构建原生连接器。</p>
+<p>构建时请设置 <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>。</p>
+<p>将 apiDefinition.swagger.json 和 apiProperties.json 导入为自定义连接器。在 Taskcup 中注册 OAuth 中继的回调地址和 Power Automate 的 Webhook 来源。API 使用 Taskcup 的来源，OAuth 使用中继的来源。</p>
+<p>在 Taskcup 中选择 <code dir="ltr">read write manage:webhook offline_access</code> 权限范围和 client_secret_post 认证方式。要断开连接器，请撤销其 OAuth 访问权限。</p>
+<p>为中继设置 <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 字节，十六进制)。在 HTTPS 代理后运行 <code dir="ltr">npm start</code>。</p>
+<p>请妥善保管 Webhook 网址。更新流程触发器以发起新的订阅。</p>
+<button type="button">打开 OAuth 应用</button></section>
+<section lang="fa" data-language="fa" dir="rtl" hidden><h1>اتصال‌دهندهٔ Power Automate</h1>
+<p>اتصال‌دهندهٔ بومی را با <code dir="ltr">make connector-package PLUGIN=power-automate</code> بسازید.</p>
+<p>هنگام ساخت، <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code> را تنظیم کنید.</p>
+<p>فایل‌های apiDefinition.swagger.json و apiProperties.json را به‌عنوان اتصال‌دهندهٔ سفارشی وارد کنید. نشانی بازگشت واسط OAuth و مبدأ وب‌هوک Power Automate را در Taskcup ثبت کنید. برای API از مبدأ Taskcup و برای OAuth از مبدأ واسط استفاده کنید.</p>
+<p>در Taskcup محدوده‌های دسترسی <code dir="ltr">read write manage:webhook offline_access</code> و روش client_secret_post را انتخاب کنید. برای قطع اتصال، دسترسی OAuth اتصال‌دهنده را لغو کنید.</p>
+<p>برای واسط، <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (۳۲ بایت در قالب شانزده‌شانزدهی) را تنظیم کنید. آن را با <code dir="ltr">npm start</code> پشت یک پراکسی HTTPS اجرا کنید.</p>
+<p>نشانی وب‌هوک را محرمانه نگه دارید. برای ایجاد اشتراک تازه، محرک گردش کار را به‌روزرسانی کنید.</p>
+<button type="button">باز کردن برنامه‌های OAuth</button></section>
+<section lang="cs" data-language="cs" hidden><h1>Konektor Power Automate</h1>
+<p>Sestavte nativní konektor příkazem <code dir="ltr">make connector-package PLUGIN=power-automate</code>.</p>
+<p>Během sestavení nastavte <code dir="ltr">TASKCUP_CONNECTOR_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_BROKER_ORIGIN</code>, <code dir="ltr">TASKCUP_CONNECTOR_CLIENT_ID</code>.</p>
+<p>Importujte apiDefinition.swagger.json a apiProperties.json jako vlastní konektor. Zaregistrujte v Taskcupu adresu pro zpětné volání zprostředkovatele OAuth a původ webhooků Power Automate. Pro API použijte původ Taskcupu a pro OAuth původ zprostředkovatele.</p>
+<p>V Taskcupu vyberte rozsahy <code dir="ltr">read write manage:webhook offline_access</code> a metodu client_secret_post. Konektor odpojíte odebráním jeho přístupu přes OAuth.</p>
+<p>Pro zprostředkovatele nastavte <code dir="ltr">TASKCUP_ORIGIN</code>, <code dir="ltr">OAUTH_BROKER_ORIGIN</code>, <code dir="ltr">POWER_REDIRECT_URI</code>, <code dir="ltr">CLIENT_ID</code>, <code dir="ltr">CLIENT_SECRET</code>, <code dir="ltr">OAUTH_BROKER_KEY</code> (32 bajtů v šestnáctkové soustavě). Spusťte ho příkazem <code dir="ltr">npm start</code> za proxy serverem HTTPS.</p>
+<p>Adresu URL webhooku uchovávejte v tajnosti. Pro zahájení nového odběru aktualizujte spouštěč toku.</p>
+<button type="button">Otevřít aplikace OAuth</button></section>
+</main>
+</html>

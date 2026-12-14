@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "static",
+  "key": "connector-n8n",
+  "name": "Taskcup · n8n",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Configure Taskcup’s native n8n connector.",
+  "descriptions": {
+    "es": "Configura el conector nativo de Taskcup para n8n.",
+    "de": "Richten Sie den nativen Taskcup-Konnektor für n8n ein.",
+    "ja": "Taskcup の n8n 用ネイティブコネクターを設定します。",
+    "fr": "Configurez le connecteur natif de Taskcup pour n8n.",
+    "pt-BR": "Configure o conector nativo do Taskcup para n8n.",
+    "it": "Configura il connettore nativo di Taskcup per n8n.",
+    "nl": "Configureer de ingebouwde Taskcup-connector voor n8n.",
+    "pl": "Skonfiguruj natywny łącznik Taskcupu z usługą n8n.",
+    "tr": "Taskcup’ın n8n için yerel bağlayıcısını yapılandırın.",
+    "id": "Konfigurasikan konektor bawaan Taskcup untuk n8n.",
+    "zh-CN": "配置 Taskcup 的 n8n 原生连接器。",
+    "fa": "اتصال‌دهندهٔ داخلی Taskcup به n8n را پیکربندی کنید.",
+    "cs": "Nastavte nativní konektor Taskcupu pro službu n8n.",
+    "ru": "Подключение Taskcup к n8n."
+  },
+  "scopes": [],
+  "events": [],
+  "modules": [
+    {
+      "key": "setup",
+      "slot": "admin.page",
+      "title": {
+        "en": "n8n connector",
+        "es": "Conector de n8n",
+        "de": "n8n-Konnektor",
+        "ja": "n8n コネクター",
+        "fr": "Connecteur n8n",
+        "pt-BR": "Conector do n8n",
+        "ru": "Коннектор n8n",
+        "it": "Connettore n8n",
+        "nl": "n8n-connector",
+        "pl": "Łącznik n8n",
+        "tr": "n8n bağlayıcısı",
+        "id": "Konektor n8n",
+        "zh-CN": "n8n 连接器",
+        "fa": "اتصال‌دهندهٔ n8n",
+        "cs": "Konektor n8n"
+      },
+      "url": "/index.html"
+    }
+  ]
+}

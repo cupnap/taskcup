@@ -1,0 +1,29 @@
+.plugin-module { min-width: 0; margin-block: .7rem; padding: .8rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--surface); overflow-wrap: anywhere; }
+.plugin-module h3 { margin: 0 0 .55rem; font-size: .94rem; }
+.plugin-module iframe { display: block; width: 100%; border: 0; }
+.plugin-module p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.plugin-frame-error { display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem; }
+.plugin-action-menu { position: relative; }
+.plugin-action-menu > div { display: grid; gap: .4rem; padding: .5rem; }
+.plugin-glances,.plugin-fullscreen-links { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.plugin-action-menu button,.plugin-fullscreen-links a,.plugin-page-links a,.plugin-activity-tab {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+.plugin-page .page-heading h1 { min-width: 0; overflow-wrap: anywhere; }
+.plugin-glance { max-width: 100%; }
+.plugin-glance summary { padding: .4rem .65rem; cursor: pointer; overflow-wrap: anywhere; }
+.plugin-glance[open] { flex: 1 0 100%; }
+.plugin-glance>.plugin-module { margin-block: .35rem; }
+.plugin-fullscreen iframe { min-height: calc(100dvh - 14rem); }
+.plugin-ui-kit { display: grid; gap: .5rem; overflow-wrap: anywhere; }
+.plugin-ui-kit :is(h2,h3,h4,p) { margin: 0; }
+.plugin-page-links a[aria-current=page] { font-weight: 600; }
+.plugin-field-hint { display: block; margin-block: .2rem; overflow-wrap: anywhere; }
+.plugin-form-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.plugin-kit-form { min-width: 0; margin-block: .2rem; }
+.plugin-kit-form button, .plugin-ui-kit > button { justify-self: start; max-width: 100%; }
+.plugin-kit-table { min-width: 0; overflow-x: auto; }
+.plugin-kit-table table { width: 100%; border-collapse: collapse; }
+.plugin-kit-table caption { text-align: start; padding: .3rem .4rem; font-weight: 600; }
+.plugin-kit-table :is(th,td) { text-align: start; padding: .35rem .4rem; border-block-end: 1px solid var(--border); }
+.plugin-kit-check { display: flex; align-items: center; gap: .45rem; }

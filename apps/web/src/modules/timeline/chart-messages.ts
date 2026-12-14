@@ -1,0 +1,25 @@
+import type {Dictionary} from '../../i18n';
+
+export const chartMessages = {
+  'chart.title': ['Диаграмма сроков', 'Timeline chart'],
+  'chart.issues': ['Задачи', 'Work items'],
+  'chart.today': ['Сегодня', 'Today'],
+  'chart.sprint': ['Спринт', 'Sprint'],
+  'chart.release': ['Релизы', 'Releases'],
+  'chart.releaseDone': ['{name} · выпущен {date}', '{name} · released {date}'],
+  'chart.releasePlanned': ['{name} · планируется на {date}', '{name} · planned for {date}'],
+  'chart.collapse': ['Свернуть {key}', 'Collapse {key}'],
+  'chart.expand': ['Развернуть {key}', 'Expand {key}'],
+  'chart.child': ['Добавить задачу в {key}', 'Add a work item to {key}'],
+  'chart.edit': ['Изменить даты {key}', 'Change dates for {key}'],
+  'chart.schedule': ['Назначить даты {key}', 'Schedule {key}'],
+  'chart.start': ['Изменить начало {key}', 'Change start date for {key}'],
+  'chart.end': ['Изменить срок {key}', 'Change due date for {key}'],
+  'chart.progress': ['Выполнено {done} из {total}', '{done} of {total} complete'],
+  'chart.blocks': ['{source} блокирует {target}', '{source} blocks {target}'],
+  'chart.conflict': ['{source} блокирует {target} · конфликт дат', '{source} blocks {target} · date conflict'],
+  'chart.dependencies': ['Зависимости задачи {key}', 'Dependencies for {key}'],
+  'chart.link': ['Добавить зависимость для {key}', 'Add a dependency for {key}'],
+  'chart.outside': ['Вне периода', 'Outside this period'],
+  'chart.noDates': ['Без дат', 'Unscheduled'],
+} as const satisfies Dictionary;

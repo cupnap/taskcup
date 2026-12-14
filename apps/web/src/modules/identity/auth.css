@@ -1,0 +1,30 @@
+.auth-page {
+  min-height: 100dvh;
+  background: var(--bg);
+  padding: 24px clamp(18px, 3vw, 50px) 65px;
+}
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auth-header select { padding-block: 5px; }
+.auth-card {
+  margin: clamp(34px, 10vh, 110px) auto 0;
+  max-width: 408px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+.auth-card h1 {
+  font-size: 25px;
+}
+.auth-card .intro {
+  margin: 10px 0;
+}
+.auth-card .stack {
+  margin-top: 26px;
+}

@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #182029;
+  background-color: #fff;
+  --button-bg: #eef4ef;
+  --border: #c3d2c9;
+  --focus: #145b49;
+  --muted: #4b6058;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #edf1f3;
+  background-color: #1c2227;
+  --button-bg: #2b3934;
+  --border: #5e7168;
+  --focus: #a5e1ce;
+  --muted: #b4c7bd;
+}
+
+body { margin: 0; padding: 12px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, select { font: inherit; color: inherit; border: 1px solid var(--border); background: var(--button-bg); border-radius: 6px; padding: 6px 9px; }
+button, summary { cursor: pointer; }
+button:disabled { cursor: default; opacity: .65; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#record, #capture { font-weight: 600; }
+#status { margin: 8px 0; color: var(--muted); overflow-wrap: anywhere; }
+.loom-preview iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; margin-bottom: 6px; }
+.loom-preview a { color: var(--focus); }
+.recorder-page { padding: clamp(18px, 6vw, 55px); }
+.recorder-page main { max-width: 620px; margin-inline: auto; }

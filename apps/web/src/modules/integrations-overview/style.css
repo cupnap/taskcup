@@ -1,0 +1,108 @@
+.integration-lead {
+  max-width: 72ch;
+  margin: -8px 0 20px;
+}
+.integration-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.integration-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  min-width: 0;
+}
+.integration-card header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
+}
+.integration-card h2 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.integration-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  grid-row: span 2;
+  background: var(--soft);
+  color: var(--text);
+}
+.integration-state {
+  justify-self: start;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--muted);
+}
+.integration-state.configured {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+.integration-state.failing {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.integration-card dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.integration-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  font-size: 13px;
+}
+.integration-card dt {
+  color: var(--muted);
+}
+.integration-card dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+}
+.integration-hint {
+  margin: 0;
+  font-size: 13px;
+}
+.integration-link {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.integration-link .icon {
+  width: 16px;
+  height: 16px;
+}
+.integration-since {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.integration-table td small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.integration-table td strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .integration-table td:first-child {
+    flex-basis: 100%;
+  }
+}

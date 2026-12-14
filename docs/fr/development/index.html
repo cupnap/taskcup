@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Comment nous développons Taskcup : langues, IA et tests</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Le choix des 15 langues de Taskcup, le travail des agents d’IA en chiffres et ce que vérifient les tests automatisés.">
+<meta name="theme-color" content="#0f3d31">
+<link rel="canonical" href="https://cupnap.github.io/taskcup/fr/development/">
+<link rel="alternate" hreflang="en" href="https://cupnap.github.io/taskcup/development/">
+<link rel="alternate" hreflang="es" href="https://cupnap.github.io/taskcup/es/development/">
+<link rel="alternate" hreflang="de" href="https://cupnap.github.io/taskcup/de/development/">
+<link rel="alternate" hreflang="ja" href="https://cupnap.github.io/taskcup/ja/development/">
+<link rel="alternate" hreflang="fr" href="https://cupnap.github.io/taskcup/fr/development/">
+<link rel="alternate" hreflang="pt-BR" href="https://cupnap.github.io/taskcup/pt-br/development/">
+<link rel="alternate" hreflang="ru" href="https://cupnap.github.io/taskcup/ru/development/">
+<link rel="alternate" hreflang="it" href="https://cupnap.github.io/taskcup/it/development/">
+<link rel="alternate" hreflang="nl" href="https://cupnap.github.io/taskcup/nl/development/">
+<link rel="alternate" hreflang="pl" href="https://cupnap.github.io/taskcup/pl/development/">
+<link rel="alternate" hreflang="tr" href="https://cupnap.github.io/taskcup/tr/development/">
+<link rel="alternate" hreflang="id" href="https://cupnap.github.io/taskcup/id/development/">
+<link rel="alternate" hreflang="zh-CN" href="https://cupnap.github.io/taskcup/zh-cn/development/">
+<link rel="alternate" hreflang="fa" href="https://cupnap.github.io/taskcup/fa/development/">
+<link rel="alternate" hreflang="cs" href="https://cupnap.github.io/taskcup/cs/development/">
+<link rel="alternate" hreflang="x-default" href="https://cupnap.github.io/taskcup/development/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Comment nous développons Taskcup : langues, IA et tests">
+<meta property="og:description" content="Le choix des 15 langues de Taskcup, le travail des agents d’IA en chiffres et ce que vérifient les tests automatisés.">
+<meta property="og:url" content="https://cupnap.github.io/taskcup/fr/development/">
+<meta property="og:image" content="https://cupnap.github.io/taskcup/images/preview.png">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script src="../../theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="band hero">
+  <div class="top">
+    <a class="logo" href="../"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg>Taskcup</a>
+    <nav><a href="../#inside">Fonctionnalités</a><a href="../#compare">Comparer</a><a href="../#install">Installer</a><a href="../#faq">Questions</a><a href="https://github.com/cupnap/taskcup">GitHub</a></nav>
+    <div class="tools">
+    <button class="theme" type="button" aria-label="Thème sombre" title="Thème sombre" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+    <details class="languages"><summary aria-label="Langue: Français" data-code="FR"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Français</span></summary><ul><li><a href="../../development/" lang="en" hreflang="en">English</a></li><li><a href="../../es/development/" lang="es" hreflang="es">Español</a></li><li><a href="../../de/development/" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../ja/development/" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../fr/development/" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="../../pt-br/development/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/development/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../it/development/" lang="it" hreflang="it">Italiano</a></li><li><a href="../../nl/development/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../pl/development/" lang="pl" hreflang="pl">Polski</a></li><li><a href="../../tr/development/" lang="tr" hreflang="tr">Türkçe</a></li><li><a href="../../id/development/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../../zh-cn/development/" lang="zh-CN" hreflang="zh-CN">简体中文</a></li><li><a href="../../fa/development/" lang="fa" hreflang="fa">فارسی</a></li><li><a href="../../cs/development/" lang="cs" hreflang="cs">Čeština</a></li></ul></details>
+    </div>
+  </div>
+  <div class="pitch">
+    <h1>Comment est fait Taskcup</h1>
+    <p>Des agents d’IA ont écrit le code, les tests et les traductions. Une personne a fixé les objectifs, tranché entre les options et décidé quand publier. Voici les chiffres de ce travail.</p>
+  </div>
+</header>
+<main id="main">
+<section class="band languages-used">
+  <h2>Les 15 langues les plus utilisées sur le Web</h2>
+  <div class="text"><p>Nous avons pris les 15 premières langues du classement de <a href="https://w3techs.com/technologies/overview/content_language">W3Techs</a>, qui compte les sites dans chaque langue. Date des données : 13 décembre 2026.</p><p>Les 15 langues sont sur un pied d’égalité. L’interface et le site sont disponibles en entier dans chacune. Les textes d’origine sont en anglais, comme c’est l’usage dans les projets open source. Nous utilisons le portugais du Brésil et le chinois simplifié. L’IA a fait les traductions. Vos corrections sont les bienvenues.</p></div>
+  <ol class="rank">
+    <li><span>1</span><b>anglais</b><span>49,5 %</span></li>
+    <li><span>2</span><b>espagnol</b><span>6,1 %</span></li>
+    <li><span>3</span><b>allemand</b><span>5,9 %</span></li>
+    <li><span>4</span><b>japonais</b><span>4,8 %</span></li>
+    <li><span>5</span><b>français</b><span>4,6 %</span></li>
+    <li><span>6</span><b>portugais</b><span>4,2 %</span></li>
+    <li><span>7</span><b>russe</b><span>3,4 %</span></li>
+    <li><span>8</span><b>italien</b><span>2,7 %</span></li>
+    <li><span>9</span><b>néerlandais</b><span>2,1 %</span></li>
+    <li><span>10</span><b>polonais</b><span>1,8 %</span></li>
+    <li><span>11</span><b>turc</b><span>1,6 %</span></li>
+    <li><span>12</span><b>indonésien</b><span>1,3 %</span></li>
+    <li><span>13</span><b>chinois</b><span>1,2 %</span></li>
+    <li><span>14</span><b>persan</b><span>1,0 %</span></li>
+    <li><span>15</span><b>tchèque</b><span>0,9 %</span></li>
+  </ol>
+  <p class="src">W3Techs arrondit ses chiffres. Le tchèque, le vietnamien et le coréen sont tous à 0,9 %. Le tchèque arrive en tête des trois.</p>
+</section>
+<section class="band ai">
+  <h2>Le travail de l’IA en chiffres</h2>
+  <div class="text"><p>Les agents ont travaillé dans Codex avec des modèles d’OpenAI et dans Claude Code avec des modèles d’Anthropic. Nombre d’exécutions : 1 336. En général, un agent préparait une modification et un autre y cherchait des erreurs avant sa validation.</p><p>Les agents aussi se trompent. C’est pourquoi le code est ouvert et chaque changement fait l’objet de tests automatisés. Signalez-nous ce qui nous a échappé.</p></div>
+  <div class="scroll" role="region" aria-label="Modèle" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Modèle</th><th scope="col">Exécutions d’agents</th><th scope="col">Requêtes au modèle</th><th scope="col">Tokens écrits</th><th scope="col">Tokens lus</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GPT-6.2 Sol</th><td data-name="Exécutions d’agents">926</td><td data-name="Requêtes au modèle">158 404</td><td data-name="Tokens écrits">51,7 M</td><td data-name="Tokens lus">34,1 Md</td></tr>
+      <tr><th scope="row">Claude Opus 5.5</th><td data-name="Exécutions d’agents">266</td><td data-name="Requêtes au modèle">38 473</td><td data-name="Tokens écrits">26,3 M</td><td data-name="Tokens lus">11 Md</td></tr>
+      <tr><th scope="row">GPT-6.2 Astra</th><td data-name="Exécutions d’agents">117</td><td data-name="Requêtes au modèle">10 589</td><td data-name="Tokens écrits">3,13 M</td><td data-name="Tokens lus">1,42 Md</td></tr>
+      <tr><th scope="row">GPT-6.1 Terra</th><td data-name="Exécutions d’agents">10</td><td data-name="Requêtes au modèle">1 799</td><td data-name="Tokens écrits">227 k</td><td data-name="Tokens lus">274 M</td></tr>
+      <tr><th scope="row">Claude Sonnet 5.5</th><td data-name="Exécutions d’agents">4</td><td data-name="Requêtes au modèle">263</td><td data-name="Tokens écrits">139 k</td><td data-name="Tokens lus">30,1 M</td></tr>
+      <tr><th scope="row">Claude Haiku 5.5</th><td data-name="Exécutions d’agents">13</td><td data-name="Requêtes au modèle">43</td><td data-name="Tokens écrits">101 k</td><td data-name="Tokens lus">2,46 M</td></tr>
+      <tr><th scope="row">Total</th><td data-name="Exécutions d’agents">1 336</td><td data-name="Requêtes au modèle">209 571</td><td data-name="Tokens écrits">81,6 M</td><td data-name="Tokens lus">46,8 Md</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Nous avons compté du 27 novembre 2026 au 14 décembre 2026. Un token est un petit bout de texte, souvent une partie de mot. Le contexte renvoyé à l’identique représente 99 % de ce que les modèles ont lu.</p>
+</section>
+<section class="band tests">
+  <h2>Ce que vérifient les tests</h2>
+  <dl class="totals">
+    <div><dt>tests automatisés</dt><dd>6 893</dd></div>
+    <div><dt>lignes de code des tests</dt><dd>185 644</dd></div>
+    <div><dt>lignes de code du programme, traductions exclues</dt><dd>282 585</dd></div>
+  </dl>
+  <div class="text"><p>Il faut 3 h 1 min pour exécuter tous les tests sur un ordinateur de bureau avec 24 threads CPU. L’essentiel du temps passe dans les tests pour lesquels le nombre de tickets en base est de 200 000.</p><p>L’IA a aussi écrit ces tests. Ils repèrent bien des problèmes, mais ne remplacent pas des mois de travail dans de vraies équipes. Taskcup n’a pas encore eu l’occasion d’être utilisé ainsi.</p></div>
+  <div class="scroll" role="region" aria-label="Type" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Type</th><th scope="col">Tests</th><th scope="col">Ce qu’ils vérifient</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Serveur</th><td data-name="Tests">4 466</td><td data-name="Ce qu’ils vérifient">Autorisations, workflows, recherche, import, e-mail et intégrations sur une vraie base PostgreSQL.</td></tr>
+      <tr><th scope="row">Gros volumes de données</th><td data-name="Tests">859</td><td data-name="Ce qu’ils vérifient">Vitesse et plans d’exécution des requêtes dans une base de données avec des centaines de milliers de tickets.</td></tr>
+      <tr><th scope="row">Navigateur</th><td data-name="Tests">353</td><td data-name="Ce qu’ils vérifient">Des scénarios complets dans Chromium, de la connexion à la clôture d’un sprint.</td></tr>
+      <tr><th scope="row">Interface</th><td data-name="Tests">675</td><td data-name="Ce qu’ils vérifient">Les éléments des pages pris séparément : formulaires, tableaux, textes et utilisation au clavier.</td></tr>
+      <tr><th scope="row">Tout le reste</th><td data-name="Tests">540</td><td data-name="Ce qu’ils vérifient">Le SDK, les plugins, les extensions pour éditeurs et les scripts d’installation.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Les chiffres viennent de l’exécution des tests de la version 1.0.0.</p>
+</section>
+</main>
+<footer class="band">
+  <a href="https://github.com/cupnap/taskcup">Code source</a> <a href="https://github.com/cupnap/taskcup/blob/main/README.md">Documentation</a> <a href="./">Développement de Taskcup</a> <a href="https://github.com/cupnap/taskcup/blob/main/LICENSE">Licence AGPL-3.0</a> <a href="https://github.com/cupnap/taskcup/blob/main/SECURITY.md">Sécurité</a> <a href="mailto:hello@cupnap.com"><bdi>hello@cupnap.com</bdi></a>
+  <p>Les noms des produits appartiennent à leurs propriétaires. Taskcup n’est affilié à aucun de ces produits. Les tickets des captures d’écran sont fictifs.</p>
+</footer>
+<script src="../../site.js" defer></script>
+</body>
+</html>

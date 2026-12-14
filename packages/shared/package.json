@@ -1,0 +1,12 @@
+{
+  "name":"@taskcup/shared","version":"0.0.0","private":true,
+  "license":"AGPL-3.0-only",
+  "main":"./dist/index.js","types":"./dist/index.d.ts",
+  "exports":{
+    ".":{"types":"./dist/index.d.ts","default":"./dist/index.js"},
+    "./proof-of-work":{"types":"./dist/modules/mfa/proof-of-work.d.ts","default":"./dist/modules/mfa/proof-of-work.js"}
+  },
+  "scripts":{"build":"node scripts/catalog.mjs && tsc -p tsconfig.json","typecheck":"node scripts/catalog.mjs && tsc --noEmit"},
+  "dependencies":{"intl-messageformat":"10.7.18","markdown-it":"14.3.3","mdast-util-from-markdown":"2.1.0","zod":"4.6.6"},
+  "devDependencies":{"@types/markdown-it":"14.1.2"}
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Taskcup 的开发过程：语言、AI 和测试</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Taskcup 为什么选了这 15 种语言、AI 智能体做了多少工作，以及自动化测试检查了什么。">
+<meta name="theme-color" content="#0f3d31">
+<link rel="canonical" href="https://cupnap.github.io/taskcup/zh-cn/development/">
+<link rel="alternate" hreflang="en" href="https://cupnap.github.io/taskcup/development/">
+<link rel="alternate" hreflang="es" href="https://cupnap.github.io/taskcup/es/development/">
+<link rel="alternate" hreflang="de" href="https://cupnap.github.io/taskcup/de/development/">
+<link rel="alternate" hreflang="ja" href="https://cupnap.github.io/taskcup/ja/development/">
+<link rel="alternate" hreflang="fr" href="https://cupnap.github.io/taskcup/fr/development/">
+<link rel="alternate" hreflang="pt-BR" href="https://cupnap.github.io/taskcup/pt-br/development/">
+<link rel="alternate" hreflang="ru" href="https://cupnap.github.io/taskcup/ru/development/">
+<link rel="alternate" hreflang="it" href="https://cupnap.github.io/taskcup/it/development/">
+<link rel="alternate" hreflang="nl" href="https://cupnap.github.io/taskcup/nl/development/">
+<link rel="alternate" hreflang="pl" href="https://cupnap.github.io/taskcup/pl/development/">
+<link rel="alternate" hreflang="tr" href="https://cupnap.github.io/taskcup/tr/development/">
+<link rel="alternate" hreflang="id" href="https://cupnap.github.io/taskcup/id/development/">
+<link rel="alternate" hreflang="zh-CN" href="https://cupnap.github.io/taskcup/zh-cn/development/">
+<link rel="alternate" hreflang="fa" href="https://cupnap.github.io/taskcup/fa/development/">
+<link rel="alternate" hreflang="cs" href="https://cupnap.github.io/taskcup/cs/development/">
+<link rel="alternate" hreflang="x-default" href="https://cupnap.github.io/taskcup/development/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Taskcup 的开发过程：语言、AI 和测试">
+<meta property="og:description" content="Taskcup 为什么选了这 15 种语言、AI 智能体做了多少工作，以及自动化测试检查了什么。">
+<meta property="og:url" content="https://cupnap.github.io/taskcup/zh-cn/development/">
+<meta property="og:image" content="https://cupnap.github.io/taskcup/images/preview.png">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script src="../../theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="band hero">
+  <div class="top">
+    <a class="logo" href="../"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg>Taskcup</a>
+    <nav><a href="../#inside">功能</a><a href="../#compare">对比</a><a href="../#install">安装</a><a href="../#faq">常见问题</a><a href="https://github.com/cupnap/taskcup">GitHub</a></nav>
+    <div class="tools">
+    <button class="theme" type="button" aria-label="深色主题" title="深色主题" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+    <details class="languages"><summary aria-label="语言: 简体中文" data-code="ZH"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>简体中文</span></summary><ul><li><a href="../../development/" lang="en" hreflang="en">English</a></li><li><a href="../../es/development/" lang="es" hreflang="es">Español</a></li><li><a href="../../de/development/" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../ja/development/" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../fr/development/" lang="fr" hreflang="fr">Français</a></li><li><a href="../../pt-br/development/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/development/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../it/development/" lang="it" hreflang="it">Italiano</a></li><li><a href="../../nl/development/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../pl/development/" lang="pl" hreflang="pl">Polski</a></li><li><a href="../../tr/development/" lang="tr" hreflang="tr">Türkçe</a></li><li><a href="../../id/development/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../../zh-cn/development/" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li><li><a href="../../fa/development/" lang="fa" hreflang="fa">فارسی</a></li><li><a href="../../cs/development/" lang="cs" hreflang="cs">Čeština</a></li></ul></details>
+    </div>
+  </div>
+  <div class="pitch">
+    <h1>Taskcup 是怎么开发的</h1>
+    <p>代码、测试和翻译都由 AI 智能体完成。人负责定目标、选方案和决定什么时候发布。下面是这项工作的具体数字。</p>
+  </div>
+</header>
+<main id="main">
+<section class="band languages-used">
+  <h2>按网站使用占比选出的 15 种语言</h2>
+  <div class="text"><p>我们选了 <a href="https://w3techs.com/technologies/overview/content_language">W3Techs</a> 排名前 15 的语言。这个排名统计使用各语言的网站数量。数据截至 2026年12月13日。</p><p>我们对这 15 种语言一视同仁。每种语言都有完整的界面和网站。和许多开源项目一样，原文是英文。我们用的是巴西葡萄牙语和简体中文。翻译是 AI 做的，欢迎帮忙修改。</p></div>
+  <ol class="rank">
+    <li><span>1</span><b>英语</b><span>49.5%</span></li>
+    <li><span>2</span><b>西班牙语</b><span>6.1%</span></li>
+    <li><span>3</span><b>德语</b><span>5.9%</span></li>
+    <li><span>4</span><b>日语</b><span>4.8%</span></li>
+    <li><span>5</span><b>法语</b><span>4.6%</span></li>
+    <li><span>6</span><b>葡萄牙语</b><span>4.2%</span></li>
+    <li><span>7</span><b>俄语</b><span>3.4%</span></li>
+    <li><span>8</span><b>意大利语</b><span>2.7%</span></li>
+    <li><span>9</span><b>荷兰语</b><span>2.1%</span></li>
+    <li><span>10</span><b>波兰语</b><span>1.8%</span></li>
+    <li><span>11</span><b>土耳其语</b><span>1.6%</span></li>
+    <li><span>12</span><b>印度尼西亚语</b><span>1.3%</span></li>
+    <li><span>13</span><b>中文</b><span>1.2%</span></li>
+    <li><span>14</span><b>波斯语</b><span>1.0%</span></li>
+    <li><span>15</span><b>捷克语</b><span>0.9%</span></li>
+  </ol>
+  <p class="src">W3Techs 会对占比做四舍五入。捷克语、越南语和韩语显示的占比都是 0.9%，其中捷克语排在最前面。</p>
+</section>
+<section class="band ai">
+  <h2>AI 做了多少工作</h2>
+  <div class="text"><p>智能体在 Codex 中用的是 OpenAI 模型，在 Claude Code 中用的是 Anthropic 模型。共运行 1,336 次。通常由一个智能体做改动，另一个找错，检查后才会采纳。</p><p>智能体也会出错。所以我们公开源代码，每次改动都跑自动化测试。如果发现我们漏掉的问题，请告诉我们。</p></div>
+  <div class="scroll" role="region" aria-label="模型" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">模型</th><th scope="col">智能体运行次数</th><th scope="col">发给模型的请求数</th><th scope="col">生成的词元数</th><th scope="col">读取的词元数</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GPT-6.2 Sol</th><td data-name="智能体运行次数">926</td><td data-name="发给模型的请求数">158,404</td><td data-name="生成的词元数">5170万</td><td data-name="读取的词元数">341亿</td></tr>
+      <tr><th scope="row">Claude Opus 5.5</th><td data-name="智能体运行次数">266</td><td data-name="发给模型的请求数">38,473</td><td data-name="生成的词元数">2630万</td><td data-name="读取的词元数">110亿</td></tr>
+      <tr><th scope="row">GPT-6.2 Astra</th><td data-name="智能体运行次数">117</td><td data-name="发给模型的请求数">10,589</td><td data-name="生成的词元数">313万</td><td data-name="读取的词元数">14.2亿</td></tr>
+      <tr><th scope="row">GPT-6.1 Terra</th><td data-name="智能体运行次数">10</td><td data-name="发给模型的请求数">1,799</td><td data-name="生成的词元数">22.7万</td><td data-name="读取的词元数">2.74亿</td></tr>
+      <tr><th scope="row">Claude Sonnet 5.5</th><td data-name="智能体运行次数">4</td><td data-name="发给模型的请求数">263</td><td data-name="生成的词元数">13.9万</td><td data-name="读取的词元数">3010万</td></tr>
+      <tr><th scope="row">Claude Haiku 5.5</th><td data-name="智能体运行次数">13</td><td data-name="发给模型的请求数">43</td><td data-name="生成的词元数">10.1万</td><td data-name="读取的词元数">246万</td></tr>
+      <tr><th scope="row">合计</th><td data-name="智能体运行次数">1,336</td><td data-name="发给模型的请求数">209,571</td><td data-name="生成的词元数">8160万</td><td data-name="读取的词元数">468亿</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">统计时间为2026年11月27日至2026年12月14日。词元（token）是一小段文本，往往是一个词的一部分。模型读取的词元中，99% 来自重复发送的同一份上下文。</p>
+</section>
+<section class="band tests">
+  <h2>测试检查什么</h2>
+  <dl class="totals">
+    <div><dt>自动化测试数</dt><dd>6,893</dd></div>
+    <div><dt>测试代码行数</dt><dd>185,644</dd></div>
+    <div><dt>程序代码行数（不含翻译）</dt><dd>282,585</dd></div>
+  </dl>
+  <div class="text"><p>在一台有 24 个 CPU 线程的台式机上，跑完一遍测试需要 3小时 1分钟。大部分时间花在数据库里有 200,000 个事项的测试上。</p><p>这些测试也是 AI 写的，能找出不少问题，但没法代替真实团队几个月的实际使用。Taskcup 还没有过这样的机会。</p></div>
+  <div class="scroll" role="region" aria-label="类型" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">类型</th><th scope="col">测试数量</th><th scope="col">检查内容</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">服务器</th><td data-name="测试数量">4,466</td><td data-name="检查内容">用真实的 PostgreSQL 数据库检查权限、工作流、搜索、导入、邮件和集成。</td></tr>
+      <tr><th scope="row">大数据量</th><td data-name="测试数量">859</td><td data-name="检查内容">在有几十万个事项的数据库里检查速度和查询计划。</td></tr>
+      <tr><th scope="row">浏览器</th><td data-name="测试数量">353</td><td data-name="检查内容">在 Chromium 中跑完整流程，从登录到结束冲刺。</td></tr>
+      <tr><th scope="row">界面</th><td data-name="测试数量">675</td><td data-name="检查内容">分别检查页面上的表单、表格、文案和键盘操作。</td></tr>
+      <tr><th scope="row">其他</th><td data-name="测试数量">540</td><td data-name="检查内容">检查 SDK、插件、编辑器扩展和安装脚本。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">这些数字来自 1.0.0 版的测试运行结果。</p>
+</section>
+</main>
+<footer class="band">
+  <a href="https://github.com/cupnap/taskcup">源代码</a> <a href="https://github.com/cupnap/taskcup/blob/main/README.md">文档</a> <a href="./">开发过程</a> <a href="https://github.com/cupnap/taskcup/blob/main/LICENSE">AGPL-3.0 许可证</a> <a href="https://github.com/cupnap/taskcup/blob/main/SECURITY.md">安全</a> <a href="mailto:hello@cupnap.com"><bdi>hello@cupnap.com</bdi></a>
+  <p>产品名称归各自权利人所有，Taskcup 与这些产品没有关联。截图中的事项均为虚构。</p>
+</footer>
+<script src="../../site.js" defer></script>
+</body>
+</html>

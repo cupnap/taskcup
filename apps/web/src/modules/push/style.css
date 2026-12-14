@@ -1,0 +1,24 @@
+.push-policy {
+  max-inline-size: 46rem;
+  padding: 1rem;
+}
+
+.push-policy-fields {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.push-policy-fields input[type='number'] {
+  max-inline-size: 12rem;
+}
+
+.push-policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-start: 1rem;
+}

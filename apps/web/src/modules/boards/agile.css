@@ -1,0 +1,69 @@
+.agile-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.agile-header,
+.agile-board-picker,
+.agile-view-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agile-header {
+  flex-wrap: wrap;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.agile-board-picker {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.agile-board-picker > .icon {
+  flex: 0 0 18px;
+  color: var(--muted);
+}
+
+.agile-board-picker select {
+  max-width: min(100%, 32ch);
+  min-width: 0;
+  font-weight: 650;
+}
+
+.agile-view-toggle {
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.agile-view-toggle a {
+  padding: 6px 10px;
+  border-radius: 5px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.agile-view-toggle a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.agile-create {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 600px) {
+  .agile-page { gap: 12px; }
+  .agile-header { gap: 10px; }
+  .agile-board-picker { flex-basis: 100%; }
+  .agile-board-picker select { flex: 1; max-width: none; }
+  .agile-create { margin-inline-start: 0; }
+}

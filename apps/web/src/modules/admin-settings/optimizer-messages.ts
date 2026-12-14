@@ -1,0 +1,26 @@
+import type {Dictionary} from '../../i18n';
+
+export const optimizerMessages = {
+  optimizerDependencies: ['Зависимости ({count})', 'Dependencies ({count})'],
+  optimizerDependencyTitle: ['Зависимости поля «{name}»', 'Dependencies for “{name}”'],
+  optimizerDependencyName: ['{container} · {label}', '{container} · {label}'],
+  optimizerDependencyHelp: ['Измените запросы перед удалением поля.', 'Update these queries before deleting the field.'],
+  'dependency-saved-filter': ['Сохранённый фильтр', 'Saved filter'],
+  'dependency-board-filter': ['Быстрый фильтр доски', 'Board quick filter'],
+  'dependency-report-widget': ['Виджет отчёта проекта', 'Project report widget'],
+  'dependency-dashboard-widget': ['Виджет дашборда', 'Dashboard widget'],
+  'dependency-webhook-subscription': ['Подписка вебхука', 'Webhook subscription'],
+  'dependency-automation-rule': ['Правило автоматизации', 'Automation rule'],
+  'dependency-chat-subscription': ['Подписка канала чата', 'Chat channel subscription'],
+  'optimizer-widget-results': ['Задачи по фильтру', 'Issues matching a filter'],
+  'optimizer-widget-distribution': ['Статистика по полю', 'Field statistics'],
+  'optimizer-widget-createdResolved': ['Поток создания и закрытия', 'Issue arrivals and closures'],
+  'optimizer-widget-matrix': ['Сводка по двум полям', 'Issue counts by two fields'],
+  'optimizer-widget-assigned': ['Назначено мне', 'My assigned issues'],
+  'optimizer-widget-activity': ['События по задачам', 'Recent issue activity'],
+  narrowContext: ['Сузить контекст', 'Narrow context'],
+  confirmNarrowContext: ['Сузить контекст поля «{name}»?', 'Narrow the context for “{name}”?'],
+  narrowContextHelp: ['Поле останется в проектах, где есть его значения, история или зависимые запросы.', 'The field will stay available in projects with values, history or dependent queries.'],
+  fieldNarrowed: ['Контекст поля сужен.', 'Field context narrowed.'],
+  'error.CUSTOMFIELD_NOT_NARROWABLE': ['Поле больше не подходит для автоматического сужения контекста.', 'This field is no longer eligible for automatic context narrowing.'],
+} satisfies Dictionary;

@@ -1,0 +1,18 @@
+@media (max-width: 600px) {
+  .topbar:has(.project-crumbs, > .crumb) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 7px;
+    height: auto;
+    padding-block: 6px 7px;
+  }
+  .topbar:has(.project-crumbs, > .crumb) > .mobile-toggle { grid-area: 1 / 1; }
+  .topbar:has(.project-crumbs, > .crumb) > .toolbar-slots { grid-area: 1 / 2; }
+  .topbar:has(.project-crumbs, > .crumb) > .user-menu { grid-area: 1 / 3; }
+  .topbar > .project-crumbs,
+  .topbar > .crumb,
+  .topbar > .header-context:not(:empty) {
+    grid-area: 2 / 1 / 3 / 4;
+    padding-inline: 5px;
+  }
+}

@@ -1,0 +1,97 @@
+.date-input {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.date-input > input {
+  flex: 1;
+  width: 100%;
+}
+.date-input > input::placeholder {
+  color: var(--muted);
+}
+.date-input .icon-btn {
+  flex: 0 0 30px;
+  padding: 4px;
+}
+@media (max-width: 480px) {
+  .date-input .icon-btn {
+    flex-basis: 26px;
+    width: 26px;
+  }
+}
+.field .date-input-error {
+  color: var(--danger);
+}
+.date-input > input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.date-calendar {
+  box-sizing: border-box;
+  width: min(308px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.date-calendar::backdrop { background: rgb(10 14 17 / 36%); }
+.date-calendar-body { padding: 10px 14px 14px; }
+.date-calendar header,
+.date-calendar-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.date-calendar h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.date-calendar-month {
+  margin: 5px 0;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+}
+.date-calendar-month p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 590;
+}
+.date-calendar-previous .icon { transform: rotate(180deg); }
+.date-calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+}
+.date-calendar th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 590;
+  padding-bottom: 4px;
+}
+.date-calendar td { padding: 0; }
+.date-calendar-day {
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+.date-calendar-day[data-outside],
+.date-calendar-day[aria-disabled='true'] { color: var(--muted); }
+.date-calendar-day[aria-disabled='true'] { cursor: default; }
+.date-calendar-day[aria-current='date'] { border-color: var(--border); }
+.date-calendar-day:not([aria-disabled='true']):hover,
+.date-calendar-day[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--selected-text);
+}

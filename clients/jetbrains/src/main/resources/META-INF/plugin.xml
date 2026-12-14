@@ -1,0 +1,27 @@
+<idea-plugin>
+  <id>dev.taskcup.jetbrains</id>
+  <name>Taskcup</name>
+  <vendor>Taskcup</vendor>
+  <description>Create issues, run TQL, move work through its workflow, and create a Git branch from an issue.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>Git4Idea</depends>
+  <resource-bundle>messages.TaskcupBundle</resource-bundle>
+  <actions>
+    <group id="Taskcup.Menu" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="Taskcup.Connect" class="dev.taskcup.ide.TaskcupActions$Connect"/>
+      <action id="Taskcup.Disconnect" class="dev.taskcup.ide.TaskcupActions$Disconnect"/>
+      <separator/>
+      <action id="Taskcup.MyIssues" class="dev.taskcup.ide.TaskcupActions$MyIssues"/>
+      <action id="Taskcup.Tql" class="dev.taskcup.ide.TaskcupActions$Tql"/>
+      <action id="Taskcup.TextSearch" class="dev.taskcup.ide.TaskcupActions$TextSearch"/>
+      <action id="Taskcup.Find" class="dev.taskcup.ide.TaskcupActions$Find"/>
+      <action id="Taskcup.Create" class="dev.taskcup.ide.TaskcupActions$Create"/>
+      <action id="Taskcup.Transition" class="dev.taskcup.ide.TaskcupActions$Transition"/>
+      <action id="Taskcup.Assign" class="dev.taskcup.ide.TaskcupActions$Assign"/>
+      <action id="Taskcup.Comments" class="dev.taskcup.ide.TaskcupActions$Comments"/>
+      <action id="Taskcup.Branch" class="dev.taskcup.ide.TaskcupActions$Branch"/>
+      <action id="Taskcup.PullRequests" class="dev.taskcup.ide.TaskcupActions$PullRequests"/>
+    </group>
+  </actions>
+</idea-plugin>

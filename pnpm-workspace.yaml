@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - esbuild
+  - argon2
+  - '@nestjs/core'
+patchedDependencies:
+  ldapts@9.3.6: patches/ldapts@9.3.6.patch
+overrides:
+  cross-spawn@7: 7.1.1
+  minimatch@11: 11.0.10
+  engine.io-client@6.6.8>ws: 8.23.0

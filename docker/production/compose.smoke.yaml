@@ -1,0 +1,89 @@
+services:
+  database:
+    image: taskcup-postgres:17-alpine-vector
+    build:
+      context: ..
+      dockerfile: postgres-vector.Dockerfile
+    environment:
+      POSTGRES_USER: taskcup
+      POSTGRES_PASSWORD: smoke-only
+      POSTGRES_DB: taskcup
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        install -m 0644 -o postgres -g postgres /pki/database.crt /var/lib/postgresql/server.crt
+        install -m 0600 -o postgres -g postgres /pki/database.key /var/lib/postgresql/server.key
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key
+    volumes:
+      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
+      - ${TASKCUP_TEST_DIR}/database.key:/pki/database.key:ro
+      - ../plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
+    tmpfs: [/var/lib/postgresql/data]
+    networks:
+      backend:
+        aliases: [wrong-database]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, taskcup, -d, taskcup]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+
+  api-a:
+    volumes:
+      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
+      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
+
+  api-b:
+    volumes:
+      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
+      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
+
+  migrate:
+    volumes:
+      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
+      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
+
+  web-a:
+    volumes:
+      - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
+
+  web-b:
+    volumes:
+      - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
+
+  edge:
+    ports: !reset []
+
+  smoke:
+    profiles: [testing]
+    image: node:22-bookworm-slim
+    user: "${TASKCUP_EDGE_UID}:${TASKCUP_EDGE_GID}"
+    command: [node, /work/smoke.mjs]
+    environment:
+      NODE_EXTRA_CA_CERTS: /pki/edge.crt
+      APP_ORIGIN: ${APP_ORIGIN}
+      TASKCUP_SETUP_CODE: ${TASKCUP_SETUP_CODE:-}
+    volumes:
+      - ./smoke.mjs:/work/smoke.mjs:ro
+      - ${TASKCUP_TEST_DIR}/edge.crt:/pki/edge.crt:ro
+      - ${TASKCUP_TEST_DIR}/monitor:/monitor
+    networks: [frontend, backend]
+
+  k6:
+    profiles: [testing]
+    image: grafana/k6:0.57.0
+    user: "${TASKCUP_EDGE_UID}:${TASKCUP_EDGE_GID}"
+    command: [run, /work/load.js]
+    environment:
+      SSL_CERT_FILE: /pki/edge.crt
+      TASKCUP_BASE_URL: ${APP_ORIGIN}
+      TASKCUP_APP_ORIGIN: ${APP_ORIGIN}
+      TASKCUP_LOAD_VUS: ${TASKCUP_LOAD_VUS:-200}
+      TASKCUP_LOAD_DURATION: ${TASKCUP_LOAD_DURATION:-5m}
+      TASKCUP_LOAD_OVERLOAD: ${TASKCUP_LOAD_OVERLOAD:-0}
+    volumes:
+      - ../cluster-load/load.js:/work/load.js:ro
+      - ${TASKCUP_TEST_DIR}/load:/load:ro
+      - ${TASKCUP_TEST_DIR}/edge.crt:/pki/edge.crt:ro
+    networks: [frontend]

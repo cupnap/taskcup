@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "static",
+  "key": "connector-power-automate",
+  "name": "Taskcup · Power Automate",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Configure Taskcup’s native Power Automate connector.",
+  "descriptions": {
+    "es": "Configura el conector nativo de Taskcup para Power Automate.",
+    "de": "Richten Sie den nativen Taskcup-Konnektor für Power Automate ein.",
+    "ja": "Taskcup の Power Automate 用ネイティブコネクターを設定します。",
+    "fr": "Configurez le connecteur natif de Taskcup pour Power Automate.",
+    "pt-BR": "Configure o conector nativo do Taskcup para Power Automate.",
+    "it": "Configura il connettore nativo di Taskcup per Power Automate.",
+    "nl": "Configureer de ingebouwde Taskcup-connector voor Power Automate.",
+    "pl": "Skonfiguruj natywny łącznik Taskcupu z usługą Power Automate.",
+    "tr": "Taskcup’ın Power Automate için yerel bağlayıcısını yapılandırın.",
+    "id": "Konfigurasikan konektor bawaan Taskcup untuk Power Automate.",
+    "zh-CN": "配置 Taskcup 的 Power Automate 原生连接器。",
+    "fa": "اتصال‌دهندهٔ داخلی Taskcup به Power Automate را پیکربندی کنید.",
+    "cs": "Nastavte nativní konektor Taskcupu pro službu Power Automate.",
+    "ru": "Подключение Taskcup к Power Automate."
+  },
+  "scopes": [],
+  "events": [],
+  "modules": [
+    {
+      "key": "setup",
+      "slot": "admin.page",
+      "title": {
+        "en": "Power Automate connector",
+        "es": "Conector de Power Automate",
+        "de": "Power Automate-Konnektor",
+        "ja": "Power Automate コネクター",
+        "fr": "Connecteur Power Automate",
+        "pt-BR": "Conector do Power Automate",
+        "ru": "Коннектор Power Automate",
+        "it": "Connettore Power Automate",
+        "nl": "Power Automate-connector",
+        "pl": "Łącznik Power Automate",
+        "tr": "Power Automate bağlayıcısı",
+        "id": "Konektor Power Automate",
+        "zh-CN": "Power Automate 连接器",
+        "fa": "اتصال‌دهندهٔ Power Automate",
+        "cs": "Konektor Power Automate"
+      },
+      "url": "/index.html"
+    }
+  ]
+}

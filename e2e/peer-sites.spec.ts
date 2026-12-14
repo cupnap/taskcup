@@ -1,0 +1,173 @@
+import type {Issue,Page,PeerSite,Project} from '../packages/shared/src';
+import {expect,projectKey,signIn,test} from './fixtures';
+import {captureScreen} from './screen-audit';
+
+test('project administrators connect a Jira site, and issue editors add links by remote issue key',async({page,baseURL,administrator})=>{
+  test.setTimeout(120_000);
+  const headers=await signIn(page.request,administrator,baseURL!);
+  const created=await page.request.post('/api/projects',{headers,data:{key:projectKey('YARD'),name:'Складской терминал'}});
+  expect(created.status()).toBe(201);
+  const project=await created.json() as Project;
+  const path='/projects/'+project.id;
+
+  await page.goto(path+'/settings/peer-sites');
+  await expect(page.getByRole('heading',{name:'Связанных сайтов пока нет'})).toBeVisible();
+  await captureScreen(page,'peer-sites','empty-directory');
+  const add=page.getByRole('button',{name:'Добавить сайт'});
+  await add.focus();
+  await add.press('Enter');
+  const site=page.getByRole('dialog',{name:'Добавить сайт'});
+  await expect(site.getByLabel('Название сайта')).toBeFocused();
+  await site.getByLabel('Название сайта').fill('Логистика северного терминала');
+  await site.getByLabel('Платформа').selectOption('jira-data-center');
+  await site.getByLabel('Адрес сайта').fill('https://warehouse.example.test/jira');
+  await captureScreen(page,'peer-sites','register-site');
+  await site.getByRole('button',{name:'Сохранить'}).click();
+  await expect(page.getByRole('heading',{name:'Логистика северного терминала'})).toBeVisible();
+  await expect(add).toBeFocused();
+  await captureScreen(page,'peer-sites','directory');
+
+  const issueResponse=await page.request.post('/api'+path+'/issues',{
+    headers,data:{title:'Согласовать реестр ночной отгрузки'},
+  });
+  expect(issueResponse.status()).toBe(201);
+  const issue=await issueResponse.json() as Issue;
+  let bindingReads=0;
+  page.on('request',request=>{
+    if (request.method()==='GET' && new URL(request.url()).pathname.endsWith('/peer-site-sync/bindings')) bindingReads++;
+  });
+  await page.goto('/browse/'+issue.key);
+  const pair=page.getByRole('region',{name:'Синхронизируемые задачи'}).getByRole('button',{name:'Связать задачи'});
+  await pair.focus();
+  await pair.press('Enter');
+  const pairing=page.getByRole('dialog',{name:'Связать задачи'});
+  await pairing.getByLabel('Связанный сайт').selectOption({label:'Логистика северного терминала'});
+  await pairing.getByLabel('Ключ задачи на другом сайте').fill('yard-1204');
+  await captureScreen(page,'peer-sync','issue-pair-editor');
+  await pairing.getByLabel('Создать задачу на связанном сайте',{exact:true}).check();
+  await expect(pairing.getByLabel('Ключ задачи на другом сайте')).toHaveCount(0);
+  await captureScreen(page,'peer-sync','issue-create-counterpart');
+  await page.keyboard.press('Escape');
+  await expect(pair).toBeFocused();
+  expect(bindingReads).toBeLessThanOrEqual(4);
+  const addLink=page.getByRole('button',{name:'Добавить внешнюю ссылку'});
+  await addLink.click();
+  const dialog=page.getByRole('dialog',{name:'Добавить внешнюю ссылку'});
+  await dialog.getByLabel('Источник ссылки').selectOption('site');
+  await dialog.getByLabel('Связанный сайт').selectOption({label:'Логистика северного терминала'});
+  await dialog.getByLabel('Ключ задачи на другом сайте').fill('yard-1204');
+  await captureScreen(page,'peer-sites','issue-link-editor');
+  await dialog.getByRole('button',{name:'Сохранить'}).click();
+  await expect(addLink).toBeFocused();
+  await expect(page.getByRole('link',{name:'YARD-1204'})).toHaveAttribute('href','https://warehouse.example.test/jira/browse/YARD-1204');
+
+  await addLink.click();
+  await dialog.getByLabel('Источник ссылки').selectOption('integration');
+  await dialog.getByLabel('Адрес ссылки').fill('https://zoom.us/j/00000000001');
+  await captureScreen(page,'peer-sites','provider-link-editor');
+  await dialog.getByLabel('Адрес ссылки').fill('https://zoom.us/j/00000000001?pwd=taskcup-test-only');
+  await dialog.getByRole('button',{name:'Сохранить'}).click();
+  await expect(page.getByRole('link',{name:'Zoom'})).toHaveAttribute('href','https://zoom.us/j/00000000001');
+
+  await addLink.click();
+  await dialog.getByLabel('Источник ссылки').selectOption('integration');
+  await dialog.getByLabel('Адрес ссылки').fill('https://developer.zendesk.com/agent/tickets/99999?source=workbench');
+  await dialog.getByRole('button',{name:'Сохранить'}).click();
+  await expect(page.getByRole('link',{name:'Zendesk'})).toHaveAttribute('href','https://developer.zendesk.com/agent/tickets/99999');
+
+  await page.goto(path+'/settings/peer-sites');
+  const edit=page.getByRole('button',{name:'Изменить сайт «Логистика северного терминала»'});
+  await edit.click();
+  const editor=page.getByRole('dialog',{name:'Изменить сайт «Логистика северного терминала»'});
+  const listing=await page.request.get('/api'+path+'/peer-sites',{headers});
+  expect(listing.status()).toBe(200);
+  const {items:[current]}=await listing.json() as Page<PeerSite>;
+  const concurrent=await page.request.patch('/api'+path+'/peer-sites/'+current!.id,{
+    headers,data:{version:current!.version,enabled:false},
+  });
+  expect(concurrent.status()).toBe(200);
+  await editor.getByRole('button',{name:'Сохранить'}).click();
+  await expect(editor.getByRole('alert')).toHaveText('Настройки сайта изменились. Обновите список и откройте сайт снова.');
+  await editor.getByRole('button',{name:'Обновить список'}).click();
+  await expect(page.getByText('Новые ссылки запрещены',{exact:true})).toBeVisible();
+  await edit.click();
+  await expect(editor.getByLabel('Новые ссылки')).toHaveValue('false');
+  await editor.getByLabel('Новые ссылки').selectOption('true');
+  await editor.getByRole('button',{name:'Сохранить'}).click();
+  await expect(page.getByText('Новые ссылки запрещены',{exact:true})).toHaveCount(0);
+  await edit.click();
+  await editor.getByLabel('Новые ссылки').selectOption('false');
+  await captureScreen(page,'peer-sites','edit-site');
+  await editor.getByRole('button',{name:'Сохранить'}).click();
+  await expect(page.getByText('Новые ссылки запрещены',{exact:true})).toBeVisible();
+  const remove=page.getByRole('button',{name:'Удалить сайт «Логистика северного терминала»'});
+  await remove.click();
+  const confirmation=page.getByRole('dialog',{name:'Удалить сайт «Логистика северного терминала»'});
+  await expect(confirmation).toBeVisible();
+  await captureScreen(page,'peer-sites','remove-site');
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+});
+
+test('project synchronization settings save workflow mappings and hide stored credentials',async({page,baseURL,administrator})=>{
+  test.setTimeout(120_000);
+  const headers=await signIn(page.request,administrator,baseURL!);
+  const created=await page.request.post('/api/projects',{headers,data:{key:projectKey('SYNC'),name:'Синхронизация площадок'}});
+  expect(created.status()).toBe(201);
+  const {id}=await created.json() as Project;
+  const path='/projects/'+id;
+  const accountName='Связь площадок '+projectKey('AGENT');
+  const savedAccount=await page.request.post('/api/service-accounts',{headers,data:{name:accountName}});
+  expect(savedAccount.status()).toBe(201);
+  const {id:accountId}=await savedAccount.json() as {id:string};
+  expect((await page.request.post('/api'+path+'/members',{headers,data:{userId:accountId,role:'member'}})).status()).toBe(201);
+  const siteName='Региональная Jira';
+  const linked=await page.request.post('/api'+path+'/peer-sites',{headers,data:{
+    name:siteName,provider:'jira-data-center',baseUrl:'https://warehouse.example.test/jira',
+  }});
+  expect(linked.status()).toBe(201);
+  await page.goto(path+'/settings/peer-sites');
+  const open=page.getByRole('button',{name:'Синхронизация с сайтом «'+siteName+'»'});
+  await open.focus();
+  await open.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Синхронизация с сайтом «'+siteName+'»'});
+  await dialog.getByLabel('Поиск служебных учётных записей').fill(accountName);
+  await dialog.getByLabel('Служебная учётная запись',{exact:true}).selectOption(accountId);
+  await dialog.getByLabel('Способ входа').selectOption('jira-oauth');
+  await expect(dialog.getByLabel('Адрес возврата для приложения OAuth')).toHaveValue(/\/api\/peer-sync\/oauth\/callback$/u);
+  await captureScreen(page,'peer-sync','authorize-application');
+  await dialog.getByLabel('Способ входа').selectOption('token');
+  await dialog.getByText('Сопоставление статусов',{exact:true}).click();
+  await dialog.getByLabel('К выполнению',{exact:true}).fill('10000');
+  await dialog.getByLabel('Готово',{exact:true}).fill('10002');
+  await dialog.getByLabel('Синхронизировать задачи').uncheck();
+  await captureScreen(page,'peer-sync','configure-mapping');
+  await dialog.getByText('Сопоставление полей',{exact:true}).click();
+  await dialog.getByRole('button',{name:'Добавить сопоставление'}).click();
+  const localField=dialog.getByLabel('Поле Taskcup или customFields.ID',{exact:true});
+  await localField.fill('assigneeId');
+  await dialog.getByLabel('Поле связанного сайта',{exact:true}).fill('assignee');
+  await dialog.getByLabel('Формат значения',{exact:true}).selectOption('user');
+  await captureScreen(page,'peer-sync','map-additional-field',['light','dark'],()=>localField.scrollIntoViewIfNeeded());
+  await dialog.getByText('Создание задач на связанном сайте',{exact:true}).click();
+  await dialog.getByLabel('Разрешить создание задач',{exact:true}).check();
+  await dialog.getByLabel('Ключ или идентификатор целевого проекта',{exact:true}).fill('OPS');
+  await dialog.getByLabel('Идентификатор типа целевой задачи',{exact:true}).fill('10012');
+  const rule=dialog.getByLabel('Условие TQL для автоматического создания',{exact:true});
+  await rule.fill('labels = "сверка"');
+  await captureScreen(page,'peer-sync','configure-creation-rule',['light','dark'],()=>rule.scrollIntoViewIfNeeded());
+  await dialog.getByText('Сопоставление связей между задачами',{exact:true}).click();
+  const directions=dialog.getByLabel('Направления связей',{exact:true});
+  await directions.fill('blocks = 10000\nblockedBy = <10000');
+  await captureScreen(page,'peer-sync','map-link-directions',['light','dark'],()=>directions.scrollIntoViewIfNeeded());
+  await dialog.getByLabel('Токен API',{exact:true}).fill('fixture-token-hidden');
+  await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await expect(dialog.getByText('Добавьте пару задач, чтобы начать синхронизацию.')).toBeVisible();
+  await expect(dialog.getByLabel('Токен API',{exact:true})).toHaveCount(0);
+  await expect(dialog.getByLabel('Синхронизировать задачи')).not.toBeChecked();
+  await dialog.getByText('Создание задач на связанном сайте',{exact:true}).click();
+  await expect(rule).toHaveValue('labels = "сверка"');
+  await captureScreen(page,'peer-sync','saved-settings');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});

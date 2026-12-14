@@ -1,0 +1,237 @@
+.keyboard-launch {
+  flex: none;
+  border: 1px solid var(--border);
+}
+.keyboard-launch .icon {
+  width: 16px;
+  height: 16px;
+}
+.keyboard-dialog {
+  --keyboard-dialog-top: clamp(12px, 13vh, 118px);
+  --keyboard-dialog-height: calc(100dvh - var(--keyboard-dialog-top) - 12px);
+  position: fixed;
+  inset: var(--keyboard-dialog-top) 0 auto;
+  width: min(590px, calc(100% - 24px));
+  max-width: none;
+  max-height: var(--keyboard-dialog-height);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 70px rgb(0 0 0 / 25%);
+}
+.keyboard-dialog::backdrop {
+  background: rgb(12 18 24 / 52%);
+}
+.keyboard-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--keyboard-dialog-height) - 2px);
+  overflow: hidden;
+}
+.keyboard-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 11px 9px;
+  padding-inline: 18px 15px;
+}
+.keyboard-heading h2 {
+  overflow-wrap: anywhere;
+}
+.keyboard-search-area {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+.keyboard-search-area > button {
+  justify-self: start;
+}
+.keyboard-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding-inline: 11px;
+  background: var(--bg);
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 8px;
+}
+.keyboard-search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.keyboard-search .icon {
+  color: var(--muted);
+}
+.keyboard-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 39px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.keyboard-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.keyboard-scopes [aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--selected-text);
+  border-color: var(--ring);
+}
+.keyboard-help {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.keyboard-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 390px;
+  padding: 0 9px 8px;
+}
+.keyboard-results ul {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.keyboard-more {
+  align-self: flex-start;
+  flex: none;
+}
+.keyboard-results [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.keyboard-results [role='option'] > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.keyboard-results [aria-selected='true'] {
+  border-color: var(--ring);
+  color: var(--selected-text);
+  background: var(--selected);
+}
+.keyboard-empty,
+.keyboard-more {
+  margin: 8px 9px;
+}
+.keyboard-empty,
+.keyboard-footer,
+.keyboard-hint {
+  color: var(--muted);
+}
+.keyboard-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  padding: 9px 16px 11px;
+  border-top: 1px solid var(--border);
+  font-size: .86rem;
+}
+.keyboard-footer > span,
+.keyboard-keycaps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.keyboard-dialog kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 21px;
+  padding-inline: 4px;
+  color: var(--text);
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.keyboard-help {
+  padding: 0 18px 16px;
+}
+.keyboard-preferences {
+  display: grid;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.keyboard-preference {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.keyboard-preference input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.keyboard-preference small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: .88rem;
+}
+.keyboard-hint {
+  margin-top: 12px;
+  font-size: .88rem;
+}
+.keyboard-shortcut-group h3 {
+  margin: 12px 0 4px;
+  font-size: .92rem;
+}
+.keyboard-shortcut-group dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 600px) {
+  .keyboard-launch {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (forced-colors: active) {
+  .keyboard-results [aria-selected='true'],
+  .keyboard-scopes [aria-pressed='true'] {
+    border-color: Highlight;
+  }
+}

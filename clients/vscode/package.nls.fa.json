@@ -1,0 +1,15 @@
+{
+  "extension.description": "پرس‌وجوی TQL اجرا کنید، کارهای Taskcup را ایجاد و به‌روز کنید و از روی آن‌ها شاخهٔ Git بسازید.",
+  "command.connect": "اتصال به Taskcup",
+  "command.disconnect": "قطع اتصال به Taskcup",
+  "command.search": "جست‌وجوی کارها",
+  "command.issue": "یافتن کار با کلید",
+  "command.pullRequests": "نمایش درخواست‌های ادغام مرتبط",
+  "command.myIssues": "کارهای من",
+  "command.tql": "اجرای TQL",
+  "command.create": "ایجاد کار",
+  "command.transition": "تغییر وضعیت کار",
+  "command.assign": "واگذاری کار",
+  "command.comments": "نمایش نظرهای کار",
+  "command.branch": "ایجاد شاخه از روی کار"
+}

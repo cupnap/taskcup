@@ -1,0 +1,1 @@
+ALTER TABLE crm_feedback ALTER COLUMN actor_id DROP NOT NULL;

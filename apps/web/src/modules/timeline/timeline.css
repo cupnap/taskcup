@@ -1,0 +1,277 @@
+.timeline-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.timeline-heading,
+.timeline-toolbar,
+.timeline-period,
+.timeline-display,
+.timeline-export-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.timeline-heading,
+.timeline-toolbar {
+  justify-content: space-between;
+}
+
+.timeline-heading h1 {
+  margin: 0;
+}
+
+.timeline-page .btn {
+  min-height: 34px;
+}
+
+.timeline-toolbar {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.timeline-icon-button {
+  padding-inline: 8px;
+}
+
+.timeline-back svg {
+  transform: rotate(180deg);
+}
+
+.timeline-range {
+  margin-inline: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-scale {
+  display: inline-flex;
+}
+
+.timeline-scale .btn {
+  border-radius: 0;
+}
+
+.timeline-scale .btn + .btn {
+  margin-inline-start: -1px;
+}
+
+.timeline-scale .btn:first-child {
+  border-start-start-radius: 5px;
+  border-end-start-radius: 5px;
+}
+
+.timeline-scale .btn:last-child {
+  border-start-end-radius: 5px;
+  border-end-end-radius: 5px;
+}
+
+.timeline-scale .btn[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--accent);
+  color: var(--selected-text);
+  background: var(--selected);
+}
+
+.timeline-filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.timeline-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  align-items: start;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.timeline-filters .field {
+  min-width: 0;
+  margin: 0;
+}
+
+.timeline-filters .field > :where(select, input) {
+  width: 100%;
+}
+
+.timeline-filters .text-btn,
+.timeline-filters .timeline-check {
+  justify-self: start;
+  align-self: end;
+  min-height: 34px;
+}
+
+.timeline-epic-filter .issue-picker {
+  min-width: 0;
+}
+
+.timeline-epic-filter .issue-picker-current .issue-actions span {
+  overflow-wrap: anywhere;
+}
+
+.timeline-epic-filter .field > .btn {
+  justify-content: start;
+}
+
+.timeline-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-check input {
+  accent-color: var(--accent);
+}
+
+.timeline-menu {
+  position: relative;
+}
+
+.timeline-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.timeline-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.timeline-menu-content {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 48px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.timeline-create {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.timeline-create-row {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.timeline-create-row > .field {
+  flex: 1 1 230px;
+  min-width: 0;
+  margin: 0;
+}
+
+.timeline-create-row > .field:has(select) {
+  flex-grow: 0;
+}
+
+.timeline-form {
+  display: grid;
+  gap: 12px;
+}
+
+.timeline-dependency-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline-dependency-list > li + li {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+.timeline-conflict-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-radius: 4px;
+}
+
+.timeline-conflict-message svg {
+  flex: 0 0 auto;
+}
+
+.timeline-more {
+  justify-self: center;
+}
+
+.timeline-print-sheet {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .timeline-page {
+    gap: 10px;
+  }
+
+  .timeline-range {
+    flex-basis: 100%;
+    margin-inline: 0;
+  }
+
+  .timeline-menu[open] {
+    flex-basis: 100%;
+  }
+
+  .timeline-menu summary {
+    width: fit-content;
+  }
+
+  .timeline-menu-content {
+    position: static;
+    margin-top: 4px;
+  }
+}
+
+@page timeline {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body:has(> .timeline-print-sheet) > :not(.timeline-print-sheet) {
+    display: none !important;
+  }
+
+  .timeline-print-sheet {
+    page: timeline;
+    display: block;
+  }
+
+  .timeline-print-sheet img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 185mm;
+    object-fit: contain;
+  }
+}

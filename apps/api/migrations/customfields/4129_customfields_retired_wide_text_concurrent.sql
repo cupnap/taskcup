@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS customfield_wide_text;

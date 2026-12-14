@@ -1,0 +1,15 @@
+-- Keep the old indexes available until every replacement has been built.
+ALTER INDEX issues_project_page RENAME TO issues_project_page_retired;
+ALTER INDEX issues_project_page_replacement RENAME TO issues_project_page;
+ALTER INDEX issues_by_status RENAME TO issues_by_status_retired;
+ALTER INDEX issues_by_status_replacement RENAME TO issues_by_status;
+ALTER INDEX issues_by_board_sprint RENAME TO issues_by_board_sprint_retired;
+ALTER INDEX issues_by_board_sprint_replacement RENAME TO issues_by_board_sprint;
+ALTER INDEX issues_kanban_column_rank_page RENAME TO issues_kanban_column_rank_page_retired;
+ALTER INDEX issues_kanban_column_rank_page_replacement RENAME TO issues_kanban_column_rank_page;
+ALTER INDEX issues_by_labels RENAME TO issues_by_labels_retired;
+ALTER INDEX issues_by_labels_replacement RENAME TO issues_by_labels;
+ALTER INDEX query_issues_fts RENAME TO query_issues_fts_retired;
+ALTER INDEX query_issues_fts_replacement RENAME TO query_issues_fts;
+ALTER INDEX query_issue_title_prefix RENAME TO query_issue_title_prefix_retired;
+ALTER INDEX query_issue_title_prefix_replacement RENAME TO query_issue_title_prefix;

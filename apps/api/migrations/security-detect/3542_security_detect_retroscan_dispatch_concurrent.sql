@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY IF NOT EXISTS security_detect_retroscan_owner_dispatch ON security_detect_retroscan_owners(last_dispatch,owner);

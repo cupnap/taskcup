@@ -1,0 +1,5 @@
+ALTER TABLE ai_agent_profiles ADD COLUMN deleted_at timestamptz;
+
+ALTER TABLE ai_agent_sessions ADD COLUMN error text CHECK (error IN (
+  'AI_DISABLED','AI_CONTEXT_CHANGED','AI_PROVIDER_UNAVAILABLE','AI_INVALID_RESULT','AI_QUOTA_EXHAUSTED'
+));

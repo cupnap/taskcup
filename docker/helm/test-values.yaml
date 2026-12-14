@@ -1,0 +1,19 @@
+releaseVersion: "1.2.3"
+images:
+  api: "registry.example.test/taskcup-api:1.2.3"
+  web: "registry.example.test/taskcup-web:1.2.3"
+ingress:
+  className: example-ingress
+  host: taskcup.example.test
+  tlsSecret: taskcup-certificate
+  controllerNamespace: gateway
+  controllerLabels:
+    app.kubernetes.io/name: gateway
+database:
+  secretName: taskcup-db
+  caConfigMap: taskcup-db-root-cert
+runtimeSecret: taskcup-runtime
+attachments:
+  claim: taskcup-attachments
+assets:
+  claim: taskcup-assets

@@ -1,0 +1,240 @@
+Taskcup production topology
+
+Use PostgreSQL 17 with a read-write endpoint and a dedicated Taskcup database.
+Use a role that owns that database and can create schemas and extensions for
+migrations. Have the PostgreSQL administrator install the vector extension if
+the migration role cannot create it. For database HA use a managed or
+operator-controlled primary/standby with a fenced failover endpoint.
+Before migrating, run docker/plugin-sql-roles.sh with PLUGIN_SQL_APP_ROLE set
+to the API's database role. The example command uses psql and connects to the
+Taskcup database as the PostgreSQL administrator.
+
+  PGHOST=db.example.org PGPORT=5432 PGUSER=postgres PGDATABASE=taskcup PGSSLMODE=verify-full PLUGIN_SQL_APP_ROLE=taskcup sh docker/plugin-sql-roles.sh
+
+Repeat after restoring a database dump. Keep administrator credentials in the
+normal psql password store and provide PGSSLROOTCERT when using a private CA.
+The same database contains the search index and shared permission/configuration
+state. Taskcup has no application-side search index to copy between replicas.
+
+Set these PostgreSQL defaults on the external server used by Compose or Helm.
+
+  tcp_keepalives_idle = 10
+  tcp_keepalives_interval = 5
+  tcp_keepalives_count = 3
+  tcp_user_timeout = 15000
+
+The first two values are seconds. The user timeout is in milliseconds.
+Taskcup enables TCP keepalive on the client and sets the PostgreSQL socket
+options when opening pooled connections. Set the server defaults on both
+primary and standby, including when a managed endpoint supplies its own
+defaults. If a proxy terminates TCP, configure both network legs.
+
+IMAP and Git schedulers coordinate through the scheduler_leases table. Set
+TASKCUP_SCHEDULER_LEASE_MS on every API node to the same value between 3000
+and 45000 (default 45000). The active node renews while it can reach the
+database. A surviving node takes over when the lease expires and the database
+rejects writes under the former lease generation.
+
+The Compose stack runs two API containers and two web containers on one Docker
+host. HAProxy terminates TLS 1.2+, checks API readiness and confines Engine.IO
+affinity to its transport route. API and web listeners stay on private
+networks. Use the Helm topology with replicas on separate hosts for host-level
+redundancy. Terminate public TLS at a trusted load balancer or Ingress. Ensure
+private links spanning hosts are encrypted by the infrastructure.
+
+First deployment with Compose
+
+Run the following from the repository root with Docker BuildKit and the
+Docker Compose plugin. Keep the public firewall or load balancer closed during setup.
+The edge binds to loopback by default.
+
+Build release images from the repository root. Use a unique tag and immutable
+digest for each promoted image. The release label also appears in Administration.
+
+  docker build -f docker/production/Dockerfile --target api --build-arg TASKCUP_RELEASE_VERSION=1.0.0 -t taskcup-api:1.0.0 .
+  docker build -f docker/production/Dockerfile --target web --build-arg TASKCUP_RELEASE_VERSION=1.0.0 -t taskcup-web:1.0.0 .
+
+Copy the example settings to a private file outside the repository.
+
+  install -m 600 docker/production/operator.env.example "$HOME/taskcup-operator.env"
+  taskcup() { docker compose --env-file "$HOME/taskcup-operator.env" -f docker/production/compose.yaml "$@"; }
+
+Set APP_ORIGIN to the HTTPS origin with no trailing slash. Include the port
+when using a nonstandard HTTPS port. Set TASKCUP_TLS_PEM to the absolute path
+of a combined certificate chain and private key for that hostname. The edge
+user (UID/GID 1000 by default) must be able to read it. Use TASKCUP_EDGE_UID
+and TASKCUP_EDGE_GID if the certificate is owned by a different non-root user.
+
+Set DATABASE_URL to the Taskcup role's PostgreSQL URL with a percent-encoded
+password and sslmode=verify-full. With a private database CA, set
+TASKCUP_POSTGRES_CA_PEM to the absolute path of its readable public PEM and
+append &sslrootcert=/run/taskcup/postgres-ca.pem to the URL. The stack mounts
+it on both API replicas and the migration service.
+
+Supply TASKCUP_SECRET_ACTIVE_KEY and TASKCUP_SECRET_KEYS from your secret store.
+For a new key ring, set the active ID to v1 and the ring to v1:<key>, where
+<key> is a privately stored 32-byte key generated with openssl rand -base64 32.
+The ring and APP_ORIGIN must match on every replica. Keep attachments and
+immutable web assets in the supplied shared volumes. For separate hosts those
+volumes must provide shared POSIX storage.
+
+Choose how to create the first administrator. For web setup, generate a
+fresh code with openssl rand -hex 32 and store it as TASKCUP_SETUP_CODE in
+the private environment file before starting the edge. For CLI setup, leave
+TASKCUP_SETUP_CODE empty. The setup page then directs you to the CLI.
+
+Run migrations first.
+
+  taskcup run --rm migrate
+
+To create the administrator from the CLI, run this from a private terminal
+and save the temporary password it prints.
+
+  taskcup run --rm -e EMAIL=admin@example.org -e NAME='Site administrator' migrate node apps/api/dist/create-admin.js
+
+Start the services on the private edge.
+
+  taskcup up -d --wait
+
+For web setup, open /setup at the HTTPS origin and enter the setup code.
+Use the private edge if you can reach it with the configured HTTPS hostname.
+Once the CLI has created an administrator or the API replicas have a setup
+code, you can publish the edge. For web setup, finish at the public HTTPS
+origin if needed. Set TASKCUP_EDGE_BIND to a reachable address such as
+0.0.0.0 in the private environment file and run
+`taskcup up -d --wait edge`. Then allow traffic in the firewall or load
+balancer. Remove TASKCUP_SETUP_CODE from the environment file after setup and
+run `taskcup up -d --wait` to remove it from the API containers.
+
+Confirm /api/health/ready through the edge. Sign in, create a project and
+create an issue in it. Check Administration → Cluster
+for all replicas and the expected versions. Separate load balancer readiness
+from liveness. A database outage makes the API unready while the process stays
+live. A transport failure or probe timeout can reuse the last successful
+readiness probe for up to five seconds. An incompatible or read-only database
+and an expired heartbeat fail readiness as soon as detected. A stuck durable
+outbox handler fails /api/health/live after twice
+OUTBOX_HANDLER_TIMEOUT_MS plus TASKCUP_OUTBOX_LIVENESS_GRACE_MS (default 10000).
+In production the watchdog exits the process after another 15 seconds so
+Compose restarts it if the liveness probe has not already triggered a restart.
+Budget PostgreSQL connections for each replica's API, search, outbox,
+integration and diagnostic pools. Tune TASKCUP_EDGE_CONNECTIONS,
+TASKCUP_API_CONNECTIONS_PER_REPLICA, TASKCUP_WS_CONNECTIONS_PER_REPLICA,
+TASKCUP_EDGE_QUEUE_TIMEOUT and TASKCUP_EDGE_HTTP_TIMEOUT to match the validated
+capacity. Use `make cluster-load` to verify the limits with two API replicas,
+PostgreSQL, the edge and k6 pinned to the CPUs listed in LOAD_CPUS. Run
+`make cluster-load-matrix BASE_REF=<merge-base>` to compare committed versions
+with three fresh and three stale samples per version on the same CPUs. The
+default workload uses 200 users and 200,000 issues for five minutes per sample.
+
+Optional services
+
+This stack and the Helm chart run the API, web and edge. They do not include the
+site-backup service with its encrypted site archives or the document extractor
+that lets secret detection read PDF and Office files. Both are defined in the
+root compose.yaml. Back up a production database as described below.
+
+Static assets on a CDN
+
+Build the web image with --build-arg TASKCUP_CDN_ORIGIN=https://static.example.org.
+Export only the versioned assets directory from that exact image.
+
+  docker run --rm --entrypoint tar taskcup-web:1.0.0 -C /app/dist -cf - assets > taskcup-assets.tar
+
+Publish its files under /assets/ before releasing the web image. Deliver the
+correct MIME types and Access-Control-Allow-Origin for APP_ORIGIN. Use immutable,
+versioned asset caching and retain old hashes for the lifetime of open browser
+sessions and the rollback window. Never purge existing hashes during an update.
+Serve login-proof Worker files from the Taskcup origin as well. Keep HTML,
+frame-policy.js, API, WebSocket and attachment traffic on the Taskcup origin.
+CDN objects contain the static application bundle. Never upload user content,
+configuration, tokens, attachments or frontend shell HTML.
+
+Maintenance upgrade and recovery
+
+Use the maintenance path for a transition marked maintenanceTo in
+release-compatibility.json or whenever the migration refuses rolling mode.
+Review each release's migration set. Put ingress in maintenance, pause all
+writes and background processing, then take a PostgreSQL 17 custom-format
+pg_dump or a consistent database snapshot alongside the attachment volume
+snapshot. Preserve the deployment settings and key ring in the secret store.
+Rehearse restore against an isolated PostgreSQL 17 instance and a separate
+copy of the attachment volume. Retain and record the old image digests.
+
+Set TASKCUP_API_IMAGE and TASKCUP_WEB_IMAGE to the new digests in the private
+environment file, then run the migration and start the new services.
+
+  taskcup stop api-a api-b
+  taskcup run --rm migrate
+  taskcup up -d --wait
+
+A plain migration checks the cluster registry first. While any replica that is
+not draining has reported a heartbeat within 20 seconds, it behaves like
+--rolling and refuses anything except allowlisted expand migrations. Stopped
+replicas drain on shutdown; a killed replica stops counting 20 seconds after
+its last heartbeat. Pass --maintenance only after writes and background
+processing are stopped by other means:
+
+  taskcup run --rm migrate node apps/api/dist/migrate.js --maintenance
+
+Each migration records which image families may run on the resulting schema:
+its own and those listed with it in rollingTo. An API image refuses to start,
+and its migration refuses to run, on a database that a newer release migrated
+without admitting the image's family. Rolling back across a maintenance
+boundary therefore means restoring the snapshot pair, not reverting images.
+
+The scheduler-leases scheduler generation is a maintenance boundary. Stop every
+older API replica before migration so their schedulers finish or release their
+work. For Helm, take ingress out of service and scale the API Deployment to
+zero. Run the new image's migration Job with arguments
+["node", "apps/api/dist/migrate.js"] and the chart's migration database secret
+and CA mount. After it succeeds, perform that Helm upgrade with --no-hooks
+and check readiness before restoring ingress. Subsequent compatible Helm
+upgrades can use the normal migration hook.
+
+Before resuming traffic, check both API replicas, background workers, a session,
+an issue, and an attachment. If an incompatible migration fails or rollback is
+needed, restore the database and attachment snapshots as a pair into isolated
+storage. pg_dump does not carry settings stored on the database itself, such as
+jit=off and the transaction timeouts, and a restored database has no planner
+statistics. In the private environment file, set TASKCUP_API_IMAGE and
+TASKCUP_WEB_IMAGE back to the recorded digests and point DATABASE_URL at the
+restored database. The migrate service uses TASKCUP_API_IMAGE, so a digest of
+the new release would upgrade the restored copy again. Then run the recorded
+image's migration and ANALYZE:
+
+  taskcup run --rm migrate
+  psql -d <restored database> -c 'ANALYZE'
+
+If the migration role cannot restore database settings, run the ALTER DATABASE
+commands printed by migrate as the database owner. Start the recorded images against that pair and verify integrity before
+reassigning production traffic. Do not guess which migrations to undo.
+
+Rolling upgrade
+
+Roll within a supported release family as listed in release-compatibility.json.
+Publish new static assets first and retain old ones. Take a recoverable backup
+before proceeding. Keep the edge and at least one healthy API and web node
+serving throughout the change. Server and client reconnects can occur when an
+existing WebSocket's node drains. New connections use the surviving replica.
+
+Apply only allowlisted expand migrations with the new API image. The migrator
+uses a session-level advisory lock. Give the migration container a direct
+database connection or a session-pooling endpoint. Under the lock, the
+migrator identifies the current family from the migration ledger, checks
+rollingTo for the new image's currentFamily, then validates every pending
+migration before applying any. Image labels shown on the Cluster page identify
+the individual build. A migration requiring a contract step is maintenance-only.
+Initialize a fresh database in regular migration mode.
+
+  taskcup run --rm migrate node apps/api/dist/migrate.js --rolling
+  taskcup up -d --no-deps --wait api-a
+  taskcup up -d --no-deps --wait api-b
+  taskcup up -d --no-deps --wait web-a
+  taskcup up -d --no-deps --wait web-b
+
+Wait for each updated service to pass edge health checks before continuing.
+Rollback an expand-only change by restoring the previous compatible image
+digests and replacing one replica at a time. Leave the additive schema in
+place. Run a contract migration only after every replica, consumer and
+rollback target has moved past the old schema.

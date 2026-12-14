@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS security_detect_scan_owner_dispatch;

@@ -1,0 +1,32 @@
+.policies { max-width: 860px; min-width: 0; }
+.policy-nav { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; }
+.policy-nav a { color:var(--muted); padding:7px 10px; line-height:1.35; border-radius:5px; }
+.policy-nav a:is(:hover,[aria-current]) { background:var(--selected); color:var(--selected-text); text-decoration:none; }
+.policy-panel, .policy-form, .policy-picker { display:grid; gap:14px; min-width:0; }
+.policy-panel { align-content:start; }
+.policy-panel :is(h2,h3,p,ul,fieldset) { margin:0; }
+.policy-panel select, .policy-panel textarea { width:100%; }
+.policy-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.policy-group { display:grid; gap:12px; min-width:0; padding:12px 14px; border:1px solid var(--border); border-radius:6px; }
+.policy-group legend, .policy-label { font-size:13px; font-weight:600; }
+.policy-group legend { padding-inline:5px; }
+.policy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; }
+.policy-check { display:flex; align-items:center; gap:8px; }
+.policy-check input { margin:0; flex-shrink:0; }
+.policy-empty, .policy-summary { padding-top:14px; border-top:1px solid var(--border); }
+.policy-summary { display:grid; gap:10px; }
+.policy-empty { color:var(--muted); }
+.policy-rules, .policy-chips { list-style:none; padding:0; }
+.policy-rules > li { display:grid; gap:8px; border-top:1px solid var(--border); padding:12px 0; }
+.policy-rule-title { display:flex; align-items:center; justify-content:space-between; text-align:start; gap:8px;
+  border:0; padding:0; background:transparent; color:var(--selected-text); font:inherit; font-weight:600; overflow-wrap:anywhere; }
+.policy-rule-title .icon { flex-shrink:0; }
+.policy-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.policy-chip { border:1px solid var(--border); border-radius:4px; padding:2px 7px; font-size:12px; }
+.policy-panel .notice { margin:0; }
+@media(max-width:650px) {
+  .policy-grid { grid-template-columns:minmax(0,1fr); }
+  .policy-panel { padding:14px; }
+  .policy-group { padding:10px; }
+}
+.policy-identity { color:var(--muted); overflow-wrap:anywhere; }

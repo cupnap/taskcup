@@ -1,0 +1,23 @@
+services:
+  push-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    command: ["node", "/fixture.mjs"]
+    volumes:
+      - ./docker/push-fixture.mjs:/fixture.mjs:ro
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}:/certs:ro
+    healthcheck:
+      test: ["CMD","node","-e","require('net').connect(9443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  tools:
+    extra_hosts:
+      - "notify.example.net:93.184.216.34"
+      - "private-push.example.net:127.0.0.1"
+    volumes:
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}:/certs:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+      PUSH_TEST_PROVIDER: push-fixture:9443
+      OUTBOUND_ALLOWLIST: "push-fixture,greenmail,teams-fixture,ai-fixture,${OUTBOUND_ALLOWLIST:-}"

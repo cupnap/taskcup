@@ -1,0 +1,65 @@
+.issue-status,
+.issue-count,
+.issue-tags > span {
+  display: inline-flex;
+  align-items: center;
+  background: var(--soft);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.issue-status[data-category='done'] {
+  color: var(--selected-text);
+  background: var(--selected);
+}
+.issue-status[data-category='in_progress'] {
+  --progress-ink: light-dark(#225891, #afd2ff);
+  color: var(--progress-ink);
+  background: color-mix(in srgb, var(--progress-ink) 13%, var(--surface));
+}
+
+.issue-type, .issue-priority, .issue-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.issue-type .icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: light-dark(#2563a8, #91beff);
+}
+.issue-type[data-type='epic'] .icon { color: light-dark(#744496, #d8a6fb); }
+.issue-type[data-type='story'] .icon { color: light-dark(#347247, #a3dba7); }
+.issue-type[data-type='bug'] .icon { color: light-dark(#a03138, #ffadb5); }
+.issue-type[data-type='subtask'] .icon { color: light-dark(#356e75, #9bdce1); }
+.issue-priority-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.issue-priority-icon .icon {
+  width: 11px;
+  height: 11px;
+}
+.issue-priority[data-level='1'], .issue-priority[data-level='2'] { color: var(--danger); }
+.issue-person .avatar {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  font-size: 9px;
+}
+.issue-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 4px;
+}
+.issue-tags > span { white-space: normal; overflow-wrap: anywhere; }

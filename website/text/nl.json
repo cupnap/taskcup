@@ -1,0 +1,370 @@
+{
+  "zoom": "Op ware grootte openen",
+  "title": "Taskcup: gratis tracker voor werkitems op je eigen server",
+  "desc": "Gratis tracker voor werkitems met open broncode. Je krijgt borden, sprints, workflows, automatisering, zoeken en tijdregistratie op je eigen server, zonder limiet op het aantal gebruikers.",
+  "skip": "Naar de inhoud",
+  "nav": [
+    "Functies",
+    "Vergelijken",
+    "Installeren",
+    "Vragen"
+  ],
+  "h1": "Een volwaardige tracker voor werkitems die altijd gratis is voor je team",
+  "lead": "Taskcup brengt borden, sprints, workflows, automatisering, zoeken en tijdregistratie samen in één opensourceproduct. Het draait op je eigen server, ongeacht het aantal gebruikers.",
+  "cta": "Taskcup installeren",
+  "cta2": "Broncode bekijken",
+  "boardAria": "Sprintbord in Taskcup met werkitems in drie kolommen",
+  "askH": "Vind precies de werkitems die je nodig hebt",
+  "askP": "De zoekfunctie, borden, dashboards, abonnementen en automatiseringsregels gebruiken TQL als querytaal. Als je liever klikt dan een query schrijft, kun je voor alledaagse zoekopdrachten het eenvoudige filter gebruiken.",
+  "searchAlt": "Zoeken in Taskcup met een TQL-query en een lijst met gevonden werkitems",
+  "oneH": "Er is maar één editie",
+  "one": [
+    [
+      "Alle functies zitten erin",
+      "Single sign-on, auditlog, plannen en automatisering zitten in dezelfde download als het bord."
+    ],
+    [
+      "Onbeperkt aantal gebruikers",
+      "Taskcup stelt geen limiet aan het aantal gebruikers. Hoeveel mensen tegelijk kunnen werken, hangt af van je server."
+    ],
+    [
+      "Je gegevens blijven bij jou",
+      "Werkitems, bestanden en accounts staan in je eigen PostgreSQL-database en op je eigen opslag."
+    ],
+    [
+      "De broncode is open",
+      "Met de AGPL-3.0-licentie mag je de code lezen, uitvoeren en wijzigen."
+    ]
+  ],
+  "pledge": "Taskcup blijft gratis en open. Er komen nooit een betaalde editie, betaalde functies of advertenties, en je gegevens worden nooit verkocht. De auteur onderhoudt en ontwikkelt het project, samen met iedereen die wil helpen. Er is geen helpdesk, dus een antwoord kan even duren.",
+  "allH": "Wat je bij de eerste start al kunt gebruiken",
+  "all": [
+    [
+      "Werkitems",
+      "Eigen velden en schermen, werkitemtypen, subtaken, koppelingen, componenten, versies en bijlagen. Je kunt bepalen wie een opmerking mag zien, stemmen op werkitems en ze volgen."
+    ],
+    [
+      "Workflows",
+      "In de visuele editor stel je per overgang voorwaarden, validaties, goedkeuringen en automatische acties in."
+    ],
+    [
+      "Borden en sprints",
+      "Scrum en Kanban, een backlog, horizontale banen, snelfilters, kaartindeling en limieten voor werk in uitvoering."
+    ],
+    [
+      "Planning",
+      "Een tijdlijn, plannen voor meerdere projecten, doelen, releases en een kalender."
+    ],
+    [
+      "Rapporten",
+      "Er zijn burndown-, burnup- en velocitygrafieken, grafieken voor de cumulatieve stroom en controlegrafieken. Je kunt rapporten over epics en releases bekijken en ook zelf rapporten maken."
+    ],
+    [
+      "Automatisering",
+      "Regels met triggers, voorwaarden, vertakkingen, schema’s, wachttijden en webhooks. Met sjabloonexpressies voeg je gegevens uit de regel in."
+    ],
+    [
+      "Tijd",
+      "Werklogboeken, tijdschattingen en een wekelijkse urenstaat."
+    ],
+    [
+      "Ontwikkeling",
+      "Branches, commits, pull requests en builds uit GitHub, GitLab, Bitbucket en Gitea zie je meteen bij het bijbehorende werkitem. Met opdrachten in commitberichten voeg je opmerkingen toe of registreer je gewerkte tijd."
+    ],
+    [
+      "Chat en e-mail",
+      "Je kunt Slack en Microsoft Teams koppelen, meldingen per e-mail ontvangen en werkitems aanmaken uit binnenkomende e-mails."
+    ],
+    [
+      "Toegang",
+      "Rechtenschema’s, beveiligingsniveaus voor werkitems, inloggen met OIDC en SAML, synchronisatie van de gebruikersdirectory, toegangssleutels en een tweede factor."
+    ],
+    [
+      "Uitbreidingen",
+      "REST- en GraphQL-API’s, een MCP-server voor AI-assistenten, plug-ins in een sandbox en een SDK. Uitbreidingen voor VS Code, JetBrains-IDE’s, Gmail en Outlook."
+    ],
+    [
+      "Importeren",
+      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT en meer."
+    ],
+    [
+      "AI als je dat wilt",
+      "Via je eigen endpoint voor OpenAI, Anthropic of Ollama kun je samenvattingen en conceptquery’s maken. Met OpenAI of Ollama kun je ook zoeken op betekenis. AI staat uit totdat een beheerder de functie inschakelt."
+    ]
+  ],
+  "pair": {
+    "workflow": [
+      "Je workflow in een schema",
+      "Bij elke overgang kun je eisen dat een veld wordt ingevuld, wachten op goedkeuring of een actie laten starten. Je past de workflow aan in een concept. Zodra je dat publiceert, gaan bestaande werkitems over naar de nieuwe statussen.",
+      "Workflow-editor met statussen en overgangen"
+    ],
+    "backlog": [
+      "In de backlog krijgt de volgende sprint vorm",
+      "Als je werkitems naar een sprint sleept, zie je meteen hoeveel punten ze samen opleveren. Zodra de sprint is afgelopen, staat het sprintrapport klaar.",
+      "Backlog met de actieve sprint en geplande werkitems"
+    ]
+  },
+  "cmpH": "Acht trackers vergeleken op dezelfde criteria",
+  "cmpAria": "Vergelijkingstabel, horizontaal te scrollen",
+  "cmpCols": [
+    "Limieten",
+    "Waar het draait",
+    "Broncode",
+    "SAML-login",
+    "Workflow",
+    "Automatisering",
+    "Import",
+    "App voor iOS en Android"
+  ],
+  "cmpNote": "Een fout gevonden? Meld het op GitHub, dan corrigeren we de tabel.",
+  "cmpSrc": "Bronnen",
+  "instH": "Installeren in drie opdrachten",
+  "copy": "Kopiëren",
+  "copied": "Gekopieerd",
+  "steps": [
+    "Je hebt Docker met Compose, GNU Make en <code>jq</code> nodig. Voor de eerste build heb je ook 8 GB geheugen nodig.",
+    "Voer de opdrachten uit. De eerste build duurt een paar minuten.",
+    "Open de privélink die de laatste opdracht toont en maak een beheerdersaccount aan. De link werkt maar één keer, zodat niemand anders een nieuwe installatie kan overnemen."
+  ],
+  "prod": "Dit start een ontwikkelbuild die alleen op je eigen computer bereikbaar is, zodat je Taskcup kunt uitproberen. Volg voor gebruik in een team de <a href=\"{blob}docker/production/OPERATIONS.txt\">productiehandleiding</a>. Die behandelt TLS, meerdere replica’s, upgrades, back-ups en herstel. Er is ook een <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm-chart</a>.",
+  "wordP": "Een kop vol taken. Cupnap bewaart zijn programma’s als kopjes op een plank, elk voor één soort werk. Taskcup staat er als eerste.",
+  "knowH": "Lees dit voordat je team overstapt",
+  "know": [
+    [
+      "1.0.0 is de eerste openbare release",
+      "Geautomatiseerde tests controleren rechten, upgrades en installaties met 200.000 werkitems. Er is nog geen ervaring met langdurig gebruik in productie. Maak daarom back-ups en probeer je eigen workflow uit op een kopie."
+    ],
+    [
+      "Bij sommige trackers kun je alleen via CSV overstappen",
+      "Voor Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine en andere is er een eigen importfunctie. Uit Jira, Linear en YouTrack neem je werkitems mee via CSV. Workflows en borden stel je opnieuw in."
+    ],
+    [
+      "AI schreef de teksten in alle talen",
+      "De hele interface en deze website zijn beschikbaar in 15 talen. Sommige zinnen kunnen nog wat onnatuurlijk klinken. Kom je zo’n zin tegen, pas die dan aan op GitHub. <a href=\"development/\">Hoe we de talen hebben gekozen</a>"
+    ],
+    [
+      "Je beheert de server zelf",
+      "Updates, back-ups en toegang vanaf internet regel je zelf. De handleiding beschrijft alle drie."
+    ]
+  ],
+  "nextH": "Wat er hierna komt",
+  "next": [
+    [
+      "Installeren zonder build",
+      "Met kant-en-klare images start je Taskcup zonder het zelf te bouwen."
+    ],
+    [
+      "Prettig op je telefoon",
+      "Je kunt Taskcup nu al vanuit de browser installeren en als app openen. Daarna willen we alle schermen nalopen op echte iPhones en Android-telefoons."
+    ],
+    [
+      "Overstappen van Jira zonder CSV",
+      "We willen projecten rechtstreeks overzetten, met geschiedenis, workflows en borden."
+    ]
+  ],
+  "nextP": "Dit zijn plannen zonder datum. De volgorde hangt af van waar je om vraagt.",
+  "nextLink": "Stel een idee voor op GitHub",
+  "faqH": "Vragen",
+  "faq": [
+    [
+      "Mag een bedrijf Taskcup gratis gebruiken?",
+      "Ja, voor elk doel en met zoveel mensen als je wilt. Taskcup zelf is gratis, je hebt alleen een eigen server nodig."
+    ],
+    [
+      "Moeten we onze wijzigingen publiceren?",
+      "Als je Taskcup aanpast en mensen die versie via een netwerk laat gebruiken, verplicht de AGPL je om hun de broncode van die versie aan te bieden. Bij gebruik van een ongewijzigde kopie geldt die verplichting niet. Als je kopieën verspreidt, voeg je de broncode toe, of je die kopieën nu hebt aangepast of niet. Voor de plug-in-SDK en de voorbeelden geldt de MIT-licentie."
+    ],
+    [
+      "Kan Taskcup onze huidige tracker vervangen?",
+      "Taskcup biedt werkitems, workflows, borden, sprints, plannen, rapporten, automatisering en rechten. Gebruik een kopie van je gegevens om eerst te testen wat je team nodig heeft."
+    ],
+    [
+      "Verstuurt Taskcup ergens gegevens naartoe?",
+      "Taskcup verstuurt geen gebruiksstatistieken. Gegevens gaan naar diensten die een beheerder koppelt, zoals e-mail, chat, Git-hosting of een AI-aanbieder. Als iemand een link in een werkitem als kaart weergeeft, opent de server dat adres om de titel en afbeelding op te halen."
+    ],
+    [
+      "Waar meld ik een probleem?",
+      "Open een issue op GitHub. Volg bij een beveiligingslek <a href=\"{blob}SECURITY.md\">SECURITY.md</a> en houd de details vertrouwelijk."
+    ]
+  ],
+  "foot": [
+    "Broncode",
+    "Documentatie",
+    "AGPL-3.0-licentie",
+    "Beveiliging"
+  ],
+  "legal": "De productnamen zijn van hun eigenaren. Taskcup is niet verbonden aan deze producten. De werkitems op de schermafbeeldingen zijn verzonnen.",
+  "cmpIntro": "De tabel toont de gratis versie van elk product, op alfabetische volgorde. Het Taskcup-team stelde de tabel op 13&nbsp;december&nbsp;2026 samen op basis van de websites van de aanbieders zelf. Controleer de actuele voorwaarden voordat je kiest.",
+  "cmpRows": {
+    "ClickUp": [
+      "60 MB voor bestanden",
+      "Cloud van aanbieder",
+      "Gesloten",
+      "Betaald",
+      "Eigen statussen",
+      "5 actieve regels, 100 acties per maand",
+      "Jira, Asana, Trello, monday.com en meer",
+      "Ja"
+    ],
+    "Taskcup": [
+      "Geen",
+      "Je eigen server",
+      "Open, AGPL-3.0",
+      "Inbegrepen",
+      "Statussen en overgangsregels",
+      "Inbegrepen",
+      "Trello, Asana, ClickUp, GitHub Issues en meer",
+      "Nee, alleen in de browser"
+    ],
+    "Jira": [
+      "10 mensen",
+      "Cloud van aanbieder",
+      "Gesloten",
+      "Betaald",
+      "Statussen en overgangsregels",
+      "150 stappen per maand",
+      "Trello, Asana, de rest via CSV",
+      "Ja"
+    ],
+    "Linear": [
+      "250 werkitems",
+      "Cloud van aanbieder",
+      "Gesloten",
+      "Betaald",
+      "Eigen statussen",
+      "Betalen per gebruik",
+      "Jira, Asana, GitHub Issues, Shortcut",
+      "Ja"
+    ],
+    "OpenProject": [
+      "Niet vermeld",
+      "Je eigen server",
+      "Open, GPL-3.0",
+      "Betaald",
+      "Statussen en overgangen per rol",
+      "Betaald",
+      "Jira Server en Data Center, in bèta",
+      "In bèta"
+    ],
+    "Plane": [
+      "Niet vermeld",
+      "Je eigen server",
+      "Open, AGPL-3.0",
+      "Betaald",
+      "Eigen statussen, regels kosten geld",
+      "Betaald",
+      "Alleen cloudversie en betaalde versies",
+      "Ja"
+    ],
+    "Redmine": [
+      "Niet vermeld",
+      "Je eigen server",
+      "Open, GPL-2.0",
+      "Via plug-ins",
+      "Statussen en overgangen per rol",
+      "Niet vermeld",
+      "CSV",
+      "Alleen van derden"
+    ],
+    "YouTrack": [
+      "10 mensen",
+      "Eigen server of cloud van aanbieder",
+      "Gesloten",
+      "Inbegrepen",
+      "Statussen en regels in scripts",
+      "Inbegrepen, als scripts",
+      "Jira, GitHub, GitLab, ClickUp en meer",
+      "Ja"
+    ]
+  },
+  "cmpFit": {
+    "ClickUp": "Bedrijven die de taken van alle afdelingen in één clouddienst willen beheren.",
+    "Taskcup": "Teams die alle functies op hun eigen server willen en uit de voeten kunnen met een jong product zonder mobiele app.",
+    "Jira": "Bedrijven die al met andere Atlassian-producten werken.",
+    "Linear": "Productteams die liever een kant-en-klare werkwijze hebben dan een lange lijst instellingen.",
+    "OpenProject": "Projecten met klassieke planning, Gantt-diagrammen en budgetten.",
+    "Plane": "Teams die nu open source willen en later naar de cloud bij dezelfde aanbieder willen.",
+    "Redmine": "Teams die een eenvoudige tool waarderen waarvan sinds 2006 releases verschijnen.",
+    "YouTrack": "Groepen van maximaal 10 mensen of teams die bereid zijn hun regels in scripts te schrijven."
+  },
+  "cmpFitHeading": "Welke tracker past bij wie?",
+  "language": "Taal",
+  "theme": "Donker thema",
+  "reqH": "Wat je server nodig heeft",
+  "reqCols": [
+    "CPU-threads",
+    "Geheugen",
+    "Schijf"
+  ],
+  "reqRows": [
+    "Uitproberen op je eigen computer",
+    "Tot {small} mensen tegelijk aan het werk, {smallIssues} werkitems",
+    "Tot {large} mensen tegelijk aan het werk, {largeIssues} werkitems"
+  ],
+  "reqNote": "We hebben gemeten met de productiebuild. Op één Linux-machine draaiden twee instanties van de dienst en PostgreSQL. De opgegeven schijfruimte is voor het programma, de database en de logs. Reserveer extra ruimte voor bijlagen en back-ups.",
+  "dev": {
+    "link": "Over de ontwikkeling",
+    "title": "Zo bouwen we Taskcup – talen, AI en tests",
+    "desc": "Waarom Taskcup juist deze 15 talen spreekt, hoeveel werk AI-agenten deden en wat de geautomatiseerde tests controleren.",
+    "h1": "Zo bouwen we Taskcup",
+    "lead": "AI-agenten schreven de code, de tests en de vertalingen. Een mens stelde de doelen, koos tussen voorstellen en bepaalde wanneer Taskcup uitkwam. Hier staan de cijfers over dat werk.",
+    "langH": "De 15 meest gebruikte talen op het web",
+    "langP": [
+      "We namen de eerste 15 talen uit de ranglijst van <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>. Die laat zien hoeveel websites elke taal gebruiken. De cijfers zijn van {ranked}.",
+      "Alle 15 talen zijn gelijkwaardig. In elke taal zijn de hele interface en deze website beschikbaar. De bronteksten zijn in het Engels, zoals gebruikelijk bij open projecten. Voor het Portugees gebruiken we de Braziliaanse variant en voor het Chinees vereenvoudigde karakters. AI maakte de vertalingen, dus correcties zijn welkom."
+    ],
+    "langNote": "W3Techs rondt de cijfers af. Tsjechisch, Vietnamees en Koreaans staan alle drie op {tie}. Van die drie staat Tsjechisch bovenaan.",
+    "aiH": "Hoeveel werk deed AI?",
+    "aiP": [
+      "De agenten draaiden in Codex met modellen van OpenAI en in Claude Code met modellen van Anthropic. Aantal agentruns: {runs}. Meestal schreef één agent de code voor een wijziging en controleerde een andere die op fouten. Pas daarna accepteerden we de wijziging.",
+      "Ook agenten maken fouten. Daarom is de broncode openbaar en draaien we bij elke wijziging geautomatiseerde tests. Meld het als je iets ziet wat we hebben gemist."
+    ],
+    "aiCols": [
+      "Model",
+      "Agentruns",
+      "Verzoeken aan het model",
+      "Gegenereerde tokens",
+      "Gelezen tokens"
+    ],
+    "aiTotal": "Totaal",
+    "aiNote": "Geteld van {start} tot en met {end}. Een token is een kort stukje tekst, vaak een deel van een woord. Dezelfde context werd opnieuw meegestuurd en was goed voor {cached} van wat de modellen lazen.",
+    "testH": "Wat de tests controleren",
+    "totals": [
+      "geautomatiseerde tests",
+      "regels testcode",
+      "regels programmacode zonder vertalingen"
+    ],
+    "testP": [
+      "Een volledige testronde duurt {time} op een desktop met 24 CPU-threads. Bij de tests die de meeste tijd kosten, is het aantal werkitems in de database {issues}.",
+      "AI schreef ook deze tests. Ze sporen veel fouten op, maar vervangen geen maanden werk in echte teams. Die kans heeft Taskcup nog niet gehad."
+    ],
+    "testCols": [
+      "Soort",
+      "Aantal tests",
+      "Wat ze controleren"
+    ],
+    "kinds": {
+      "server": [
+        "Server",
+        "Rechten, workflows, zoeken, import, e-mail en integraties met een echte PostgreSQL-database."
+      ],
+      "scale": [
+        "Grote hoeveelheden data",
+        "Snelheid en queryplannen in een database met honderdduizenden werkitems."
+      ],
+      "browser": [
+        "Browser",
+        "Volledige scenario’s in Chromium, van inloggen tot het afsluiten van een sprint."
+      ],
+      "web": [
+        "Interface",
+        "Losse onderdelen van pagina’s, zoals formulieren, tabellen, teksten en toetsenbordbediening."
+      ],
+      "rest": [
+        "Al het overige",
+        "De SDK, plug-ins, extensies voor editors en installatiescripts."
+      ]
+    },
+    "testNote": "De aantallen komen uit de testronde voor versie 1.0.0."
+  }
+}

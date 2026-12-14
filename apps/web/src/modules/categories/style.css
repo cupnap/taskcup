@@ -1,0 +1,159 @@
+.categories-page {
+  display: grid;
+  gap: 16px;
+  max-width: 900px;
+}
+.categories-header,
+.category-dialog-actions,
+.category-progress,
+.category-row-actions,
+.category-list-filters,
+.category-list-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.categories-header,
+.category-progress {
+  justify-content: space-between;
+}
+.categories-header h2,
+.categories-header p,
+.category-progress p {
+  margin: 0;
+}
+.categories-header p {
+  margin-top: 4px;
+}
+.categories-page > .field {
+  max-width: 340px;
+}
+.category-form {
+  display: grid;
+  gap: 14px;
+}
+.category-color {
+  display: grid;
+  gap: 8px;
+}
+.category-color input {
+  max-width: 11ch;
+}
+.category-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.category-palette button {
+  border: 1px solid var(--border);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--category-color);
+  cursor: pointer;
+}
+.category-palette button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.category-dialog-actions,
+.category-row-actions {
+  justify-content: flex-end;
+}
+.category-table,
+.category-progress {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.category-progress {
+  padding: 12px 14px;
+}
+.category-table ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.category-table-head,
+.category-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(120px, 1fr) 72px 104px;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.category-table-head {
+  font-weight: 600;
+  color: var(--muted);
+}
+.category-table-head > :last-child {
+  text-align: end;
+}
+.category-row {
+  border-top: 1px solid var(--border);
+  min-height: 46px;
+}
+.category-pill {
+  border: 1px solid color-mix(in srgb, var(--category-color) 45%, var(--border));
+  background: color-mix(in srgb, var(--category-color) 14%, var(--surface));
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px 7px;
+  gap: 6px;
+  border-radius: 5px;
+  align-items: baseline;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.category-dot {
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--category-color);
+}
+.category-state {
+  display: block;
+  font-size: 0.875em;
+}
+.category-group-heading th {
+  text-align: start;
+  background: var(--bg);
+}
+.category-list-filters {
+  margin-block: 4px 12px;
+  gap: 12px;
+}
+.category-list-filters select {
+  max-width: min(180px, 45vw);
+}
+.issue-table .issue-col-category {
+  min-width: 9rem;
+  white-space: normal;
+}
+.issue-col-category .category-pill {
+  max-width: min(24rem, 55vw);
+}
+.issue-col-category .category-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.category-inline-select {
+  width: 100%;
+}
+@media (max-width: 480px) {
+  .category-table-head,
+  .category-row {
+    grid-template-columns: minmax(82px, 1fr) 60px 78px;
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .category-row-actions {
+    gap: 4px;
+  }
+  .issue-table .issue-col-category {
+    min-width: 13rem;
+  }
+}

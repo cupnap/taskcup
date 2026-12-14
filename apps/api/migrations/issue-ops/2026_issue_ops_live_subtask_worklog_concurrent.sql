@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY IF NOT EXISTS issue_ops_live_subtask_worklog ON issues(parent_id,id) WHERE parent_id IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL AND (worklog_original IS NOT NULL OR worklog_remaining IS NOT NULL OR worklog_spent IS NOT NULL);

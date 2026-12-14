@@ -1,0 +1,60 @@
+{{ if .Values.ingress.enabled -}}
+Taskcup serves https://{{ .Values.ingress.host }} via {{ .Values.ingress.className }}.
+{{ else -}}
+Ingress is disabled. The configured HTTPS origin is https://{{ .Values.ingress.host }}.
+{{ end }}
+
+Set up the Ingress controller first. Use an enforced NetworkPolicy with trusted,
+non-host-network controller pods. Configure the controller to overwrite
+X-Forwarded-For with one canonical client IP and X-Forwarded-Proto with the
+public scheme. Forward the original Host and support WebSocket upgrades.
+Use TLS 1.2 or newer at that controller. For continuous HTTP availability in
+a rollout, keep spare capacity for a surge replica on the cluster.
+Client TLS terminates at the Ingress. By default the controller reaches the
+pod on the private network over HTTP. For encrypted transport from the
+controller to the pod, set ingress.upstreamTLSSecret to a Secret bearing
+tls.pem (certificate chain and private key), then configure the controller
+to verify the upstream CA and server name over HTTPS in ingress.annotations.
+Roll the pods to reload a rotated backend certificate.
+For Socket.IO clients that use HTTP polling, configure cookie affinity in
+the Ingress. Taskcup's built-in client uses WebSocket.
+
+The status listener continues to serve /status, /api/status and the
+application's static bundles while PostgreSQL readiness is failing.
+It uses the public status admission policy and the last network allowlist
+seen by each pod. Configure STATUS_TRUSTED_NETWORKS in apiEnv for trusted
+monitoring clients when a live pod has no cached network policy.
+The HAProxy status listener enforces the exact /frame-policy.js file path.
+Its Ingress match uses ImplementationSpecific for controller compatibility.
+Enable retry on upstream connection failure for status GET/HEAD traffic
+to cover a pod starting or shutting down.
+
+Set proxy connection limits and queueTimeoutMs to match the measured
+capacity of each pod. API and WebSocket queues use separate limits so
+open sockets leave capacity for normal API requests.
+
+Create the TLS, runtime and PostgreSQL Secrets before installing. DATABASE_URL
+targets a dedicated writable PostgreSQL 17 service with sslmode=verify-full.
+For a private CA, configure database.caConfigMap to provide ca.crt.
+Keep ingress.enabled=false for the initial deployment until you have a first
+administrator or have stored a setup code. For CLI setup, run the following in
+a private terminal and save the temporary password it prints.
+
+  kubectl --namespace {{ .Release.Namespace }} exec deploy/{{ include "taskcup.name" . }} -c api -- env EMAIL=admin@example.org NAME='Site administrator' node apps/api/dist/create-admin.js
+
+For web setup, generate the code with openssl rand -hex 32 and put it in the
+runtime Secret {{ .Values.runtimeSecret }} as TASKCUP_SETUP_CODE before enabling
+public ingress. Set ingress.enabled=true and upgrade with those values when
+ready to publish. Enter the code on /setup over HTTPS. After setup, remove the
+code from the Secret and roll the API pods to clear it from their environment.
+
+Create two distinct ReadWriteMany claims owned by UID/GID 1000. The asset
+claim stores immutable assets from all revisions. Keep the assets from releases
+that browsers may still have open. Publish a CDN build's hashed assets before
+changing the web image if using a CDN.
+
+Use helm upgrade --install with --wait --timeout 65m and this release's values.
+The upgrade runs forward-compatible migrations while the old replicas serve
+requests. An upgrade that requires maintenance reports a failed hook and leaves
+the old deployment in service. Follow the production upgrade procedure for
+maintenance upgrades and infrastructure backup/restore.

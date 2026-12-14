@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "static",
+  "key": "connector-workato",
+  "name": "Taskcup · Workato",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Configure Taskcup’s native Workato connector.",
+  "descriptions": {
+    "es": "Configura el conector nativo de Taskcup para Workato.",
+    "de": "Richten Sie den nativen Taskcup-Konnektor für Workato ein.",
+    "ja": "Taskcup の Workato 用ネイティブコネクターを設定します。",
+    "fr": "Configurez le connecteur natif de Taskcup pour Workato.",
+    "pt-BR": "Configure o conector nativo do Taskcup para Workato.",
+    "it": "Configura il connettore nativo di Taskcup per Workato.",
+    "nl": "Configureer de ingebouwde Taskcup-connector voor Workato.",
+    "pl": "Skonfiguruj natywny łącznik Taskcupu z usługą Workato.",
+    "tr": "Taskcup’ın Workato için yerel bağlayıcısını yapılandırın.",
+    "id": "Konfigurasikan konektor bawaan Taskcup untuk Workato.",
+    "zh-CN": "配置 Taskcup 的 Workato 原生连接器。",
+    "fa": "اتصال‌دهندهٔ داخلی Taskcup به Workato را پیکربندی کنید.",
+    "cs": "Nastavte nativní konektor Taskcupu pro službu Workato.",
+    "ru": "Подключение Taskcup к Workato."
+  },
+  "scopes": [],
+  "events": [],
+  "modules": [
+    {
+      "key": "setup",
+      "slot": "admin.page",
+      "title": {
+        "en": "Workato connector",
+        "es": "Conector de Workato",
+        "de": "Workato-Konnektor",
+        "ja": "Workato コネクター",
+        "fr": "Connecteur Workato",
+        "pt-BR": "Conector do Workato",
+        "ru": "Коннектор Workato",
+        "it": "Connettore Workato",
+        "nl": "Workato-connector",
+        "pl": "Łącznik Workato",
+        "tr": "Workato bağlayıcısı",
+        "id": "Konektor Workato",
+        "zh-CN": "Workato 连接器",
+        "fa": "اتصال‌دهندهٔ Workato",
+        "cs": "Konektor Workato"
+      },
+      "url": "/index.html"
+    }
+  ]
+}

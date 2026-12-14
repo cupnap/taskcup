@@ -1,0 +1,1 @@
+ALTER TABLE customfield_definitions VALIDATE CONSTRAINT customfield_plugin_type_matches_storage;

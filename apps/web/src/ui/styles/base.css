@@ -1,0 +1,124 @@
+* {
+  box-sizing: border-box;
+}
+:root,
+[lang] {
+  --tracking-heading: initial;
+  --tracking-subheading: initial;
+  --tracking-panel-label: initial;
+  --tracking-brand: initial;
+  --tracking-navigation: initial;
+  --tracking-board-label: initial;
+}
+:is(:root, [lang]):is(:lang(en), :lang(ru), :lang(cs), :lang(da), :lang(de),
+  :lang(es), :lang(et), :lang(fi), :lang(fr), :lang(hu), :lang(is), :lang(it),
+  :lang(nb), :lang(nl), :lang(pl), :lang(pt), :lang(ro), :lang(sk), :lang(sv), :lang(tr), :lang(uk)) {
+  --tracking-heading: -0.042em;
+  --tracking-subheading: -0.023em;
+  --tracking-panel-label: 0.025em;
+  --tracking-brand: -0.055em;
+  --tracking-navigation: 0.035em;
+  --tracking-board-label: .01em;
+}
+body {
+  margin: 0;
+  min-width: 290px;
+  color: var(--text);
+  background: var(--bg);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+summary,
+select {
+  touch-action: manipulation;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 680;
+  line-height: 1.18;
+  letter-spacing: var(--tracking-heading, normal);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.16rem;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-subheading, normal);
+}
+button,
+summary,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: middle;
+}
+.sr-only,
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip:focus {
+  position: fixed;
+  top: 12px;
+  inset-inline-start: 12px;
+  z-index: 20;
+  background: var(--surface);
+  padding: 8px;
+}
+
+:where(code, pre[dir="ltr"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"],
+  input[type="number"], input[type="date"], input[inputmode="email"], input[inputmode="url"], input[inputmode="tel"],
+  input[dir="ltr"], textarea[dir="ltr"], bdi[dir="ltr"]) {
+  direction: ltr;
+  text-align: start;
+}
+:where(code, bdi[dir="ltr"]) {
+  unicode-bidi: isolate;
+}
+.icon:dir(rtl):is([data-icon="chevron"], [data-icon="arrow"], [data-icon="logout"]) {
+  scale: -1 1;
+}

@@ -1,0 +1,8 @@
+.board-view:fullscreen {
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+  padding: 20px;
+}
+.board-wallboard-controls { position: relative; }
+.board-wallboard-controls .notice { margin: 6px 0 0; }

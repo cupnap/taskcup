@@ -1,0 +1,78 @@
+.push-panel {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  scroll-margin-block-start: 64px;
+}
+
+.push-panel header p,
+.push-status p,
+.push-device-heading p {
+  margin: 0;
+}
+
+.push-panel header p,
+.push-status > p:not(.notice),
+.push-device-heading p {
+  color: var(--muted);
+}
+
+.push-status {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.push-status .btn,
+.push-device-heading .btn {
+  white-space: normal;
+}
+
+.push-devices {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.push-devices > li {
+  padding: 12px 0 0;
+}
+
+.push-devices > li + li {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.push-device-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.push-device-heading h3 {
+  margin: 0 0 4px;
+  font-size: 1em;
+}
+
+.push-device-heading .badge {
+  margin-inline-start: 5px;
+}
+
+.push-device-types {
+  margin-top: 8px;
+}
+
+.push-device-types summary {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.push-device-types form {
+  margin-top: 8px;
+}

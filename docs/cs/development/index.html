@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Jak vzniká Taskcup: jazyky, AI a testy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Proč Taskcup mluví právě těmito 15 jazyky, kolik práce odvedli agenti AI a co ověřují automatické testy.">
+<meta name="theme-color" content="#0f3d31">
+<link rel="canonical" href="https://cupnap.github.io/taskcup/cs/development/">
+<link rel="alternate" hreflang="en" href="https://cupnap.github.io/taskcup/development/">
+<link rel="alternate" hreflang="es" href="https://cupnap.github.io/taskcup/es/development/">
+<link rel="alternate" hreflang="de" href="https://cupnap.github.io/taskcup/de/development/">
+<link rel="alternate" hreflang="ja" href="https://cupnap.github.io/taskcup/ja/development/">
+<link rel="alternate" hreflang="fr" href="https://cupnap.github.io/taskcup/fr/development/">
+<link rel="alternate" hreflang="pt-BR" href="https://cupnap.github.io/taskcup/pt-br/development/">
+<link rel="alternate" hreflang="ru" href="https://cupnap.github.io/taskcup/ru/development/">
+<link rel="alternate" hreflang="it" href="https://cupnap.github.io/taskcup/it/development/">
+<link rel="alternate" hreflang="nl" href="https://cupnap.github.io/taskcup/nl/development/">
+<link rel="alternate" hreflang="pl" href="https://cupnap.github.io/taskcup/pl/development/">
+<link rel="alternate" hreflang="tr" href="https://cupnap.github.io/taskcup/tr/development/">
+<link rel="alternate" hreflang="id" href="https://cupnap.github.io/taskcup/id/development/">
+<link rel="alternate" hreflang="zh-CN" href="https://cupnap.github.io/taskcup/zh-cn/development/">
+<link rel="alternate" hreflang="fa" href="https://cupnap.github.io/taskcup/fa/development/">
+<link rel="alternate" hreflang="cs" href="https://cupnap.github.io/taskcup/cs/development/">
+<link rel="alternate" hreflang="x-default" href="https://cupnap.github.io/taskcup/development/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jak vzniká Taskcup: jazyky, AI a testy">
+<meta property="og:description" content="Proč Taskcup mluví právě těmito 15 jazyky, kolik práce odvedli agenti AI a co ověřují automatické testy.">
+<meta property="og:url" content="https://cupnap.github.io/taskcup/cs/development/">
+<meta property="og:image" content="https://cupnap.github.io/taskcup/images/preview.png">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script src="../../theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Přeskočit na obsah</a>
+<header class="band hero">
+  <div class="top">
+    <a class="logo" href="../"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg>Taskcup</a>
+    <nav><a href="../#inside">Funkce</a><a href="../#compare">Srovnání</a><a href="../#install">Instalace</a><a href="../#faq">Otázky</a><a href="https://github.com/cupnap/taskcup">GitHub</a></nav>
+    <div class="tools">
+    <button class="theme" type="button" aria-label="Tmavý motiv" title="Tmavý motiv" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+    <details class="languages"><summary aria-label="Jazyk: Čeština" data-code="CS"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Čeština</span></summary><ul><li><a href="../../development/" lang="en" hreflang="en">English</a></li><li><a href="../../es/development/" lang="es" hreflang="es">Español</a></li><li><a href="../../de/development/" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../ja/development/" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../fr/development/" lang="fr" hreflang="fr">Français</a></li><li><a href="../../pt-br/development/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/development/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../it/development/" lang="it" hreflang="it">Italiano</a></li><li><a href="../../nl/development/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../pl/development/" lang="pl" hreflang="pl">Polski</a></li><li><a href="../../tr/development/" lang="tr" hreflang="tr">Türkçe</a></li><li><a href="../../id/development/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../../zh-cn/development/" lang="zh-CN" hreflang="zh-CN">简体中文</a></li><li><a href="../../fa/development/" lang="fa" hreflang="fa">فارسی</a></li><li><a href="../../cs/development/" lang="cs" hreflang="cs" aria-current="true">Čeština</a></li></ul></details>
+    </div>
+  </div>
+  <div class="pitch">
+    <h1>Jak vzniká Taskcup</h1>
+    <p>Kód, testy i překlady napsali agenti AI. Člověk určoval cíle, vybíral z různých možností a rozhodoval, kdy vydat novou verzi. Tady je ta práce v číslech.</p>
+  </div>
+</header>
+<main id="main">
+<section class="band languages-used">
+  <h2>15 nejpoužívanějších jazyků na webu</h2>
+  <div class="text"><p>Vzali jsme prvních 15 jazyků z žebříčku <a href="https://w3techs.com/technologies/overview/content_language">W3Techs</a>, který sleduje, kolik webů jednotlivé jazyky používá. Údaje z 13. prosince 2026.</p><p>Všech 15 jazyků je rovnocenných. V každém je k dispozici celé rozhraní i tento web. Výchozí text je v angličtině, jak bývá u otevřených projektů zvykem. Používáme brazilskou portugalštinu a v čínštině zjednodušené znaky. Překládala AI, takže opravy vítáme.</p></div>
+  <ol class="rank">
+    <li><span>1</span><b>angličtina</b><span>49,5 %</span></li>
+    <li><span>2</span><b>španělština</b><span>6,1 %</span></li>
+    <li><span>3</span><b>němčina</b><span>5,9 %</span></li>
+    <li><span>4</span><b>japonština</b><span>4,8 %</span></li>
+    <li><span>5</span><b>francouzština</b><span>4,6 %</span></li>
+    <li><span>6</span><b>portugalština</b><span>4,2 %</span></li>
+    <li><span>7</span><b>ruština</b><span>3,4 %</span></li>
+    <li><span>8</span><b>italština</b><span>2,7 %</span></li>
+    <li><span>9</span><b>nizozemština</b><span>2,1 %</span></li>
+    <li><span>10</span><b>polština</b><span>1,8 %</span></li>
+    <li><span>11</span><b>turečtina</b><span>1,6 %</span></li>
+    <li><span>12</span><b>indonéština</b><span>1,3 %</span></li>
+    <li><span>13</span><b>čínština</b><span>1,2 %</span></li>
+    <li><span>14</span><b>perština</b><span>1,0 %</span></li>
+    <li><span>15</span><b>čeština</b><span>0,9 %</span></li>
+  </ol>
+  <p class="src">W3Techs údaje zaokrouhluje. Čeština, vietnamština i korejština mají shodně 0,9 %. Čeština je z této trojice v žebříčku první.</p>
+</section>
+<section class="band ai">
+  <h2>Kolik práce odvedla AI</h2>
+  <div class="text"><p>Agenti pracovali v nástroji Codex s modely OpenAI a v Claude Code s modely Anthropic. Počet spuštění: 1 336. Změnu obvykle napsal jeden agent a druhý v ní před přijetím hledal chyby.</p><p>Agenti také chybují. Proto je kód otevřený a každá změna prochází automatickými testy. Dejte nám vědět, pokud jsme něco přehlédli.</p></div>
+  <div class="scroll" role="region" aria-label="Model" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Model</th><th scope="col">Spuštění agentů</th><th scope="col">Požadavky na model</th><th scope="col">Vygenerované tokeny</th><th scope="col">Přečtené tokeny</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GPT-6.2 Sol</th><td data-name="Spuštění agentů">926</td><td data-name="Požadavky na model">158 404</td><td data-name="Vygenerované tokeny">51,7 mil.</td><td data-name="Přečtené tokeny">34,1 mld.</td></tr>
+      <tr><th scope="row">Claude Opus 5.5</th><td data-name="Spuštění agentů">266</td><td data-name="Požadavky na model">38 473</td><td data-name="Vygenerované tokeny">26,3 mil.</td><td data-name="Přečtené tokeny">11 mld.</td></tr>
+      <tr><th scope="row">GPT-6.2 Astra</th><td data-name="Spuštění agentů">117</td><td data-name="Požadavky na model">10 589</td><td data-name="Vygenerované tokeny">3,13 mil.</td><td data-name="Přečtené tokeny">1,42 mld.</td></tr>
+      <tr><th scope="row">GPT-6.1 Terra</th><td data-name="Spuštění agentů">10</td><td data-name="Požadavky na model">1 799</td><td data-name="Vygenerované tokeny">227 tis.</td><td data-name="Přečtené tokeny">274 mil.</td></tr>
+      <tr><th scope="row">Claude Sonnet 5.5</th><td data-name="Spuštění agentů">4</td><td data-name="Požadavky na model">263</td><td data-name="Vygenerované tokeny">139 tis.</td><td data-name="Přečtené tokeny">30,1 mil.</td></tr>
+      <tr><th scope="row">Claude Haiku 5.5</th><td data-name="Spuštění agentů">13</td><td data-name="Požadavky na model">43</td><td data-name="Vygenerované tokeny">101 tis.</td><td data-name="Přečtené tokeny">2,46 mil.</td></tr>
+      <tr><th scope="row">Celkem</th><td data-name="Spuštění agentů">1 336</td><td data-name="Požadavky na model">209 571</td><td data-name="Vygenerované tokeny">81,6 mil.</td><td data-name="Přečtené tokeny">46,8 mld.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Údaje jsou za období od 27. listopadu 2026 do 14. prosince 2026. Token je krátký kousek textu, často jen část slova. Z toho, co modely přečetly, připadlo 99 % na tentýž kontext poslaný znovu.</p>
+</section>
+<section class="band tests">
+  <h2>Co testy ověřují</h2>
+  <dl class="totals">
+    <div><dt>automatické testy</dt><dd>6 893</dd></div>
+    <div><dt>řádky kódu testů</dt><dd>185 644</dd></div>
+    <div><dt>řádky kódu aplikace bez překladů</dt><dd>282 585</dd></div>
+  </dl>
+  <div class="text"><p>Na stolním počítači s 24 vlákny procesoru trvá celý běh testů 3 h 1 min. Nejvíc času zaberou testy, při kterých je počet úloh v databázi 200 000.</p><p>I tyto testy napsala AI. Zachytí spoustu chyb, ale nenahradí měsíce práce s Taskcupem ve skutečných týmech. Takovou příležitost Taskcup zatím neměl.</p></div>
+  <div class="scroll" role="region" aria-label="Druh" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Druh</th><th scope="col">Počet testů</th><th scope="col">Co ověřují</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Server</th><td data-name="Počet testů">4 466</td><td data-name="Co ověřují">Na skutečné databázi PostgreSQL ověřujeme oprávnění, pracovní postupy, vyhledávání, import, poštu i integrace.</td></tr>
+      <tr><th scope="row">Velké objemy dat</th><td data-name="Počet testů">859</td><td data-name="Co ověřují">Rychlost a plány dotazů v databázi se stovkami tisíc úloh.</td></tr>
+      <tr><th scope="row">Prohlížeč</th><td data-name="Počet testů">353</td><td data-name="Co ověřují">Celé scénáře v prohlížeči Chromium od přihlášení po uzavření sprintu.</td></tr>
+      <tr><th scope="row">Rozhraní</th><td data-name="Počet testů">675</td><td data-name="Co ověřují">Jednotlivé části stránek: formuláře, tabulky, texty a ovládání klávesnicí.</td></tr>
+      <tr><th scope="row">Ostatní</th><td data-name="Počet testů">540</td><td data-name="Co ověřují">SDK, pluginy, rozšíření pro editory a instalační skripty.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Počty vycházejí z běhu testů verze 1.0.0.</p>
+</section>
+</main>
+<footer class="band">
+  <a href="https://github.com/cupnap/taskcup">Zdrojový kód</a> <a href="https://github.com/cupnap/taskcup/blob/main/README.md">Dokumentace</a> <a href="./">O vývoji Taskcupu</a> <a href="https://github.com/cupnap/taskcup/blob/main/LICENSE">Licence AGPL-3.0</a> <a href="https://github.com/cupnap/taskcup/blob/main/SECURITY.md">Zabezpečení</a> <a href="mailto:hello@cupnap.com"><bdi>hello@cupnap.com</bdi></a>
+  <p>Názvy produktů patří jejich vlastníkům. Taskcup s těmito produkty není nijak spojen. Úlohy na snímcích obrazovky jsou smyšlené.</p>
+</footer>
+<script src="../../site.js" defer></script>
+</body>
+</html>

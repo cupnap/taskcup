@@ -1,0 +1,19 @@
+.views-inline-create { min-width: 0; margin-block: 8px; }
+.views-inline-form, .views-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.views-inline-form > input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+}
+.views-inline-form .btn, .views-inline-create > .btn { min-height: 34px; }
+.views-inline-form > select { min-height: 34px; max-width: 100%; }
+.views-inline-actions { flex: 0 1 auto; }
+.views-inline-confirmation { margin-block: 5px; font-size: 0.875rem; overflow-wrap: anywhere; }
+.board-cell > .views-inline-create { margin: 4px 0 0; }
+.backlog-group-items > .views-inline-create { padding-inline: 12px; }

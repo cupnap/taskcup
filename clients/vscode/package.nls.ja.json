@@ -1,0 +1,15 @@
+{
+  "extension.description": "TQL クエリの実行、Taskcup の課題の作成と更新、課題からの Git ブランチ作成ができます。",
+  "command.connect": "Taskcup に接続",
+  "command.disconnect": "Taskcup から切断",
+  "command.search": "課題を検索",
+  "command.issue": "キーで課題を検索",
+  "command.pullRequests": "関連するプルリクエストを表示",
+  "command.myIssues": "自分の課題",
+  "command.tql": "TQL クエリを実行",
+  "command.create": "課題を作成",
+  "command.transition": "課題のステータスを変更",
+  "command.assign": "課題を割り当て",
+  "command.comments": "課題のコメントを表示",
+  "command.branch": "課題からブランチを作成"
+}

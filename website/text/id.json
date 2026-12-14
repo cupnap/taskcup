@@ -1,0 +1,370 @@
+{
+  "zoom": "Buka ukuran penuh",
+  "title": "Taskcup: pelacak tugas gratis untuk server Anda sendiri",
+  "desc": "Pelacak tugas gratis dengan kode sumber terbuka, papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu. Berjalan di server Anda sendiri, berapa pun jumlah penggunanya.",
+  "skip": "Langsung ke isi",
+  "nav": [
+    "Fitur",
+    "Bandingkan",
+    "Instalasi",
+    "Tanya jawab"
+  ],
+  "h1": "Pelacak tugas lengkap yang selalu gratis untuk tim Anda",
+  "lead": "Taskcup menyatukan papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu dalam satu aplikasi dengan kode sumber terbuka. Taskcup berjalan di server Anda sendiri, berapa pun jumlah penggunanya.",
+  "cta": "Pasang Taskcup",
+  "cta2": "Lihat kode sumber",
+  "boardAria": "Papan sprint di Taskcup dengan tiga kolom tugas",
+  "askH": "Temukan tugas yang Anda cari",
+  "askP": "Pencarian, papan, dasbor, langganan, dan aturan otomatisasi menggunakan bahasa kueri TQL. Kalau lebih suka tinggal klik, filter sederhana cukup untuk pencarian sehari-hari.",
+  "searchAlt": "Pencarian tugas di Taskcup dengan kueri TQL dan daftar tugas yang cocok",
+  "oneH": "Hanya ada satu edisi",
+  "one": [
+    [
+      "Semua fitur sudah tersedia",
+      "Anda mendapatkan papan, akses masuk tunggal, log audit, rencana, dan otomatisasi dalam satu paket."
+    ],
+    [
+      "Bebas menambah pengguna",
+      "Kode Taskcup tidak membatasi jumlah pengguna. Kapasitas server Anda yang menentukan batasnya."
+    ],
+    [
+      "Data tetap di tangan Anda",
+      "Tugas, berkas, dan akun tersimpan di basis data PostgreSQL dan penyimpanan Anda sendiri."
+    ],
+    [
+      "Kode sumber terbuka",
+      "Lisensi AGPL-3.0 mengizinkan Anda membaca, menjalankan, dan mengubah kodenya."
+    ]
+  ],
+  "pledge": "Taskcup akan tetap gratis dan terbuka. Tidak akan pernah ada edisi berbayar, fitur berbayar, atau iklan, dan data Anda tidak akan pernah dijual. Pembuatnya merawat dan mengembangkan proyek ini bersama siapa pun yang ingin membantu. Tidak ada layanan dukungan khusus, jadi jawaban mungkin perlu waktu.",
+  "allH": "Fitur yang langsung bisa dipakai",
+  "all": [
+    [
+      "Tugas",
+      "Bidang dan layar kustom, jenis tugas, subtugas, tautan, komponen, versi, dan lampiran. Anda juga bisa membatasi siapa yang bisa melihat komentar, memberi suara, dan memantau tugas."
+    ],
+    [
+      "Alur kerja",
+      "Editor visual dengan syarat, validator, persetujuan, dan tindakan otomatis pada tiap transisi."
+    ],
+    [
+      "Papan dan sprint",
+      "Scrum dan Kanban, backlog, jalur, filter cepat, tata letak kartu, dan batas jumlah tugas yang sedang dikerjakan."
+    ],
+    [
+      "Perencanaan",
+      "Lini masa, rencana lintas proyek, sasaran, rilis, dan kalender."
+    ],
+    [
+      "Laporan",
+      "Bagan sisa pekerjaan, pekerjaan selesai, kecepatan, aliran kumulatif, dan bagan kendali. Ada juga laporan epic dan rilis. Anda bisa membuat laporan sendiri."
+    ],
+    [
+      "Otomatisasi",
+      "Aturan dengan pemicu, syarat, percabangan, jadwal, jeda, dan webhook. Gunakan ekspresi templat untuk menyisipkan data dari aturan."
+    ],
+    [
+      "Waktu",
+      "Catatan kerja, estimasi, dan lembar waktu mingguan."
+    ],
+    [
+      "Pengembangan",
+      "Cabang, komit, permintaan penggabungan, dan build dari GitHub, GitLab, Bitbucket, dan Gitea tampil bersama tugas terkait. Perintah dalam pesan commit bisa menambahkan komentar atau mencatat waktu kerja."
+    ],
+    [
+      "Obrolan dan email",
+      "Integrasi Slack dan Microsoft Teams, notifikasi lewat email, dan pembuatan tugas dari pesan masuk."
+    ],
+    [
+      "Akses",
+      "Skema izin, tingkat keamanan tugas, masuk lewat OIDC dan SAML, sinkronisasi direktori, kunci sandi, dan faktor kedua."
+    ],
+    [
+      "Ekstensi",
+      "API REST dan GraphQL, server MCP untuk asisten AI, plugin yang berjalan di lingkungan terisolasi, dan SDK. Ada juga ekstensi untuk VS Code, IDE JetBrains, Gmail, dan Outlook."
+    ],
+    [
+      "Impor",
+      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT, dan lainnya."
+    ],
+    [
+      "AI opsional",
+      "Buat ringkasan dan draf kueri lewat endpoint OpenAI, Anthropic, atau Ollama Anda sendiri. Pencarian berdasarkan makna tersedia lewat OpenAI atau Ollama. Fitur AI baru berjalan setelah administrator mengaktifkannya."
+    ]
+  ],
+  "pair": {
+    "workflow": [
+      "Alur kerja Anda dalam diagram",
+      "Tiap transisi bisa meminta isian bidang, menunggu persetujuan, atau menjalankan tindakan. Ubah alur kerja di draf. Saat draf diterbitkan, tugas yang sudah ada berpindah ke status baru.",
+      "Editor alur kerja dengan status dan transisi"
+    ],
+    "backlog": [
+      "Siapkan sprint berikutnya dari backlog",
+      "Seret tugas ke sprint dan lihat total poinnya bertambah. Begitu sprint selesai, laporannya siap.",
+      "Backlog dengan sprint aktif dan tugas berikutnya"
+    ]
+  },
+  "cmpH": "Delapan pelacak tugas, dibandingkan dengan kriteria yang sama",
+  "cmpAria": "Tabel perbandingan, bisa digulir ke samping",
+  "cmpCols": [
+    "Batas",
+    "Lokasi",
+    "Kode sumber",
+    "Masuk via SAML",
+    "Alur kerja",
+    "Otomatisasi",
+    "Impor",
+    "Aplikasi iOS dan Android"
+  ],
+  "cmpNote": "Ada yang keliru? Beri tahu kami di GitHub. Kami akan memperbaiki tabelnya.",
+  "cmpSrc": "Sumber",
+  "instH": "Pasang dengan tiga perintah",
+  "copy": "Salin",
+  "copied": "Disalin",
+  "steps": [
+    "Siapkan Docker dengan Compose, GNU Make, dan <code>jq</code>, serta 8 GB memori untuk build pertama.",
+    "Jalankan perintahnya. Build pertama memakan waktu beberapa menit.",
+    "Buka tautan privat yang ditampilkan oleh perintah terakhir, lalu buat akun administrator. Tautan itu hanya berlaku sekali agar orang lain tidak bisa mengambil alih instalasi baru."
+  ],
+  "prod": "Perintah ini menjalankan build pengembangan untuk dicoba di komputer Anda, dan hanya bisa diakses dari sana. Untuk dipakai bersama tim, ikuti <a href=\"{blob}docker/production/OPERATIONS.txt\">panduan produksi</a>. Panduan itu mencakup TLS, beberapa replika, pemutakhiran, pencadangan, dan pemulihan. Ada juga <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "wordP": "Secangkir tugas. Cupnap menata program-programnya seperti cangkir di rak, dan setiap cangkir menampung satu jenis pekerjaan. Taskcup adalah cangkir pertama di rak itu.",
+  "knowH": "Baca ini sebelum mengajak tim pindah",
+  "know": [
+    [
+      "1.0.0 adalah rilis publik pertama",
+      "Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data."
+    ],
+    [
+      "Dari beberapa pelacak, tugas hanya bisa dipindah lewat CSV",
+      "Ada impor khusus dari Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, dan lainnya. Dari Jira, Linear, dan YouTrack, Anda bisa memindahkan tugas lewat CSV, lalu menyiapkan kembali alur kerja dan papan."
+    ],
+    [
+      "AI menulis teks dalam semua bahasa",
+      "Antarmuka dan situs ini tersedia lengkap dalam 15 bahasa. Beberapa kalimat mungkin masih terdengar janggal. Kalau menemukannya, perbaiki di GitHub. <a href=\"development/\">Cara kami memilih bahasa</a>"
+    ],
+    [
+      "Anda yang mengelola server",
+      "Pemutakhiran, pencadangan, dan akses dari internet adalah tanggung jawab Anda. Panduan menjelaskan ketiganya."
+    ]
+  ],
+  "nextH": "Rencana berikutnya",
+  "next": [
+    [
+      "Pemasangan tanpa build",
+      "Dengan image siap pakai, Anda bisa langsung menjalankan Taskcup tanpa perlu membangunnya di komputer Anda."
+    ],
+    [
+      "Nyaman di ponsel",
+      "Taskcup sudah bisa dipasang dari peramban dan dibuka seperti aplikasi. Berikutnya kami ingin memeriksa semua layar di iPhone dan ponsel Android sungguhan."
+    ],
+    [
+      "Pindah dari Jira tanpa CSV",
+      "Kami berencana memindahkan proyek secara langsung, lengkap dengan riwayat, alur kerja, dan papannya."
+    ]
+  ],
+  "nextP": "Ini rencana tanpa tanggal, dan urutannya bergantung pada permintaan Anda.",
+  "nextLink": "Usulkan ide di GitHub",
+  "faqH": "Tanya jawab",
+  "faq": [
+    [
+      "Bolehkah perusahaan memakainya secara gratis?",
+      "Ya, untuk keperluan apa pun dan berapa pun jumlah penggunanya. Taskcup gratis. Anda hanya perlu server sendiri."
+    ],
+    [
+      "Apakah kami harus menerbitkan perubahan kami?",
+      "Jika Anda mengubah Taskcup dan mengizinkan orang lain memakai versi itu lewat jaringan, AGPL mewajibkan Anda menawarkan kode sumber versi itu kepada mereka. Kewajiban ini tidak berlaku jika Anda menjalankan salinan tanpa perubahan. Jika Anda membagikan salinan kepada orang lain, sertakan kode sumbernya, baik sudah diubah maupun belum. SDK plugin dan contoh-contohnya memakai lisensi MIT."
+    ],
+    [
+      "Bisakah Taskcup menggantikan pelacak tugas yang kami pakai?",
+      "Ada tugas, alur kerja, papan, sprint, rencana, laporan, otomatisasi, dan izin. Coba dulu fitur yang dibutuhkan tim Anda dengan salinan data."
+    ],
+    [
+      "Apakah Taskcup mengirim data ke tempat lain?",
+      "Taskcup tidak mengirim statistik penggunaan. Data dikirim ke layanan yang dihubungkan oleh administrator, seperti email, obrolan, hosting Git, atau penyedia AI. Saat seseorang menampilkan tautan sebagai kartu di sebuah tugas, server membuka alamat itu untuk mengambil judul dan gambarnya."
+    ],
+    [
+      "Di mana saya bisa melaporkan masalah?",
+      "Buka issue di GitHub. Untuk celah keamanan, ikuti <a href=\"{blob}SECURITY.md\">SECURITY.md</a> dan jaga kerahasiaan detailnya."
+    ]
+  ],
+  "foot": [
+    "Kode sumber",
+    "Dokumentasi",
+    "Lisensi AGPL-3.0",
+    "Keamanan"
+  ],
+  "legal": "Nama produk adalah milik pemiliknya masing-masing. Taskcup tidak berafiliasi dengan mereka. Tugas pada tangkapan layar adalah rekaan.",
+  "cmpIntro": "Versi gratis tiap produk, diurutkan menurut abjad. Tim Taskcup menyusun tabel ini dari situs resmi masing-masing penyedia pada 13&nbsp;Desember&nbsp;2026. Periksa ketentuan terbaru sebelum memilih.",
+  "cmpRows": {
+    "ClickUp": [
+      "60 MB untuk berkas",
+      "Cloud penyedia",
+      "Tertutup",
+      "Berbayar",
+      "Status kustom",
+      "5 aturan aktif, 100 tindakan per bulan",
+      "Jira, Asana, Trello, monday.com, dan lainnya",
+      "Ada"
+    ],
+    "Taskcup": [
+      "Tanpa batas",
+      "Server Anda",
+      "Terbuka, AGPL-3.0",
+      "Termasuk",
+      "Status dan aturan transisi",
+      "Termasuk",
+      "Trello, Asana, ClickUp, GitHub Issues, dan lainnya",
+      "Tidak, hanya lewat peramban"
+    ],
+    "Jira": [
+      "10 orang",
+      "Cloud penyedia",
+      "Tertutup",
+      "Berbayar",
+      "Status dan aturan transisi",
+      "150 langkah per bulan",
+      "Trello, Asana, sisanya lewat CSV",
+      "Ada"
+    ],
+    "Linear": [
+      "250 tugas",
+      "Cloud penyedia",
+      "Tertutup",
+      "Berbayar",
+      "Status kustom",
+      "Bayar sesuai pemakaian",
+      "Jira, Asana, GitHub Issues, Shortcut",
+      "Ada"
+    ],
+    "OpenProject": [
+      "Tidak disebutkan",
+      "Server Anda",
+      "Terbuka, GPL-3.0",
+      "Berbayar",
+      "Status dan transisi menurut peran",
+      "Berbayar",
+      "Jira Server dan Data Center, masih beta",
+      "Masih beta"
+    ],
+    "Plane": [
+      "Tidak disebutkan",
+      "Server Anda",
+      "Terbuka, AGPL-3.0",
+      "Berbayar",
+      "Status kustom, aturan berbayar",
+      "Berbayar",
+      "Hanya di cloud dan versi berbayar",
+      "Ada"
+    ],
+    "Redmine": [
+      "Tidak disebutkan",
+      "Server Anda",
+      "Terbuka, GPL-2.0",
+      "Lewat plugin",
+      "Status dan transisi menurut peran",
+      "Tidak tercantum",
+      "CSV",
+      "Hanya dari pihak ketiga"
+    ],
+    "YouTrack": [
+      "10 orang",
+      "Server Anda atau cloud penyedia",
+      "Tertutup",
+      "Termasuk",
+      "Status dan aturan berbasis skrip",
+      "Termasuk, dalam bentuk skrip",
+      "Jira, GitHub, GitLab, ClickUp, dan lainnya",
+      "Ada"
+    ]
+  },
+  "cmpFit": {
+    "ClickUp": "Perusahaan yang ingin mengelola tugas semua bagian dalam satu layanan cloud.",
+    "Taskcup": "Tim yang ingin memakai semua fitur di server sendiri dan siap memakai produk baru tanpa aplikasi seluler.",
+    "Jira": "Perusahaan yang sudah memakai produk Atlassian lainnya.",
+    "Linear": "Tim produk yang lebih suka alur siap pakai daripada mengurus banyak pengaturan.",
+    "OpenProject": "Proyek dengan perencanaan klasik, bagan Gantt, dan anggaran.",
+    "Plane": "Tim yang sekarang ingin memakai kode sumber terbuka dan nanti beralih ke cloud dari penyedia yang sama.",
+    "Redmine": "Tim yang mencari alat sederhana yang sudah merilis versi sejak 2006.",
+    "YouTrack": "Tim hingga 10 orang, atau tim yang siap menulis aturan dalam bentuk skrip."
+  },
+  "cmpFitHeading": "Cocok untuk siapa?",
+  "language": "Bahasa",
+  "theme": "Tema gelap",
+  "reqH": "Kebutuhan server",
+  "reqCols": [
+    "Thread CPU",
+    "Memori",
+    "Disk"
+  ],
+  "reqRows": [
+    "Mencoba di komputer sendiri",
+    "Hingga {small} orang bekerja bersamaan, {smallIssues} tugas",
+    "Hingga {large} orang bekerja bersamaan, {largeIssues} tugas"
+  ],
+  "reqNote": "Kami mengukurnya dengan build produksi, saat dua instans layanan dan PostgreSQL berjalan di satu mesin Linux. Kapasitas disk di tabel mencakup program, basis data, dan log. Tambahkan ruang untuk lampiran dan cadangan.",
+  "dev": {
+    "link": "Pengembangan",
+    "title": "Cara Taskcup dibuat: bahasa, AI, dan tes",
+    "desc": "Kenapa Taskcup memakai 15 bahasa ini, berapa banyak pekerjaan yang dikerjakan agen AI, dan apa yang diperiksa tes otomatis.",
+    "h1": "Cara Taskcup dibuat",
+    "lead": "Agen AI menulis kode, tes, dan terjemahan. Manusia menentukan sasaran, memilih dari beberapa opsi, dan memutuskan kapan produk dirilis. Ini angka-angka di balik prosesnya.",
+    "langH": "15 bahasa yang paling banyak dipakai di web",
+    "langP": [
+      "Kami mengambil 15 bahasa teratas dari peringkat <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, yang menghitung berapa banyak situs memakai tiap bahasa. Data ini per {ranked}.",
+      "Ke-15 bahasa punya kedudukan yang sama. Antarmuka dan situs ini tersedia lengkap dalam tiap bahasa. Teks sumbernya berbahasa Inggris, seperti lazimnya di proyek terbuka. Kami memakai bahasa Portugis Brasil dan bahasa Tionghoa dengan aksara Han sederhana. Terjemahannya dibuat oleh AI. Kami terbuka untuk koreksi."
+    ],
+    "langNote": "W3Techs membulatkan angkanya. Bahasa Ceko, Vietnam, dan Korea sama-sama tercatat di angka {tie}. Bahasa Ceko ada di urutan pertama dari ketiganya.",
+    "aiH": "Berapa banyak yang dikerjakan AI?",
+    "aiP": [
+      "Agen berjalan di Codex dengan model OpenAI dan di Claude Code dengan model Anthropic. Jumlah eksekusi: {runs}. Biasanya satu agen menulis perubahan, lalu agen lain mencari kesalahan sebelum perubahan diterima.",
+      "Agen juga bisa salah. Karena itu kodenya terbuka, setiap perubahan melewati tes otomatis, dan kami meminta Anda melaporkan hal yang terlewat."
+    ],
+    "aiCols": [
+      "Model",
+      "Eksekusi agen",
+      "Permintaan ke model",
+      "Token ditulis",
+      "Token dibaca"
+    ],
+    "aiTotal": "Total",
+    "aiNote": "Dihitung dari {start} hingga {end}. Token adalah potongan pendek teks, sering kali bagian dari satu kata. Konteks yang dikirim ulang tanpa perubahan mencakup {cached} dari seluruh teks yang dibaca model.",
+    "testH": "Apa yang diuji?",
+    "totals": [
+      "tes otomatis",
+      "baris kode tes",
+      "baris kode program, di luar terjemahan"
+    ],
+    "testP": [
+      "Satu putaran tes lengkap memakan waktu {time} di komputer desktop dengan 24 thread CPU. Sebagian besar waktu itu terpakai untuk tes dengan {issues} tugas di basis data.",
+      "AI juga menulis tes ini. Tes ini mendeteksi banyak masalah, tapi tidak bisa menggantikan pemakaian berbulan-bulan oleh tim sungguhan. Taskcup belum pernah dipakai selama itu."
+    ],
+    "testCols": [
+      "Jenis",
+      "Jumlah tes",
+      "Yang diperiksa"
+    ],
+    "kinds": {
+      "server": [
+        "Server",
+        "Izin, alur kerja, pencarian, impor, email, dan integrasi dengan basis data PostgreSQL sungguhan."
+      ],
+      "scale": [
+        "Data skala besar",
+        "Kecepatan dan rencana kueri di basis data dengan ratusan ribu tugas."
+      ],
+      "browser": [
+        "Peramban",
+        "Skenario lengkap di Chromium, dari masuk hingga menutup sprint."
+      ],
+      "web": [
+        "Antarmuka",
+        "Bagian-bagian halaman, seperti formulir, tabel, teks, dan kendali lewat papan ketik."
+      ],
+      "rest": [
+        "Lainnya",
+        "SDK, plugin, ekstensi editor, dan skrip instalasi."
+      ]
+    },
+    "testNote": "Angka ini diambil dari hasil tes versi 1.0.0."
+  }
+}

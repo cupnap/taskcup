@@ -1,0 +1,13 @@
+services:
+  api:
+    command: ["sh", "-ec", "pnpm --filter @taskcup/api migrate && exec pnpm --filter @taskcup/api exec tsx test/fixtures/incidents-e2e-start.ts"]
+    environment:
+      NODE_ENV: test
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+    volumes:
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}/ca.pem:/certs/ca.pem:ro
+    depends_on:
+      incidents-fixture: {condition: service_healthy}
+  browser:
+    environment:
+      PLAYWRIGHT_INCIDENTS_FIXTURE: "1"

@@ -1,0 +1,41 @@
+.approval-page, .approval-stack, .approval-picker { display: grid; gap: .75rem; min-width: 0; }
+.approval-page { max-width: 56rem; }
+.approval-page > .field { max-width: 20rem; }
+.approval-card {
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  display: grid;
+  gap: .45rem;
+  padding: .75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.approval-card-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: start; justify-content: space-between; }
+.approval-card-top > div { min-width: 0; }
+.approval-card-top h2, .approval-card h4, .approval-card p { margin: 0; }
+.approval-card time { color: var(--muted); font-size: .8rem; }
+.approval-state { border: 1px solid var(--border); border-radius: .3rem; padding: .12rem .4rem; font-size: .8rem; }
+.approval-needs-people { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.approval-people { padding: 0; margin: 0; list-style: none; }
+.approval-people-paged { max-height: 12rem; overflow: auto; }
+.approval-more-people { justify-self: start; }
+.approval-people li, .approval-choices { display: flex; flex-wrap: wrap; gap: .35rem .75rem; }
+.approval-people li { justify-content: space-between; }
+.approval-choices { max-height: 14rem; overflow: auto; flex-direction: column; flex-wrap: nowrap; }
+.approval-choices label { display: flex; align-items: baseline; gap: .4rem; overflow-wrap: anywhere; min-width: 0; }
+
+@media (max-width: 620px) {
+  .issue-dialog:has(.wf-approval-form) { scroll-padding-block: 52px 60px; }
+  .wf-approval-form.wf-form, .wf-approval-form .wf-pair { gap: 9px; }
+  .wf-approval-form > p { margin: 0; }
+  .wf-approval-form .field { gap: 4px; }
+  .wf-approval-form .wf-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    margin-inline: -16px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "extension.description": "Ejecuta consultas TQL, crea y actualiza incidencias de Taskcup y crea ramas de Git a partir de ellas.",
+  "command.connect": "Conectar Taskcup",
+  "command.disconnect": "Desconectar Taskcup",
+  "command.search": "Buscar incidencias",
+  "command.issue": "Buscar incidencia por clave",
+  "command.pullRequests": "Mostrar solicitudes de incorporación vinculadas",
+  "command.myIssues": "Mis incidencias",
+  "command.tql": "Ejecutar TQL",
+  "command.create": "Crear incidencia",
+  "command.transition": "Cambiar el estado de la incidencia",
+  "command.assign": "Asignar incidencia",
+  "command.comments": "Mostrar comentarios de la incidencia",
+  "command.branch": "Crear rama a partir de una incidencia"
+}

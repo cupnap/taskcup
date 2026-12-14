@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Taskcup’ın geliştirilmesi: diller, yapay zekâ ve testler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Taskcup’ın neden bu 15 dilde sunulduğu, yapay zekâ ajanlarının ne kadar iş yaptığı ve otomatik testlerin neleri kontrol ettiği.">
+<meta name="theme-color" content="#0f3d31">
+<link rel="canonical" href="https://cupnap.github.io/taskcup/tr/development/">
+<link rel="alternate" hreflang="en" href="https://cupnap.github.io/taskcup/development/">
+<link rel="alternate" hreflang="es" href="https://cupnap.github.io/taskcup/es/development/">
+<link rel="alternate" hreflang="de" href="https://cupnap.github.io/taskcup/de/development/">
+<link rel="alternate" hreflang="ja" href="https://cupnap.github.io/taskcup/ja/development/">
+<link rel="alternate" hreflang="fr" href="https://cupnap.github.io/taskcup/fr/development/">
+<link rel="alternate" hreflang="pt-BR" href="https://cupnap.github.io/taskcup/pt-br/development/">
+<link rel="alternate" hreflang="ru" href="https://cupnap.github.io/taskcup/ru/development/">
+<link rel="alternate" hreflang="it" href="https://cupnap.github.io/taskcup/it/development/">
+<link rel="alternate" hreflang="nl" href="https://cupnap.github.io/taskcup/nl/development/">
+<link rel="alternate" hreflang="pl" href="https://cupnap.github.io/taskcup/pl/development/">
+<link rel="alternate" hreflang="tr" href="https://cupnap.github.io/taskcup/tr/development/">
+<link rel="alternate" hreflang="id" href="https://cupnap.github.io/taskcup/id/development/">
+<link rel="alternate" hreflang="zh-CN" href="https://cupnap.github.io/taskcup/zh-cn/development/">
+<link rel="alternate" hreflang="fa" href="https://cupnap.github.io/taskcup/fa/development/">
+<link rel="alternate" hreflang="cs" href="https://cupnap.github.io/taskcup/cs/development/">
+<link rel="alternate" hreflang="x-default" href="https://cupnap.github.io/taskcup/development/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Taskcup’ın geliştirilmesi: diller, yapay zekâ ve testler">
+<meta property="og:description" content="Taskcup’ın neden bu 15 dilde sunulduğu, yapay zekâ ajanlarının ne kadar iş yaptığı ve otomatik testlerin neleri kontrol ettiği.">
+<meta property="og:url" content="https://cupnap.github.io/taskcup/tr/development/">
+<meta property="og:image" content="https://cupnap.github.io/taskcup/images/preview.png">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script src="../../theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geçin</a>
+<header class="band hero">
+  <div class="top">
+    <a class="logo" href="../"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg>Taskcup</a>
+    <nav><a href="../#inside">Özellikler</a><a href="../#compare">Karşılaştırma</a><a href="../#install">Kurulum</a><a href="../#faq">Sorular</a><a href="https://github.com/cupnap/taskcup">GitHub</a></nav>
+    <div class="tools">
+    <button class="theme" type="button" aria-label="Koyu tema" title="Koyu tema" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+    <details class="languages"><summary aria-label="Dil: Türkçe" data-code="TR"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Türkçe</span></summary><ul><li><a href="../../development/" lang="en" hreflang="en">English</a></li><li><a href="../../es/development/" lang="es" hreflang="es">Español</a></li><li><a href="../../de/development/" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../ja/development/" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../fr/development/" lang="fr" hreflang="fr">Français</a></li><li><a href="../../pt-br/development/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/development/" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../it/development/" lang="it" hreflang="it">Italiano</a></li><li><a href="../../nl/development/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../pl/development/" lang="pl" hreflang="pl">Polski</a></li><li><a href="../../tr/development/" lang="tr" hreflang="tr" aria-current="true">Türkçe</a></li><li><a href="../../id/development/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../../zh-cn/development/" lang="zh-CN" hreflang="zh-CN">简体中文</a></li><li><a href="../../fa/development/" lang="fa" hreflang="fa">فارسی</a></li><li><a href="../../cs/development/" lang="cs" hreflang="cs">Čeština</a></li></ul></details>
+    </div>
+  </div>
+  <div class="pitch">
+    <h1>Taskcup nasıl geliştirildi?</h1>
+    <p>Kodu, testleri ve çevirileri yapay zekâ ajanları yazdı. Hedefleri bir kişi belirledi, seçenekler arasından seçim yaptı ve sürümün ne zaman yayımlanacağına karar verdi. Bu sayfada çalışmanın sayısal dökümü var.</p>
+  </div>
+</header>
+<main id="main">
+<section class="band languages-used">
+  <h2>Web’de en çok kullanılan 15 dil</h2>
+  <div class="text"><p>Her dilin kaç sitede kullanıldığını gösteren <a href="https://w3techs.com/technologies/overview/content_language">W3Techs</a> sıralamasındaki ilk 15 dili aldık. Veriler 13 Aralık 2026 tarihine ait.</p><p>15 dilin hepsi eşit. Arayüzün ve bu sitenin tamamı her dilde var. Açık projelerde yaygın olduğu gibi kaynak metin İngilizce. Brezilya Portekizcesini kullanıyoruz. Çince metinlerde basitleştirilmiş karakterler var. Çevirileri yapay zekâ yaptı. Düzeltmelere açığız.</p></div>
+  <ol class="rank">
+    <li><span>1</span><b>İngilizce</b><span>%49,5</span></li>
+    <li><span>2</span><b>İspanyolca</b><span>%6,1</span></li>
+    <li><span>3</span><b>Almanca</b><span>%5,9</span></li>
+    <li><span>4</span><b>Japonca</b><span>%4,8</span></li>
+    <li><span>5</span><b>Fransızca</b><span>%4,6</span></li>
+    <li><span>6</span><b>Portekizce</b><span>%4,2</span></li>
+    <li><span>7</span><b>Rusça</b><span>%3,4</span></li>
+    <li><span>8</span><b>İtalyanca</b><span>%2,7</span></li>
+    <li><span>9</span><b>Felemenkçe</b><span>%2,1</span></li>
+    <li><span>10</span><b>Lehçe</b><span>%1,8</span></li>
+    <li><span>11</span><b>Türkçe</b><span>%1,6</span></li>
+    <li><span>12</span><b>Endonezce</b><span>%1,3</span></li>
+    <li><span>13</span><b>Çince</b><span>%1,2</span></li>
+    <li><span>14</span><b>Farsça</b><span>%1,0</span></li>
+    <li><span>15</span><b>Çekçe</b><span>%0,9</span></li>
+  </ol>
+  <p class="src">W3Techs oranları yuvarlıyor. Çekçe, Vietnamca ve Korece için görünen oran aynı (%0,9). Bu üçü arasında Çekçe ilk sırada.</p>
+</section>
+<section class="band ai">
+  <h2>Yapay zekâ ne kadar iş yaptı?</h2>
+  <div class="text"><p>Ajanlar Codex’te OpenAI modelleriyle, Claude Code’da Anthropic modelleriyle çalıştı. Toplam ajan çalıştırma sayısı 1.336. Bir değişikliği genellikle bir ajan yazdı, bir diğeri de değişiklik kabul edilmeden önce hata aradı.</p><p>Ajanlar da hata yapar. Bu yüzden kaynak kodunu açık tutuyoruz ve her değişikliği otomatik testlerden geçiriyoruz. Gözden kaçırdıklarımızı bize bildirmenizi istiyoruz.</p></div>
+  <div class="scroll" role="region" aria-label="Model" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Model</th><th scope="col">Ajan çalıştırma sayısı</th><th scope="col">Modele gönderilen istekler</th><th scope="col">Yazılan tokenlar</th><th scope="col">Okunan tokenlar</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GPT-6.2 Sol</th><td data-name="Ajan çalıştırma sayısı">926</td><td data-name="Modele gönderilen istekler">158.404</td><td data-name="Yazılan tokenlar">51,7 Mn</td><td data-name="Okunan tokenlar">34,1 Mr</td></tr>
+      <tr><th scope="row">Claude Opus 5.5</th><td data-name="Ajan çalıştırma sayısı">266</td><td data-name="Modele gönderilen istekler">38.473</td><td data-name="Yazılan tokenlar">26,3 Mn</td><td data-name="Okunan tokenlar">11 Mr</td></tr>
+      <tr><th scope="row">GPT-6.2 Astra</th><td data-name="Ajan çalıştırma sayısı">117</td><td data-name="Modele gönderilen istekler">10.589</td><td data-name="Yazılan tokenlar">3,13 Mn</td><td data-name="Okunan tokenlar">1,42 Mr</td></tr>
+      <tr><th scope="row">GPT-6.1 Terra</th><td data-name="Ajan çalıştırma sayısı">10</td><td data-name="Modele gönderilen istekler">1.799</td><td data-name="Yazılan tokenlar">227 B</td><td data-name="Okunan tokenlar">274 Mn</td></tr>
+      <tr><th scope="row">Claude Sonnet 5.5</th><td data-name="Ajan çalıştırma sayısı">4</td><td data-name="Modele gönderilen istekler">263</td><td data-name="Yazılan tokenlar">139 B</td><td data-name="Okunan tokenlar">30,1 Mn</td></tr>
+      <tr><th scope="row">Claude Haiku 5.5</th><td data-name="Ajan çalıştırma sayısı">13</td><td data-name="Modele gönderilen istekler">43</td><td data-name="Yazılan tokenlar">101 B</td><td data-name="Okunan tokenlar">2,46 Mn</td></tr>
+      <tr><th scope="row">Toplam</th><td data-name="Ajan çalıştırma sayısı">1.336</td><td data-name="Modele gönderilen istekler">209.571</td><td data-name="Yazılan tokenlar">81,6 Mn</td><td data-name="Okunan tokenlar">46,8 Mr</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Sayılar 27 Kasım 2026 ile 14 Aralık 2026 arasındaki döneme ait. Token kısa bir metin parçasıdır, çoğu zaman bir kelimenin bir bölümüdür. Modellerin okudukları içinde tekrar gönderilen aynı bağlamın payı %99.</p>
+</section>
+<section class="band tests">
+  <h2>Testler neyi kontrol ediyor?</h2>
+  <dl class="totals">
+    <div><dt>Otomatik test sayısı</dt><dd>6.893</dd></div>
+    <div><dt>Test kodu satır sayısı</dt><dd>185.644</dd></div>
+    <div><dt>Çeviriler hariç program kodu satır sayısı</dt><dd>282.585</dd></div>
+  </dl>
+  <div class="text"><p>24 CPU iş parçacığı olan bir masaüstü bilgisayarda tüm testleri bir kez çalıştırmak 3 sa. 1 dk. sürüyor. Sürenin büyük kısmı, veritabanında 200.000 iş kaydı varken yürütülen testlere gidiyor.</p><p>Bu testleri de yapay zekâ yazdı. Birçok sorunu yakalıyorlar ama gerçek ekiplerin aracı aylarca kullanmasının yerini tutmazlar. Taskcup henüz bu fırsatı bulamadı.</p></div>
+  <div class="scroll" role="region" aria-label="Tür" tabindex="0"><table class="facts">
+    <thead><tr><th scope="col">Tür</th><th scope="col">Test sayısı</th><th scope="col">Neler kontrol ediliyor?</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Sunucu</th><td data-name="Test sayısı">4.466</td><td data-name="Neler kontrol ediliyor?">Gerçek bir PostgreSQL veritabanıyla izinler, iş akışları, arama, içe aktarma, e-posta ve entegrasyonlar.</td></tr>
+      <tr><th scope="row">Yüksek veri hacmi</th><td data-name="Test sayısı">859</td><td data-name="Neler kontrol ediliyor?">Yüz binlerce iş kaydı içeren bir veritabanında hız ve sorgu planları.</td></tr>
+      <tr><th scope="row">Tarayıcı</th><td data-name="Test sayısı">353</td><td data-name="Neler kontrol ediliyor?">Chromium’da girişten sprint kapatmaya kadar uçtan uca senaryolar.</td></tr>
+      <tr><th scope="row">Arayüz</th><td data-name="Test sayısı">675</td><td data-name="Neler kontrol ediliyor?">Formlar, tablolar, metinler ve klavyeyle kullanım ayrı ayrı kontrol edilir.</td></tr>
+      <tr><th scope="row">Diğer</th><td data-name="Test sayısı">540</td><td data-name="Neler kontrol ediliyor?">SDK, eklentiler, düzenleyici uzantıları ve kurulum betikleri.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Sayılar, 1.0.0 sürümünde çalıştırılan testlerden geliyor.</p>
+</section>
+</main>
+<footer class="band">
+  <a href="https://github.com/cupnap/taskcup">Kaynak kodu</a> <a href="https://github.com/cupnap/taskcup/blob/main/README.md">Belgeler</a> <a href="./">Nasıl geliştirildi?</a> <a href="https://github.com/cupnap/taskcup/blob/main/LICENSE">AGPL-3.0 lisansı</a> <a href="https://github.com/cupnap/taskcup/blob/main/SECURITY.md">Güvenlik</a> <a href="mailto:hello@cupnap.com"><bdi>hello@cupnap.com</bdi></a>
+  <p>Ürün adları sahiplerine aittir. Taskcup’ın onlarla bir bağlantısı yoktur. Ekran görüntülerindeki iş kayıtları kurgusaldır.</p>
+</footer>
+<script src="../../site.js" defer></script>
+</body>
+</html>

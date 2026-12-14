@@ -1,0 +1,373 @@
+.teams-screen {
+  max-width: 1040px;
+}
+
+.teams-screen .page-heading,
+.teams-profile-heading {
+  flex-wrap: wrap;
+}
+
+.teams-screen h1,
+.teams-screen h2,
+.teams-screen p,
+.teams-field-link {
+  overflow-wrap: anywhere;
+}
+
+.teams-tabs {
+  margin-bottom: 16px;
+}
+
+.teams-directory {
+  display: grid;
+  gap: 10px;
+}
+
+.teams-search {
+  width: min(100%, 360px);
+}
+
+.teams-records,
+.teams-choice-list,
+.teams-hierarchy-levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.teams-directory .teams-records {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.teams-directory .teams-records > li {
+  padding: 12px 16px;
+}
+
+.teams-records > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.teams-record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.teams-record a {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.teams-record p {
+  margin: 4px 0 0;
+}
+
+.teams-record .teams-membership {
+  font-size: 12px;
+  align-self: center;
+}
+
+.teams-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.teams-mark .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.teams-back {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.teams-profile-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.teams-profile-heading h1 {
+  min-width: 0;
+  flex: 1 1 180px;
+  margin: 0;
+}
+
+.teams-profile-heading .teams-mark {
+  width: 44px;
+  height: 44px;
+}
+
+.teams-profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.teams-profile-columns .panel {
+  padding: 16px;
+}
+
+.teams-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.teams-panel-heading h2,
+.teams-profile-columns .panel > h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.teams-member-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 8px 0;
+  align-items: center;
+}
+
+.teams-member-row strong {
+  overflow-wrap: anywhere;
+}
+
+.teams-remove:hover {
+  color: var(--danger);
+}
+
+.teams-about {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.teams-about p {
+  margin: 0;
+}
+
+.teams-description {
+  white-space: pre-wrap;
+}
+
+.teams-membership-line,
+.teams-profile-actions {
+  display: flex;
+  gap: 8px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.teams-form {
+  gap: 12px;
+}
+
+.teams-form p {
+  margin: 0;
+}
+
+.teams-form-actions {
+  justify-content: flex-end;
+}
+
+.teams-choice-list {
+  display: grid;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.teams-choice-list button {
+  width: 100%;
+  padding: 7px 10px;
+  display: flex;
+  text-align: start;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.teams-choice-list button:hover,
+.teams-choice-list button[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.teams-intro {
+  margin-top: -6px;
+  margin-bottom: 16px;
+}
+
+.teams-hierarchy-form {
+  display: grid;
+  gap: 12px;
+  max-width: 870px;
+}
+
+.teams-hierarchy-levels {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.teams-hierarchy-level {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 32px;
+  align-items: start;
+  gap: 12px 24px;
+  padding: 14px 16px;
+}
+
+.teams-hierarchy-level + .teams-hierarchy-level {
+  border-top: 1px solid var(--border);
+}
+
+.teams-hierarchy-name,
+.teams-hierarchy-types {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.teams-hierarchy-tag {
+  justify-self: start;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--selected-text);
+  background: var(--selected);
+  padding: 2px 8px;
+}
+
+.teams-control-label {
+  font-size: 13px;
+  font-weight: 590;
+}
+
+.teams-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.teams-type-chips > span {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--soft);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.teams-hierarchy-actions {
+  justify-content: space-between;
+}
+
+.teams-issue-picker {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.teams-issue-picker legend {
+  font-size: 13px;
+  font-weight: 590;
+  margin-bottom: 6px;
+}
+
+.teams-picker-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.teams-picker-trigger {
+  min-width: 0;
+  justify-content: space-between;
+}
+
+.teams-picker-trigger span {
+  overflow-wrap: anywhere;
+}
+
+.teams-picker-content {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.teams-picker-content p {
+  margin: 4px 0 0;
+}
+
+@media (max-width: 660px) {
+  .teams-profile-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teams-record {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .teams-record .teams-membership {
+    grid-column: 2;
+  }
+
+  .teams-hierarchy-level {
+    grid-template-columns: minmax(0, 1fr) 32px;
+    gap: 8px;
+  }
+
+  .teams-hierarchy-types {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .teams-hierarchy-level .teams-remove {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.teams-hierarchy-progress {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 870px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.teams-hierarchy-progress p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.teams-hierarchy-progress progress {
+  width: min(100%, 340px);
+  accent-color: var(--accent);
+}

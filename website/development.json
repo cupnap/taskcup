@@ -1,0 +1,106 @@
+{
+  "ranking": {
+    "source": "https://w3techs.com/technologies/overview/content_language",
+    "date": "2026-12-13",
+    "shares": {
+      "en": 49.5,
+      "es": 6.1,
+      "de": 5.9,
+      "ja": 4.8,
+      "fr": 4.6,
+      "pt-BR": 4.2,
+      "ru": 3.4,
+      "it": 2.7,
+      "nl": 2.1,
+      "pl": 1.8,
+      "tr": 1.6,
+      "id": 1.3,
+      "zh-CN": 1.2,
+      "fa": 1.0,
+      "cs": 0.9
+    }
+  },
+  "code": {
+    "start": "2026-11-27",
+    "end": "2026-12-14",
+    "lines": 282585,
+    "testLines": 185644
+  },
+  "models": [
+    {
+      "model": "GPT-6.2 Sol",
+      "runs": 926,
+      "requests": 158404,
+      "read": 34089639620,
+      "cached": 33865605376,
+      "written": 51712593
+    },
+    {
+      "model": "Claude Opus 5.5",
+      "runs": 266,
+      "requests": 38473,
+      "read": 10973496890,
+      "cached": 10609621513,
+      "written": 26283726
+    },
+    {
+      "model": "GPT-6.2 Astra",
+      "runs": 117,
+      "requests": 10589,
+      "read": 1418768346,
+      "cached": 1405337216,
+      "written": 3129945
+    },
+    {
+      "model": "GPT-6.1 Terra",
+      "runs": 10,
+      "requests": 1799,
+      "read": 273606534,
+      "cached": 272201216,
+      "written": 227165
+    },
+    {
+      "model": "Claude Sonnet 5.5",
+      "runs": 4,
+      "requests": 263,
+      "read": 30111097,
+      "cached": 28697837,
+      "written": 139009
+    },
+    {
+      "model": "Claude Haiku 5.5",
+      "runs": 13,
+      "requests": 43,
+      "read": 2460726,
+      "cached": 1339233,
+      "written": 101207
+    }
+  ],
+  "tests": [
+    {
+      "kind": "server",
+      "count": 4466,
+      "minutes": 45
+    },
+    {
+      "kind": "scale",
+      "count": 859,
+      "minutes": 118
+    },
+    {
+      "kind": "browser",
+      "count": 353,
+      "minutes": 14
+    },
+    {
+      "kind": "web",
+      "count": 675,
+      "minutes": 1
+    },
+    {
+      "kind": "rest",
+      "count": 540,
+      "minutes": 3
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Figma</title>
+  <link rel="stylesheet" href="/issue.css">
+  <script type="module" src="/issue.js"></script>
+  <body>
+    <p id="notice" role="status">Loading Figma designs…</p>
+    <ul id="designs"></ul>
+    <form hidden>
+      <label for="design-url">Figma design URL</label>
+      <div class="input-row">
+        <input id="design-url" type="url" maxlength="2048" autocomplete="off" required>
+        <button type="submit">Link</button>
+      </div>
+    </form>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "extension.description": "Run TQL, create and update Taskcup issues, and start Git branches from them.",
+  "command.connect": "Connect Taskcup",
+  "command.disconnect": "Disconnect Taskcup",
+  "command.search": "Search Issues",
+  "command.issue": "Find Issue by Key",
+  "command.pullRequests": "Show Linked Pull Requests",
+  "command.myIssues": "My Issues",
+  "command.tql": "Run TQL",
+  "command.create": "Create Issue",
+  "command.transition": "Change Issue Status",
+  "command.assign": "Assign Issue",
+  "command.comments": "Show Issue Comments",
+  "command.branch": "Create Branch from Issue"
+}

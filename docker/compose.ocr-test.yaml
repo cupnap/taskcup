@@ -1,0 +1,6 @@
+# The real recognition container for the OCR API test, on its internal network only.
+services:
+  tools:
+    networks: [default, ocr]
+    environment:
+      SECURITY_DETECT_OCR_TEST_URL: http://ocr:8085

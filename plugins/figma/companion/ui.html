@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Taskcup</title>
+<style>
+body { margin: 12px; font: 13px/1.5 system-ui, sans-serif; color: var(--figma-color-text, #182029); background: var(--figma-color-bg, #fff); }
+form, label { display: grid; gap: 6px; }
+form { gap: 12px; }
+input, button { font: inherit; border: 1px solid var(--figma-color-border, #85978e); color: inherit; border-radius: 6px; padding: 6px; background: inherit; }
+input[type="checkbox"] { margin: 0; vertical-align: middle; }
+button { font-weight: 600; cursor: pointer; }
+label[hidden] { display: none; }
+p { margin: 8px 0; }
+</style>
+<form>
+  <label for="url"><span id="design-label"></span><input type="url" maxlength="2048" id="url" required></label>
+  <label for="key"><span id="key-label"></span><input type="text" maxlength="266" id="key" required></label>
+  <label id="backlink-label" hidden><span><input type="checkbox" id="backlink"> <span id="backlink-text"></span></span></label>
+  <button type="submit"></button>
+</form>
+<p id="notice" role="status"></p>
+<script>
+/* __TASKCUP_COMPANION_LOCALIZATION__ */
+const strings = figmaCompanionCopy(navigator.language);
+document.documentElement.lang = strings.language;
+document.documentElement.dir = localeDirection(strings.language);
+const form = document.querySelector('form');
+const button = form.querySelector('button');
+document.querySelector('#design-label').textContent = strings.design;
+document.querySelector('#key-label').textContent = strings.key;
+document.querySelector('#backlink-text').textContent = strings.backlink;
+button.textContent = strings.open;
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (button.disabled) return;
+  button.disabled = true;
+  parent.postMessage({pluginMessage: {
+    type: 'link', url: document.querySelector('#url').value, key: document.querySelector('#key').value,
+    backlink: document.querySelector('#backlink').checked
+  }}, '*');
+});
+addEventListener('message', event => {
+  if (event.source !== parent || !event.data?.pluginMessage) return;
+  const message = event.data.pluginMessage;
+  if (typeof message.canAddBacklink === 'boolean') document.querySelector('#backlink-label').hidden = !message.canAddBacklink;
+  if (typeof message.result === 'string') {
+    document.querySelector('#notice').textContent = strings[message.result] || strings.invalid;
+    button.disabled = false;
+  }
+});
+</script>
+</html>

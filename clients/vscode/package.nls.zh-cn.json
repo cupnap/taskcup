@@ -1,0 +1,15 @@
+{
+  "extension.description": "运行 TQL 查询，创建和更新 Taskcup 事项，并从事项创建 Git 分支。",
+  "command.connect": "连接 Taskcup",
+  "command.disconnect": "断开 Taskcup 连接",
+  "command.search": "搜索事项",
+  "command.issue": "按键查找事项",
+  "command.pullRequests": "显示关联的拉取请求",
+  "command.myIssues": "我的事项",
+  "command.tql": "运行 TQL 查询",
+  "command.create": "创建事项",
+  "command.transition": "更改事项状态",
+  "command.assign": "分配事项",
+  "command.comments": "显示事项评论",
+  "command.branch": "从事项创建分支"
+}

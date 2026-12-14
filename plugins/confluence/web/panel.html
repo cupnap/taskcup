@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Confluence</title>
+  <link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+  <main>
+    <p id="notice" role="status" aria-live="polite">Loading…</p>
+    <section id="account" hidden aria-labelledby="account-label">
+      <h2 id="account-label"></h2>
+      <div id="connect-actions" class="actions">
+        <button id="connect-cloud" type="button" hidden>Confluence Cloud</button>
+        <button id="refresh" type="button"></button>
+        <button id="disconnect" type="button" hidden></button>
+      </div>
+      <form id="pat-form" hidden>
+        <label for="pat" id="pat-label"></label>
+        <div class="field-row">
+          <input id="pat" type="password" autocomplete="off" maxlength="8192" required>
+          <button id="save-pat" type="submit"></button>
+        </div>
+      </form>
+    </section>
+    <section id="mentions" hidden aria-labelledby="mentions-label">
+      <h2 id="mentions-label"></h2>
+      <p id="mentions-empty" class="muted" hidden></p>
+      <ul id="mentions-list" class="pages"></ul>
+      <button id="more-mentions" type="button" hidden></button>
+      <form id="find-page" class="field-row">
+        <label for="page-key" id="page-key-label"></label>
+        <input id="page-key" maxlength="2048" required>
+        <button id="view-page" type="submit"></button>
+      </form>
+    </section>
+    <section id="preview" hidden aria-labelledby="preview-title">
+      <div class="preview-heading">
+        <h2 id="preview-title" tabindex="-1"></h2>
+        <button id="close-preview" type="button"></button>
+      </div>
+      <div id="preview-body"></div>
+    </section>
+    <details id="publish" hidden>
+      <summary id="publish-label"></summary>
+      <form id="page-form">
+        <div id="version-field" class="field-row" hidden>
+          <label for="version" id="version-label"></label>
+          <select id="version"></select>
+          <button id="more-versions" type="button" hidden></button>
+        </div>
+        <div id="template-field">
+          <label for="template" id="template-label"></label>
+          <select id="template">
+            <option id="brief-template" value="brief"></option>
+            <option id="decision-template" value="decision"></option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="space" id="space-label"></label>
+          <select id="space" required></select>
+          <button id="more-spaces" type="button" hidden></button>
+        </div>
+        <div id="title-field">
+          <label for="title" id="title-label"></label>
+          <input id="title" maxlength="255" required>
+        </div>
+        <label id="notes-field" for="notes" hidden><span id="notes-label"></span>
+          <textarea id="notes" rows="5" maxlength="130000" readonly></textarea>
+        </label>
+        <div class="actions"><button class="primary" id="publish-button" type="submit"></button>
+          <button id="link-published" type="button" hidden></button></div>
+      </form>
+    </details>
+  </main>
+  <script type="module" src="/panel.js"></script>
+</body>
+</html>

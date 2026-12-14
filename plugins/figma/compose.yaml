@@ -1,0 +1,33 @@
+services:
+  figma-plugin:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    profiles: [figma]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    init: true
+    working_dir: /work
+    command: ["pnpm", "exec", "tsx", "--tsconfig", "apps/api/tsconfig.json", "plugins/figma/src/server.ts"]
+    ports:
+      - "${FIGMA_PORT:-3202}:3202"
+    environment:
+      PORT: 3202
+      FIGMA_PLUGIN_ORIGIN: ${FIGMA_PLUGIN_ORIGIN:?Set the public Figma plugin origin}
+      TASKCUP_WEB_ORIGIN: ${APP_ORIGIN:?Set the Taskcup web origin}
+      TASKCUP_API_URL: http://api:3000/api
+      OUTBOUND_ALLOWLIST: api
+      FIGMA_DATABASE: /data/figma.sqlite
+      FIGMA_STORAGE_KEY: ${FIGMA_STORAGE_KEY:?Set a 32-byte base64url encryption key}
+      FIGMA_WEBHOOK_PASSCODE: ${FIGMA_WEBHOOK_PASSCODE:?Set the passcode configured in the Figma webhooks}
+      FIGMA_NOTIFICATION_LANGUAGE: ${FIGMA_NOTIFICATION_LANGUAGE:-en}
+    volumes:
+      - .:/work:ro
+      - type: bind
+        source: ${FIGMA_STORE_PATH:?Provide a writable directory for Figma database files}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3202/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 25

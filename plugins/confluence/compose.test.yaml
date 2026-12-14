@@ -1,0 +1,16 @@
+services:
+  confluence-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+    command: ["node", "--experimental-strip-types", "plugins/confluence/provider-fixture.ts"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3220/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  tools:
+    environment:
+      CONFLUENCE_TEST_PROVIDER: http://confluence-fixture:3220/confluence

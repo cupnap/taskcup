@@ -1,0 +1,23 @@
+{
+  "timeZone": "Etc/UTC",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.addons.execute",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.locale"
+  ],
+  "urlFetchWhitelist": ["TASKCUP_ORIGIN/api/"],
+  "addOns": {
+    "common": {
+      "name": "Taskcup",
+      "logoUrl": "TASKCUP_ICON",
+      "useLocaleFromApp": true,
+      "homepageTrigger": {"runFunction": "taskcupHome", "enabled": true},
+      "openLinkUrlPrefixes": ["TASKCUP_ORIGIN/"]
+    },
+    "gmail": {
+      "contextualTriggers": [{"unconditional": {}, "onTriggerFunction": "taskcupMessage"}]
+    }
+  }
+}

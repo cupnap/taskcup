@@ -1,0 +1,1 @@
+ALTER TABLE mail_digest_items DROP CONSTRAINT mail_digest_items_source_id_fkey;

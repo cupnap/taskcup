@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "static",
+  "key": "connector-zapier",
+  "name": "Taskcup · Zapier",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Configure Taskcup’s native Zapier connector.",
+  "descriptions": {
+    "es": "Configura el conector nativo de Taskcup para Zapier.",
+    "de": "Richten Sie den nativen Taskcup-Konnektor für Zapier ein.",
+    "ja": "Taskcup の Zapier 用ネイティブコネクターを設定します。",
+    "fr": "Configurez le connecteur natif de Taskcup pour Zapier.",
+    "pt-BR": "Configure o conector nativo do Taskcup para Zapier.",
+    "it": "Configura il connettore nativo di Taskcup per Zapier.",
+    "nl": "Configureer de ingebouwde Taskcup-connector voor Zapier.",
+    "pl": "Skonfiguruj natywny łącznik Taskcupu z usługą Zapier.",
+    "tr": "Taskcup’ın Zapier için yerel bağlayıcısını yapılandırın.",
+    "id": "Konfigurasikan konektor bawaan Taskcup untuk Zapier.",
+    "zh-CN": "配置 Taskcup 的 Zapier 原生连接器。",
+    "fa": "اتصال‌دهندهٔ داخلی Taskcup به Zapier را پیکربندی کنید.",
+    "cs": "Nastavte nativní konektor Taskcupu pro službu Zapier.",
+    "ru": "Подключение Taskcup к Zapier."
+  },
+  "scopes": [],
+  "events": [],
+  "modules": [
+    {
+      "key": "setup",
+      "slot": "admin.page",
+      "title": {
+        "en": "Zapier connector",
+        "es": "Conector de Zapier",
+        "de": "Zapier-Konnektor",
+        "ja": "Zapier コネクター",
+        "fr": "Connecteur Zapier",
+        "pt-BR": "Conector do Zapier",
+        "ru": "Коннектор Zapier",
+        "it": "Connettore Zapier",
+        "nl": "Zapier-connector",
+        "pl": "Łącznik Zapier",
+        "tr": "Zapier bağlayıcısı",
+        "id": "Konektor Zapier",
+        "zh-CN": "Zapier 连接器",
+        "fa": "اتصال‌دهندهٔ Zapier",
+        "cs": "Konektor Zapier"
+      },
+      "url": "/index.html"
+    }
+  ]
+}

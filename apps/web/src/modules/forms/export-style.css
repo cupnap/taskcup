@@ -1,0 +1,14 @@
+.forms-export-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.forms-export-status p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}

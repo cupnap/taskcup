@@ -1,0 +1,370 @@
+{
+  "zoom": "Tam boyutta aç",
+  "title": "Taskcup: kendi sunucunuzda çalışan ücretsiz iş kaydı takip aracı",
+  "desc": "Panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini bir araya getiren ücretsiz ve açık kaynaklı bir iş kaydı takip aracı. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.",
+  "skip": "İçeriğe geçin",
+  "nav": [
+    "Özellikler",
+    "Karşılaştırma",
+    "Kurulum",
+    "Sorular"
+  ],
+  "h1": "Ekibinizin her zaman ücretsiz kullanabileceği eksiksiz bir iş kaydı takip aracı",
+  "lead": "Taskcup panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini tek bir açık kaynaklı üründe toplar. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.",
+  "cta": "Taskcup’ı kurun",
+  "cta2": "Kaynak koduna bakın",
+  "boardAria": "İş kayıtlarının üç sütunda gösterildiği Taskcup sprint panosu",
+  "askH": "Tam da aradığınız iş kayıtlarını bulun",
+  "askP": "TQL, aramada, panolarda, gösterge panolarında, aboneliklerde ve otomasyon kurallarında kullanılan sorgu dilidir. Koşulları tıklayarak seçmeyi tercih ediyorsanız günlük aramalar için basit filtre yeterli.",
+  "searchAlt": "Taskcup’ta TQL sorgusuyla iş kaydı arama ve eşleşen iş kayıtlarının listesi",
+  "oneH": "Tek bir sürüm var",
+  "one": [
+    [
+      "Tüm özellikler dahil",
+      "Tek oturum açma, denetim günlüğü, planlar ve otomasyon panoyla birlikte aynı indirme paketinde gelir."
+    ],
+    [
+      "İstediğiniz kadar kişi",
+      "Kod, kullanıcı sayısını sınırlamaz. Sınırı sunucunuz belirler."
+    ],
+    [
+      "Verileriniz sizde kalır",
+      "İş kayıtları, dosyalar ve hesaplar kendi PostgreSQL veritabanınızda ve depolama alanınızda saklanır."
+    ],
+    [
+      "Kaynak kodu açık",
+      "AGPL-3.0 lisansıyla kodu okuyabilir, çalıştırabilir ve değiştirebilirsiniz."
+    ]
+  ],
+  "pledge": "Taskcup ücretsiz ve açık kalacak. Hiçbir zaman ücretli sürümü, ücretli özellikleri veya reklamları olmayacak, verileriniz de satılmayacak. Projeyi yazarı, yardım etmek isteyen herkesle birlikte sürdürüyor ve geliştiriyor. Bir destek ekibi yok, bu yüzden yanıt almak biraz zaman alabilir.",
+  "allH": "İlk açılışta neler var?",
+  "all": [
+    [
+      "İş kayıtları",
+      "Alanları ve ekranları özelleştirebilir, iş kaydı türleri ve alt görevler oluşturabilir, iş kayıtlarını birbirine bağlayabilirsiniz. Bileşenler, sürümler, ekler, görünürlüğü kısıtlanabilen yorumlar, oylama ve izleme de var."
+    ],
+    [
+      "İş akışları",
+      "Görsel düzenleyicide her geçiş için koşullar, validatörler, onaylar ve otomatik eylemler tanımlayabilirsiniz."
+    ],
+    [
+      "Panolar ve sprintler",
+      "Scrum ve Kanban panoları, iş listesi, kulvarlar ve hızlı filtreler var. Kart düzenini ve aynı anda yürütülen iş sayısının üst sınırını da ayarlayabilirsiniz."
+    ],
+    [
+      "Planlama",
+      "Zaman çizelgesini kullanabilir ve birden fazla projeyi kapsayan planlar hazırlayabilirsiniz. Hedefler, sürümler ve takvim de var."
+    ],
+    [
+      "Raporlar",
+      "Kalan işi ve tamamlanan işi gösteren grafikler, hız çizelgesi, toplam akış şeması, kontrol çizelgesi ile epik ve sürüm raporları var. Kendi raporlarınızı da oluşturabilirsiniz."
+    ],
+    [
+      "Otomasyon",
+      "Tetikleyiciler, koşullar, dallanma, zamanlama, gecikmeler ve webhook’larla kurallar oluşturabilirsiniz. Şablon ifadeleriyle kuraldaki verileri kullanabilirsiniz."
+    ],
+    [
+      "Zaman",
+      "Çalışma günlüğüne süre girebilir, tahmin ekleyebilir ve haftalık zaman çizelgesine bakabilirsiniz."
+    ],
+    [
+      "Geliştirme",
+      "GitHub, GitLab, Bitbucket ve Gitea’daki dalları, commit’leri, pull request’leri ve derlemeleri ilgili iş kaydının yanında görebilirsiniz. Commit mesajlarına yazdığınız komutlarla yorum ekleyebilir veya çalışma süresini kaydedebilirsiniz."
+    ],
+    [
+      "Sohbet ve e-posta",
+      "Slack ve Microsoft Teams’i bağlayabilir, e-posta bildirimleri alabilir ve gelen iletilerden iş kaydı oluşturabilirsiniz."
+    ],
+    [
+      "Erişim",
+      "İzin şemalarını ve iş kayıtlarının güvenlik düzeylerini ayarlayabilirsiniz. OIDC ve SAML ile oturum açma, dizin eşitleme, geçiş anahtarları ve ikinci kimlik doğrulama faktörü desteklenir."
+    ],
+    [
+      "Eklentiler",
+      "REST ve GraphQL API’lerini, yapay zekâ yardımcılarına yönelik MCP sunucusunu, yalıtılmış ortamda çalışan eklentileri ve SDK’yı kullanabilirsiniz. VS Code, JetBrains IDE’leri, Gmail ve Outlook için de eklentiler var."
+    ],
+    [
+      "İçe aktarma",
+      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT ve başka kaynaklardan veri alabilirsiniz."
+    ],
+    [
+      "İsteğe bağlı yapay zekâ",
+      "Kendi OpenAI, Anthropic veya Ollama uç noktanızı kullanarak özetler ve sorgu taslakları oluşturabilir, OpenAI veya Ollama ile anlamsal arama yapabilirsiniz. Yönetici açana kadar bu özellikler kapalıdır."
+    ]
+  ],
+  "pair": {
+    "workflow": [
+      "İş akışınız bir şemada",
+      "Her geçişi bir alanın doldurulmasını isteyecek, onay bekleyecek veya bir eylem başlatacak şekilde ayarlayabilirsiniz. İş akışı üzerinde taslakta çalışırsınız. Taslağı yayımladığınızda mevcut iş kayıtları yeni durumlarına geçer.",
+      "Durumları ve geçişleri gösteren iş akışı düzenleyicisi"
+    ],
+    "backlog": [
+      "Sonraki sprint iş listesinde şekillenir",
+      "İş kayıtlarını sprinte sürükledikçe hikâye puanlarının toplamını görebilirsiniz. Sprint bittiğinde raporu hazır olur.",
+      "Etkin sprinti ve sonraki iş kayıtlarını gösteren iş listesi"
+    ]
+  },
+  "cmpH": "Aynı ölçütlerle sekiz iş takip aracı",
+  "cmpAria": "Yatay kaydırılabilen karşılaştırma tablosu",
+  "cmpCols": [
+    "Sınırlar",
+    "Nerede çalışır",
+    "Kaynak kodu",
+    "SAML girişi",
+    "İş akışı",
+    "Otomasyon",
+    "İçe aktarma",
+    "iOS/Android uygulaması"
+  ],
+  "cmpNote": "Bir hata bulursanız GitHub’da bize bildirin, tabloyu düzeltiriz.",
+  "cmpSrc": "Kaynaklar",
+  "instH": "Üç komutla kurulum",
+  "copy": "Kopyala",
+  "copied": "Kopyalandı",
+  "steps": [
+    "Docker’ı Compose ile birlikte hazırlayın. GNU Make ve <code>jq</code> da gerekli. İlk derleme için 8 GB bellek gerekir.",
+    "Komutları çalıştırın. İlk derleme birkaç dakika sürer.",
+    "Son komutun yazdırdığı özel bağlantıyı açıp yönetici hesabını oluşturun. Bağlantı tek kullanımlıktır. Böylece dışarıdan biri yeni kurulumun kontrolünü ele geçiremez."
+  ],
+  "prod": "Bu komutlar denemeniz için yalnızca kendi bilgisayarınızdan erişilebilen bir geliştirme derlemesi başlatır. Ekibinizle kullanmak için <a href=\"{blob}docker/production/OPERATIONS.txt\">üretim kılavuzunu</a> izleyin. Kılavuz TLS’yi, birden fazla replika çalıştırmayı, yükseltmeyi, yedeklemeyi ve kurtarmayı anlatır. Bir de <a href=\"{repo}/tree/main/docker/helm/taskcup\">Helm chart’ı</a> var.",
+  "wordP": "Bir fincan dolusu görev. Cupnap programlarını raftaki fincanlar gibi sıralar; her fincan ayrı bir işe bakar. O raftaki ilk fincan da Taskcup.",
+  "knowH": "Ekibiniz Taskcup’a geçmeden önce bunları okuyun",
+  "know": [
+    [
+      "1.0.0, herkese açık ilk sürüm",
+      "Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin."
+    ],
+    [
+      "Bazı araçlardan aktarım yalnızca CSV ile mümkün",
+      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine ve diğerleri için ayrı içe aktarma yolları var. Jira, Linear ve YouTrack’ten iş kayıtlarını CSV ile aktarabilir, ardından iş akışlarını ve panoları yeniden kurabilirsiniz."
+    ],
+    [
+      "Her dildeki metinleri yapay zekâ yazdı",
+      "Arayüzün ve bu sitenin tamamı 15 dilde var. Bazı ifadeler hâlâ kulağa doğal gelmeyebilir. Böyle bir ifadeye rastlarsanız GitHub’da düzeltin. <a href=\"development/\">Dilleri nasıl seçtik?</a>"
+    ],
+    [
+      "Sunucuyu siz yönetirsiniz",
+      "Güncellemeler, yedekler ve internetten erişim sizin sorumluluğunuzda. Kılavuz her birini anlatıyor."
+    ]
+  ],
+  "nextH": "Sırada ne var",
+  "next": [
+    [
+      "Derlemeden kurulum",
+      "Hazır imajlar sayesinde Taskcup’ı kendi bilgisayarınızda derlemeden çalıştırabileceksiniz."
+    ],
+    [
+      "Telefonda rahat kullanım",
+      "Taskcup’ı şimdiden tarayıcıdan yükleyip uygulama gibi açabilirsiniz. Sırada tüm ekranları gerçek iPhone ve Android telefonlarda gözden geçirmek var."
+    ],
+    [
+      "Jira’dan CSV’siz geçiş",
+      "Projeleri geçmişleri, iş akışları ve panolarıyla birlikte doğrudan aktarmayı planlıyoruz."
+    ]
+  ],
+  "nextP": "Bunlar tarihi belli olmayan planlar. Sıralama sizden gelen isteklere bağlı.",
+  "nextLink": "GitHub’da bir fikir önerin",
+  "faqH": "Sorular",
+  "faq": [
+    [
+      "Bir şirket Taskcup’ı ücretsiz kullanabilir mi?",
+      "Evet, her amaçla ve istediğiniz kadar kişiyle kullanabilirsiniz. Taskcup ücretsiz, sadece kendi sunucunuzun olması yeterli."
+    ],
+    [
+      "Yaptığımız değişiklikleri yayımlamak zorunda mıyız?",
+      "Taskcup’ı değiştirir ve insanların bu sürümü ağ üzerinden kullanmasına izin verirseniz AGPL, onlara sürümün kaynak kodunu edinme imkânı sunmanızı gerektirir. Değiştirilmemiş bir kopyayı çalıştırırken böyle bir yükümlülük yoktur. Değiştirilmiş olsun ya da olmasın, başkalarına kopya verirseniz kaynak kodunu da ekleyin. Eklenti SDK’sı ve örnekler MIT lisansını kullanır."
+    ],
+    [
+      "Şu anda kullandığımız aracın yerini tutar mı?",
+      "İş kayıtları, iş akışları, panolar, sprintler, planlar, raporlar, otomasyon ve izinler var. Önce kendi verilerinizin bir kopyasında ekibinizin ihtiyaç duyduğu özellikleri deneyin."
+    ],
+    [
+      "Herhangi bir yere veri gönderiyor mu?",
+      "Kullanım istatistikleri göndermez. Veriler, yöneticinin bağladığı e-posta, sohbet, Git barındırma veya yapay zekâ sağlayıcısı gibi hizmetlere gider. Bir iş kaydındaki bağlantı kart olarak gösterildiğinde sunucu, başlığı ve görseli almak için o adresi açar."
+    ],
+    [
+      "Sorunu nereye bildirebilirim?",
+      "GitHub’da bir issue açın. Güvenlik açığı için <a href=\"{blob}SECURITY.md\">SECURITY.md</a> dosyasındaki adımları izleyin ve ayrıntıları gizli tutun."
+    ]
+  ],
+  "foot": [
+    "Kaynak kodu",
+    "Belgeler",
+    "AGPL-3.0 lisansı",
+    "Güvenlik"
+  ],
+  "legal": "Ürün adları sahiplerine aittir. Taskcup’ın onlarla bir bağlantısı yoktur. Ekran görüntülerindeki iş kayıtları kurgusaldır.",
+  "cmpIntro": "Ürünlerin ücretsiz sürümleri alfabetik sırada. Taskcup ekibi tabloyu 13&nbsp;Aralık&nbsp;2026 tarihinde sağlayıcıların kendi sayfalarından derledi. Seçim yapmadan önce güncel koşullara bakın.",
+  "cmpRows": {
+    "ClickUp": [
+      "Dosyalar için 60 MB",
+      "Sağlayıcının bulutu",
+      "Kapalı",
+      "Ücretli",
+      "Özel durumlar",
+      "5 etkin kural, ayda 100 eylem",
+      "Jira, Asana, Trello, monday.com ve diğerleri",
+      "Var"
+    ],
+    "Taskcup": [
+      "Yok",
+      "Kendi sunucunuz",
+      "Açık, AGPL-3.0",
+      "Dahil",
+      "Durumlar ve geçiş kuralları",
+      "Dahil",
+      "Trello, Asana, ClickUp, GitHub Issues ve diğerleri",
+      "Yok, yalnızca tarayıcı"
+    ],
+    "Jira": [
+      "10 kişi",
+      "Sağlayıcının bulutu",
+      "Kapalı",
+      "Ücretli",
+      "Durumlar ve geçiş kuralları",
+      "Ayda 150 adım",
+      "Trello ve Asana, geri kalanı CSV ile",
+      "Var"
+    ],
+    "Linear": [
+      "250 iş kaydı",
+      "Sağlayıcının bulutu",
+      "Kapalı",
+      "Ücretli",
+      "Özel durumlar",
+      "Kullanım başına ücret",
+      "Jira, Asana, GitHub Issues, Shortcut",
+      "Var"
+    ],
+    "OpenProject": [
+      "Belirtilmemiş",
+      "Kendi sunucunuz",
+      "Açık, GPL-3.0",
+      "Ücretli",
+      "Role göre durumlar ve geçişler",
+      "Ücretli",
+      "Jira Server ve Data Center, beta",
+      "Beta"
+    ],
+    "Plane": [
+      "Belirtilmemiş",
+      "Kendi sunucunuz",
+      "Açık, AGPL-3.0",
+      "Ücretli",
+      "Özel durumlar, kurallar ücretli",
+      "Ücretli",
+      "Yalnızca bulutta ve ücretli sürümlerde",
+      "Var"
+    ],
+    "Redmine": [
+      "Belirtilmemiş",
+      "Kendi sunucunuz",
+      "Açık, GPL-2.0",
+      "Eklentilerle",
+      "Role göre durumlar ve geçişler",
+      "Listede yok",
+      "CSV",
+      "Yalnızca üçüncü taraf uygulamaları"
+    ],
+    "YouTrack": [
+      "10 kişi",
+      "Kendi sunucunuz veya sağlayıcının bulutu",
+      "Kapalı",
+      "Dahil",
+      "Durumlar ve betiklerle yazılan kurallar",
+      "Dahil, betiklerle",
+      "Jira, GitHub, GitLab, ClickUp ve diğerleri",
+      "Var"
+    ]
+  },
+  "cmpFit": {
+    "ClickUp": "Tüm departmanların görevlerini tek bir bulut hizmetinde toplamak isteyen şirketler.",
+    "Taskcup": "Tüm özellikleri kendi sunucusunda isteyen ve mobil uygulaması olmayan yeni bir ürünü kullanmaya hazır ekipler.",
+    "Jira": "Zaten başka Atlassian ürünleriyle çalışan şirketler.",
+    "Linear": "Uzun bir ayar listesi yerine hazır bir çalışma düzeni isteyen ürün ekipleri.",
+    "OpenProject": "Klasik planlama, Gantt grafikleri ve bütçelerle yürütülen projeler.",
+    "Plane": "Şimdi açık kaynaklı ürünü kullanıp ileride aynı sağlayıcının bulut hizmetine geçmek isteyen ekipler.",
+    "Redmine": "2006’dan beri sürümleri çıkan sade bir araca değer veren ekipler.",
+    "YouTrack": "En fazla 10 kişilik gruplar veya kurallarını betiklerle yazmaya hazır ekipler."
+  },
+  "cmpFitHeading": "Hangi araç kime uygun?",
+  "language": "Dil",
+  "theme": "Koyu tema",
+  "reqH": "Sunucu gereksinimleri",
+  "reqCols": [
+    "CPU iş parçacığı",
+    "Bellek",
+    "Disk"
+  ],
+  "reqRows": [
+    "Kendi bilgisayarınızda deneme",
+    "Aynı anda çalışan en fazla {small} kişi, {smallIssues} iş kaydı",
+    "Aynı anda çalışan en fazla {large} kişi, {largeIssues} iş kaydı"
+  ],
+  "reqNote": "Ölçümü üretim derlemesinde, hizmetin iki replikasını ve PostgreSQL’i tek bir Linux makinesinde çalıştırarak yaptık. Disk alanına program, veritabanı ve günlükler dahil. Ekler ve yedekler için ayrıca yer ayırın.",
+  "dev": {
+    "link": "Nasıl geliştirildi?",
+    "title": "Taskcup’ın geliştirilmesi: diller, yapay zekâ ve testler",
+    "desc": "Taskcup’ın neden bu 15 dilde sunulduğu, yapay zekâ ajanlarının ne kadar iş yaptığı ve otomatik testlerin neleri kontrol ettiği.",
+    "h1": "Taskcup nasıl geliştirildi?",
+    "lead": "Kodu, testleri ve çevirileri yapay zekâ ajanları yazdı. Hedefleri bir kişi belirledi, seçenekler arasından seçim yaptı ve sürümün ne zaman yayımlanacağına karar verdi. Bu sayfada çalışmanın sayısal dökümü var.",
+    "langH": "Web’de en çok kullanılan 15 dil",
+    "langP": [
+      "Her dilin kaç sitede kullanıldığını gösteren <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a> sıralamasındaki ilk 15 dili aldık. Veriler {ranked} tarihine ait.",
+      "15 dilin hepsi eşit. Arayüzün ve bu sitenin tamamı her dilde var. Açık projelerde yaygın olduğu gibi kaynak metin İngilizce. Brezilya Portekizcesini kullanıyoruz. Çince metinlerde basitleştirilmiş karakterler var. Çevirileri yapay zekâ yaptı. Düzeltmelere açığız."
+    ],
+    "langNote": "W3Techs oranları yuvarlıyor. Çekçe, Vietnamca ve Korece için görünen oran aynı ({tie}). Bu üçü arasında Çekçe ilk sırada.",
+    "aiH": "Yapay zekâ ne kadar iş yaptı?",
+    "aiP": [
+      "Ajanlar Codex’te OpenAI modelleriyle, Claude Code’da Anthropic modelleriyle çalıştı. Toplam ajan çalıştırma sayısı {runs}. Bir değişikliği genellikle bir ajan yazdı, bir diğeri de değişiklik kabul edilmeden önce hata aradı.",
+      "Ajanlar da hata yapar. Bu yüzden kaynak kodunu açık tutuyoruz ve her değişikliği otomatik testlerden geçiriyoruz. Gözden kaçırdıklarımızı bize bildirmenizi istiyoruz."
+    ],
+    "aiCols": [
+      "Model",
+      "Ajan çalıştırma sayısı",
+      "Modele gönderilen istekler",
+      "Yazılan tokenlar",
+      "Okunan tokenlar"
+    ],
+    "aiTotal": "Toplam",
+    "aiNote": "Sayılar {start} ile {end} arasındaki döneme ait. Token kısa bir metin parçasıdır, çoğu zaman bir kelimenin bir bölümüdür. Modellerin okudukları içinde tekrar gönderilen aynı bağlamın payı {cached}.",
+    "testH": "Testler neyi kontrol ediyor?",
+    "totals": [
+      "Otomatik test sayısı",
+      "Test kodu satır sayısı",
+      "Çeviriler hariç program kodu satır sayısı"
+    ],
+    "testP": [
+      "24 CPU iş parçacığı olan bir masaüstü bilgisayarda tüm testleri bir kez çalıştırmak {time} sürüyor. Sürenin büyük kısmı, veritabanında {issues} iş kaydı varken yürütülen testlere gidiyor.",
+      "Bu testleri de yapay zekâ yazdı. Birçok sorunu yakalıyorlar ama gerçek ekiplerin aracı aylarca kullanmasının yerini tutmazlar. Taskcup henüz bu fırsatı bulamadı."
+    ],
+    "testCols": [
+      "Tür",
+      "Test sayısı",
+      "Neler kontrol ediliyor?"
+    ],
+    "kinds": {
+      "server": [
+        "Sunucu",
+        "Gerçek bir PostgreSQL veritabanıyla izinler, iş akışları, arama, içe aktarma, e-posta ve entegrasyonlar."
+      ],
+      "scale": [
+        "Yüksek veri hacmi",
+        "Yüz binlerce iş kaydı içeren bir veritabanında hız ve sorgu planları."
+      ],
+      "browser": [
+        "Tarayıcı",
+        "Chromium’da girişten sprint kapatmaya kadar uçtan uca senaryolar."
+      ],
+      "web": [
+        "Arayüz",
+        "Formlar, tablolar, metinler ve klavyeyle kullanım ayrı ayrı kontrol edilir."
+      ],
+      "rest": [
+        "Diğer",
+        "SDK, eklentiler, düzenleyici uzantıları ve kurulum betikleri."
+      ]
+    },
+    "testNote": "Sayılar, 1.0.0 sürümünde çalıştırılan testlerden geliyor."
+  }
+}

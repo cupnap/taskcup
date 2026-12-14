@@ -1,0 +1,35 @@
+.sso-admin { max-width: 880px; min-width: 0; }
+.sso-tabs { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 18px; }
+.sso-tabs a { padding: 7px 10px; color: var(--muted); border-radius: 5px; text-decoration: none; }
+.sso-tabs a:hover, .sso-tabs a[aria-current] { color: var(--selected-text); background: var(--selected); }
+.sso-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.sso-heading h2, .sso-panel > h2 { margin: 0; }
+.sso-panel { display: grid; gap: 16px; min-width: 0; }
+.sso-panel .field, .sso-form .field { min-width: 0; }
+.sso-panel select, .sso-form select, .sso-form textarea { max-width: 100%; }
+.sso-panel p { margin: 0; }
+.sso-detail { display: flex; gap: 8px; margin-top: 4px; align-items: center; color: var(--muted); font-size: 12px; }
+.sso-login { display: grid; gap: 9px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.sso-login button { white-space: normal; overflow-wrap: anywhere; }
+.sso-groupbox { display: grid; justify-items: start; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+.sso-groupbox legend { padding-inline: 4px; font-weight: 600; }
+.sso-organization { justify-items: stretch; }
+.sso-organization .field textarea { width: 100%; }
+.sso-organization p { margin: 0; }
+.sso-map { display: grid; gap: 8px; width: 100%; }
+.sso-map + .sso-map { padding-top: 10px; border-top: 1px solid var(--border); }
+.sso-map > button { justify-self: start; }
+@media(max-width: 650px) {
+  .sso-tabs { gap: 3px; }
+  .sso-tabs a { padding: 6px 8px; }
+  .sso-panel { padding: 14px; }
+  .sso-heading { align-items: flex-start; }
+}
+.sso-filter { display: grid; grid-template-columns: minmax(150px,1fr) minmax(120px,180px) minmax(130px,180px); align-items: end; gap: 12px; }
+.sso-filter :is(input,select) { width: 100%; }
+@media(max-width: 700px) {
+  .sso-filter { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .sso-filter > :first-child { grid-column: 1 / -1; }
+}
+.profile-heading .sso-profile-notice { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.sso-profile-notice .icon { flex: none; width: 14px; height: 14px; }

@@ -1,0 +1,22 @@
+.issue-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.issue-reference code { flex: none; max-width: 100%; color: var(--accent); font-weight: 630; overflow-wrap: anywhere; }
+.issue-reference > span { flex: 1 1 12ch; min-width: 0; }
+.issue-related > li {
+  padding: 4px 0;
+  border-top: 1px solid var(--issue-row-border);
+}
+.issue-related-row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: space-between;
+}
+.issue-related-row > div { min-width: 0; overflow-wrap: anywhere; }

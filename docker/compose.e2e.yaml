@@ -1,0 +1,106 @@
+services:
+  api:
+    ports: !reset []
+    environment:
+      TASKCUP_SETUP_CODE: ${TASKCUP_E2E_SETUP_CODE:-}
+      SSO_DNS_RESOLVER: ${SSO_DNS_RESOLVER:-}
+      APP_ORIGIN: http://web:5173
+      PLUGIN_ASSET_ORIGIN: http://api:3000
+      COOKIE_SECURE: "false"
+      PUSH_TEST_PROVIDER: ${PUSH_TEST_PROVIDER:-}
+      # Fixture overlays only start services. Keep the API allowlist independent of their merge order.
+      OUTBOUND_ALLOWLIST: ai-fixture,confluence-e2e,figma-e2e,greenmail,incidents-fixture,loom-e2e,plugin-comments,push-fixture,slack-fixture,vcs-gitlab,webhook-receiver
+    command: ["sh", "-ec", "pnpm --filter @taskcup/api migrate && exec pnpm --filter @taskcup/api start"]
+  postgres:
+    ports: !reset []
+    healthcheck:
+      # The image's initialization server listens on the Unix socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+    volumes: !override
+      - ./docker/plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
+      - e2e-db-data:/var/lib/postgresql/data
+  web:
+    ports: !reset []
+    volumes: !override
+      - .:/work:ro
+      - e2e-web-dist:/e2e-web:ro
+    command: ["pnpm", "--filter", "@taskcup/web", "exec", "vite", "preview", "--port", "5173", "--strictPort", "--outDir", "/e2e-web", "--configLoader", "runner"]
+  web-build:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    profiles: [tools]
+    init: true
+    # The fresh Compose volume is root-owned. The source checkout is read-only.
+    user: "0:0"
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+      - e2e-web-dist:/e2e-web
+    command: ["pnpm", "--filter", "@taskcup/web", "exec", "vite", "build", "--outDir", "/e2e-web", "--emptyOutDir", "--configLoader", "runner"]
+  browser:
+    image: mcr.microsoft.com/playwright:v1.60.0-jammy
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    shm_size: 1gb
+    working_dir: /work
+    volumes:
+      - .:/work
+      - ${EVIDENCE_DIR}:/evidence
+    # Four workers × up to 384 MiB each for raw traces and both zip stages,
+    # plus 512 MiB for overlapping cleanup, attachments and outliers.
+    tmpfs:
+      - /playwright-tmp:size=2g,mode=1777,nosuid,nodev
+    environment:
+      EVIDENCE_DIR: /evidence
+      E2E_OUTPUT_DIR: /playwright-tmp/output
+      E2E_RUN_ID: ${E2E_RUN_ID:-standalone}
+      PLAYWRIGHT_BASE_URL: http://web:5173
+      TASKCUP_SETUP_CODE: ${TASKCUP_E2E_SETUP_CODE:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      E2E_WORKERS: ${E2E_WORKERS:-4}
+      E2E_SCREENSHOTS: ${E2E_SCREENSHOTS:-0}
+      E2E_MEASURE_PERF: ${E2E_MEASURE_PERF:-1}
+    command: node_modules/.bin/playwright test
+  vcs-gitlab:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    working_dir: /work
+    volumes:
+      - ./docker/vcs-gitlab-fixture.mjs:/work/vcs-gitlab-fixture.mjs:ro
+    command: ["node", "vcs-gitlab-fixture.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3200/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+
+  webhook-receiver:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+    command: ["node", "docker/webhook-receiver.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 15
+
+  policy-peer:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    volumes:
+      - ./docker/e2e-policy-peer.mjs:/fixture.mjs:ro
+    command: ["node", "/fixture.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  e2e-db-data:
+  e2e-web-dist:

@@ -1,0 +1,188 @@
+{{- if eq .Values.attachments.claim .Values.assets.claim -}}
+{{- fail "attachments.claim and assets.claim must reference separate volumes" -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "taskcup.name" . }}
+  labels:
+    {{- include "taskcup.selector" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  minReadySeconds: 5
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "taskcup.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "taskcup.selector" . | nindent 8 }}
+      annotations:
+        checksum/proxy: {{ include (print $.Template.BasePath "/proxy.yaml") . | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 75
+      securityContext:
+        {{- include "taskcup.podSecurity" . | nindent 8 }}
+      {{- include "taskcup.pullSecrets" . | trim | nindent 6 }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              {{- include "taskcup.selector" . | nindent 14 }}
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "taskcup.selector" . | nindent 14 }}
+      containers:
+        - name: api
+          image: {{ .Values.images.api | quote }}
+          securityContext:
+            {{- include "taskcup.containerSecurity" . | nindent 12 }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.runtimeSecret | quote }}
+          env:
+            {{- include "taskcup.databaseEnv" (dict "secret" .Values.database.secretName "ca" .Values.database.caConfigMap) | nindent 12 }}
+            - name: APP_ORIGIN
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            - name: PORT
+              value: "3000"
+            - name: TRUSTED_PROXY_HOST
+              value: "127.0.0.1"
+            - name: COOKIE_SECURE
+              value: "true"
+            - name: IP_ALLOWLIST_BYPASS
+              value: "0"
+            - name: ATTACHMENTS_DIR
+              value: /var/lib/taskcup/attachments
+            - name: TASKCUP_RELEASE_VERSION
+              value: {{ .Values.releaseVersion | quote }}
+            - name: TASKCUP_DRAIN_DELAY_MS
+              value: "10000"
+            {{- range $name, $value := .Values.apiEnv }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          ports:
+            - {name: api, containerPort: 3000}
+          startupProbe:
+            httpGet: {path: /api/health/live, port: api}
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /api/health/live, port: api}
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          readinessProbe:
+            httpGet: {path: /api/health/ready, port: api}
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 2
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+          volumeMounts:
+            - {name: attachments, mountPath: /var/lib/taskcup/attachments}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.database.caConfigMap }}
+            {{- include "taskcup.databaseMount" . | nindent 12 }}
+            {{- end }}
+        - name: web
+          image: {{ .Values.images.web | quote }}
+          securityContext:
+            {{- include "taskcup.containerSecurity" . | nindent 12 }}
+          env:
+            - name: APP_ORIGIN
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            - name: TASKCUP_ADMISSION_ORIGIN
+              value: http://127.0.0.1:8081
+          ports:
+            - {name: web, containerPort: 8080}
+          startupProbe:
+            httpGet: {path: /healthz, port: web}
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /healthz, port: web}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /healthz, port: web}
+            periodSeconds: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["node", "-e", "setTimeout(() => {}, 12000)"]
+          resources:
+            {{- toYaml .Values.resources.web | nindent 12 }}
+          volumeMounts:
+            - {name: assets, mountPath: /var/lib/taskcup/assets}
+        - name: proxy
+          image: {{ .Values.images.proxy | quote }}
+          command: ["haproxy"]
+          args: ["-W", "-db", "-f", "/etc/taskcup/proxy/haproxy.cfg"]
+          securityContext:
+            {{- include "taskcup.containerSecurity" . | nindent 12 }}
+          ports:
+            - {name: proxy, containerPort: 8082}
+            - {name: public-status, containerPort: 8083}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: proxy
+              scheme: {{ include "taskcup.backendPort" . | upper }}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: proxy
+              scheme: {{ include "taskcup.backendPort" . | upper }}
+            periodSeconds: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "12"]
+          resources:
+            {{- toYaml .Values.resources.proxy | nindent 12 }}
+          volumeMounts:
+            - {name: proxy, mountPath: /etc/taskcup/proxy, readOnly: true}
+            {{- if .Values.ingress.upstreamTLSSecret }}
+            - {name: proxy-tls, mountPath: /etc/taskcup/proxy-tls, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: attachments
+          persistentVolumeClaim:
+            claimName: {{ .Values.attachments.claim | quote }}
+        - name: assets
+          persistentVolumeClaim:
+            claimName: {{ .Values.assets.claim | quote }}
+        - name: proxy
+          configMap:
+            name: {{ include "taskcup.name" . }}-proxy
+        {{- with .Values.ingress.upstreamTLSSecret }}
+        - name: proxy-tls
+          secret:
+            secretName: {{ . | quote }}
+            defaultMode: 0440
+            items:
+              - {key: tls.pem, path: tls.pem}
+        {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- with .Values.database.caConfigMap }}
+        {{- include "taskcup.databaseVolume" . | nindent 8 }}
+        {{- end }}

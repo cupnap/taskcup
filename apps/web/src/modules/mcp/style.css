@@ -1,0 +1,51 @@
+.mcp-form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  max-width: 980px;
+}
+.mcp-panel {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:14px;
+  min-width:0;
+  margin:0;
+}
+.panel.mcp-panel > h2, .mcp-panel p { margin:0; }
+.mcp-panel small, .mcp-panel .muted { color:var(--muted); line-height:1.45; }
+.mcp-groups { display:grid; }
+.mcp-choice { display:flex; align-items:flex-start; gap:10px; cursor:pointer; padding:10px 0; }
+.mcp-choice input { width:16px; height:16px; margin:2px 0 0; flex:none; accent-color:var(--accent); }
+.mcp-choice span { display:grid; gap:2px; }
+.mcp-choice strong { font-size:14px; font-weight:600; }
+.mcp-choice small { font-size:12px; }
+.mcp-groups .mcp-choice + .mcp-choice, .mcp-tokens { border-top:1px solid var(--border); }
+.mcp-groups .mcp-choice:first-child { padding-top:0; }
+.mcp-groups .mcp-choice:last-child { padding-bottom:0; }
+.mcp-endpoint { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--muted); }
+.mcp-connection { grid-column:1 / -1; }
+.mcp-endpoint input { flex:1 1 16rem; min-width:0; font-family:var(--mono,monospace); }
+.mcp-guide dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:12px 18px; margin-block:16px; line-height:1.5; }
+.mcp-guide dt { font-weight:600; }
+.mcp-guide dd { margin:0; overflow-wrap:anywhere; }
+.mcp-guide pre { margin:6px 0 0; padding:8px 12px; background:var(--soft); white-space:pre-wrap; border-radius:4px; }
+@media (max-width:650px) {
+  .mcp-guide dl { grid-template-columns:minmax(0,1fr); gap:3px; }
+  .mcp-guide dt:not(:first-child) { margin-top:9px; }
+}
+.mcp-panel textarea { width:100%; }
+.mcp-panel textarea[aria-invalid=true] { border-color:var(--danger); }
+.mcp-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.mcp-actions .notice { margin:0; }
+@media (max-width:1000px) {
+  .mcp-form { grid-template-columns:minmax(0,1fr); }
+}
+
+.mcp-catalog { border-top:1px solid var(--border); padding-top:12px; }
+.mcp-catalog summary { cursor:pointer; color:var(--selected-text); font-weight:600; }
+.mcp-catalog summary:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.mcp-catalog .field { margin-block:12px 8px; }
+.mcp-catalog ul { list-style:none; padding:0; margin:0; }
+.mcp-catalog li { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding-block:6px; }
+.mcp-catalog code { max-width:100%; overflow-wrap:anywhere; }

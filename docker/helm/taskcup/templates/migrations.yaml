@@ -1,0 +1,41 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "taskcup.name" . }}-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  parallelism: 1
+  completions: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "taskcup.podSecurity" . | nindent 8 }}
+      {{- include "taskcup.pullSecrets" . | trim | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ .Values.images.api | quote }}
+          args: ["node", "apps/api/dist/migrate.js"{{ if .Release.IsUpgrade }}, "--rolling"{{ end }}]
+          env:
+            {{- include "taskcup.databaseEnv" (dict "secret" (default .Values.database.secretName .Values.database.migrationSecretName) "ca" .Values.database.caConfigMap) | nindent 12 }}
+            - name: TASKCUP_RELEASE_VERSION
+              value: {{ .Values.releaseVersion | quote }}
+          resources:
+            {{- toYaml .Values.resources.migration | nindent 12 }}
+          securityContext:
+            {{- include "taskcup.containerSecurity" . | nindent 12 }}
+          {{- if .Values.database.caConfigMap }}
+          volumeMounts:
+            {{- include "taskcup.databaseMount" . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.database.caConfigMap }}
+      volumes:
+        {{- include "taskcup.databaseVolume" . | nindent 8 }}
+      {{- end }}

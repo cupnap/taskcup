@@ -1,0 +1,1 @@
+ALTER TABLE security_detect_attachment_scans VALIDATE CONSTRAINT security_detect_attachment_scans_reason_check;

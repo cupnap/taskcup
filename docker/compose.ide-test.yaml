@@ -1,0 +1,28 @@
+services:
+  jetbrains:
+    image: gradle:8.13-jdk21
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      HOME: /home/gradle
+      GRADLE_USER_HOME: /home/gradle/.gradle
+    volumes:
+      - .:/work
+      - jetbrains-gradle:/home/gradle/.gradle
+    working_dir: /work/clients/jetbrains
+    entrypoint: ["gradle", "--no-daemon", "--max-workers=2", "--project-cache-dir", "/home/gradle/.gradle/taskcup-project", "-Porg.jetbrains.intellij.platform.intellijPlatformCache=/home/gradle/.gradle/taskcup-platform"]
+    command: ["buildPlugin"]
+  vscode-test:
+    image: mcr.microsoft.com/playwright:v1.60.0-jammy
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    shm_size: 1gb
+    environment:
+      HOME: /tmp
+    volumes:
+      - .:/work:ro
+    working_dir: /tmp
+    command: ["sh", "/work/clients/vscode/test/run.sh"]
+
+volumes:
+  jetbrains-gradle:

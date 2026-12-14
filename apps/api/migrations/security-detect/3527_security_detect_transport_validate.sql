@@ -1,0 +1,1 @@
+ALTER TABLE webhook_subscriptions VALIDATE CONSTRAINT webhook_transport_scope;

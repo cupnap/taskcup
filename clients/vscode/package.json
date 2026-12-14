@@ -1,0 +1,30 @@
+{
+  "name": "taskcup",
+  "displayName": "Taskcup",
+  "description": "%extension.description%",
+  "version": "0.2.0",
+  "publisher": "taskcup",
+  "license": "AGPL-3.0-only",
+  "engines": {"vscode": "^1.85.0"},
+  "categories": ["Other"],
+  "main": "./extension.cjs",
+  "extensionKind": ["workspace", "ui"],
+  "files": ["extension.cjs", "package.nls*.json", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"],
+  "capabilities": {"untrustedWorkspaces": {"supported": true}, "virtualWorkspaces": {"supported": true}},
+  "contributes": {
+    "commands": [
+      {"command": "taskcup.connect", "category": "Taskcup", "title": "%command.connect%"},
+      {"command": "taskcup.disconnect", "category": "Taskcup", "title": "%command.disconnect%"},
+      {"command": "taskcup.search", "category": "Taskcup", "title": "%command.search%"},
+      {"command": "taskcup.issue", "category": "Taskcup", "title": "%command.issue%"},
+      {"command": "taskcup.pullRequests", "category": "Taskcup", "title": "%command.pullRequests%"},
+      {"command": "taskcup.myIssues", "category": "Taskcup", "title": "%command.myIssues%"},
+      {"command": "taskcup.tql", "category": "Taskcup", "title": "%command.tql%"},
+      {"command": "taskcup.create", "category": "Taskcup", "title": "%command.create%"},
+      {"command": "taskcup.transition", "category": "Taskcup", "title": "%command.transition%"},
+      {"command": "taskcup.assign", "category": "Taskcup", "title": "%command.assign%"},
+      {"command": "taskcup.comments", "category": "Taskcup", "title": "%command.comments%"},
+      {"command": "taskcup.branch", "category": "Taskcup", "title": "%command.branch%"}
+    ]
+  }
+}

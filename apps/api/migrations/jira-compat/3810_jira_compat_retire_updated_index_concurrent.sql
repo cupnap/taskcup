@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS jira_compat_compact_updated_order;

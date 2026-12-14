@@ -1,0 +1,54 @@
+services:
+  confluence-storage:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: confluence
+      POSTGRES_USER: confluence
+      POSTGRES_PASSWORD: ${CONFLUENCE_DATABASE_PASSWORD:?provide a Confluence database password}
+    volumes:
+      - confluence-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "confluence", "-d", "confluence"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  confluence-plugin:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    init: true
+    working_dir: /work
+    volumes:
+      - ../..:/work:ro
+    environment:
+      DATABASE_URL: ${CONFLUENCE_DATABASE_URL:?provide a dedicated Confluence storage URL}
+      TASKCUP_SECRET_ACTIVE_KEY: ${CONFLUENCE_STORAGE_ACTIVE_KEY:?provide the Confluence storage key version}
+      TASKCUP_SECRET_KEYS: ${CONFLUENCE_STORAGE_KEYS:?provide Confluence storage encryption keys}
+      CONFLUENCE_PUBLIC_ORIGIN: ${CONFLUENCE_PUBLIC_ORIGIN:?provide the plugin public origin}
+      CONFLUENCE_TASKCUP_ORIGIN: ${CONFLUENCE_TASKCUP_ORIGIN:?provide the Taskcup public origin}
+      CONFLUENCE_TASKCUP_API: ${CONFLUENCE_TASKCUP_API:-}
+      CONFLUENCE_DC_URL: ${CONFLUENCE_DC_URL:-}
+      CONFLUENCE_CLOUD_SITE: ${CONFLUENCE_CLOUD_SITE:-}
+      CONFLUENCE_CLIENT_ID: ${CONFLUENCE_CLIENT_ID:-}
+      CONFLUENCE_CLIENT_SECRET: ${CONFLUENCE_CLIENT_SECRET:-}
+      CONFLUENCE_WEB_ROOT: /tmp/confluence-web
+      OUTBOUND_ALLOWLIST: ${CONFLUENCE_OUTBOUND_ALLOWLIST:-}
+    command:
+      - sh
+      - -ec
+      - |
+        pnpm exec tsc --project plugins/confluence/web/tsconfig.json
+        exec pnpm exec tsx --tsconfig apps/api/tsconfig.json plugins/confluence/server.ts
+    ports:
+      - "${CONFLUENCE_PUBLISHED_PORT:-3211}:3211"
+    depends_on:
+      confluence-storage: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3211/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+volumes:
+  confluence-data:

@@ -1,0 +1,51 @@
+.list-view-tools {
+  display: flex;
+  align-items: center;
+  gap: 9px 14px;
+  flex-wrap: wrap;
+  margin-block: 6px 10px;
+}
+.list-view-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.list-view-tools select { min-height: 34px; max-width: 11rem; }
+.list-view-tools [aria-pressed="true"] { color: var(--accent); background: var(--issue-action-bg); }
+.issue-table .list-group-heading th { background: var(--soft); font-weight: 650; }
+.issue-table .list-tree-key {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline-start: calc(var(--list-depth) * 12px);
+}
+.list-tree-toggle, .list-tree-spacer { width: 26px; min-width: 26px; height: 26px; }
+.list-tree-toggle .icon, .list-rank-controls .icon { width: 15px; height: 15px; }
+.issue-table tr[data-nested] > td:first-child { background: var(--soft); }
+.list-nested-info .muted { padding-inline-start: 13px; }
+.list-cell-value, .list-cell-actions, .list-rank-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.list-cell-value > :first-child { min-width: 0; }
+.list-cell-value .issue-title-link { overflow-wrap: break-word; word-break: normal; }
+.list-cell-value .list-edit-trigger {
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 4px;
+  opacity: 0;
+}
+.list-edit-trigger .icon { width: 14px; height: 14px; }
+.issue-table tr:hover .list-edit-trigger,
+.list-edit-trigger:focus-visible, .list-cell-value:focus-within .list-edit-trigger { opacity: 1; }
+.list-cell-editor { display: grid; gap: 5px; min-width: min(15rem, 75vw); }
+.list-cell-editor, .list-cell-state { white-space: normal; }
+.list-cell-actions { justify-content: flex-start; flex-wrap: wrap; }
+.list-rank-controls .icon-btn { width: 28px; height: 28px; }
+.list-rank-up .icon { transform: rotate(180deg); }
+.list-rank-handle { cursor: grab; display: inline-grid; place-items: center; padding: 5px; }
+@media (max-width: 645px) {
+  .issue-list .issue-table .issue-col-title { min-width: 196px; }
+}
+@media (hover: none) {
+  .list-cell-value .list-edit-trigger { opacity: 1; }
+  .list-rank-handle { display: none; }
+}

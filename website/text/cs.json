@@ -1,0 +1,370 @@
+{
+  "zoom": "Otevřít v plné velikosti",
+  "title": "Taskcup – bezplatná správa úloh na vlastním serveru",
+  "desc": "Bezplatný nástroj pro správu úloh s otevřeným kódem. Má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání a evidenci času. Běží na vašem serveru a počet uživatelů není omezený.",
+  "skip": "Přeskočit na obsah",
+  "nav": [
+    "Funkce",
+    "Srovnání",
+    "Instalace",
+    "Otázky"
+  ],
+  "h1": "Plnohodnotný nástroj pro správu úloh, za který váš tým neplatí",
+  "lead": "Taskcup má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání i evidenci času. Vše je v jednom nástroji s otevřeným kódem, který běží na vašem serveru bez omezení počtu uživatelů.",
+  "cta": "Nainstalovat Taskcup",
+  "cta2": "Prohlédnout zdrojový kód",
+  "boardAria": "Sprintová tabule v Taskcupu se třemi sloupci úloh",
+  "askH": "Najděte přesně ty úlohy, které potřebujete",
+  "askP": "TQL je dotazovací jazyk pro vyhledávání, tabule, přehledy, odběry a pravidla automatizace. Pokud raději klikáte, na běžné vyhledávání vám stačí jednoduchý filtr.",
+  "searchAlt": "Vyhledávání úloh v Taskcupu s dotazem TQL a seznamem výsledků",
+  "oneH": "Taskcup má jedinou edici",
+  "one": [
+    [
+      "Všechny funkce v jednom balíčku",
+      "Jednotné přihlášení, auditní protokol, plány i automatizaci stáhnete v jednom balíčku spolu s tabulí."
+    ],
+    [
+      "Libovolný počet lidí",
+      "Kód nijak neomezuje počet uživatelů. Limit určuje váš server."
+    ],
+    [
+      "Data zůstávají u vás",
+      "Úlohy, soubory a účty jsou ve vaší vlastní databázi PostgreSQL a ve vašem úložišti."
+    ],
+    [
+      "Otevřený kód",
+      "Licence AGPL-3.0 vám umožňuje kód číst, spouštět a upravovat."
+    ]
+  ],
+  "pledge": "Taskcup zůstane bezplatný a otevřený. Nikdy nebude mít placenou edici, placené funkce ani reklamy a vaše data nikdy neprodáme. Autor projekt udržuje a rozvíjí společně se všemi, kdo chtějí pomoct. Zákaznickou podporu nemáme, takže odpověď může chvíli trvat.",
+  "allH": "Co získáte hned po prvním spuštění",
+  "all": [
+    [
+      "Úlohy",
+      "Vlastní pole a obrazovky, typy úloh, dílčí úlohy, vazby, komponenty, verze, přílohy, komentáře s omezenou viditelností, hlasování a sledování."
+    ],
+    [
+      "Pracovní postupy",
+      "Vizuální editor, v němž ke každému přechodu přidáte podmínky, validátory, schválení a automatické akce."
+    ],
+    [
+      "Tabule a sprinty",
+      "Scrum a Kanban, backlog, dráhy (swimlanes), rychlé filtry, rozložení karet a limity rozpracovanosti."
+    ],
+    [
+      "Plánování",
+      "Časová osa, plány napříč projekty, cíle, verze a kalendář."
+    ],
+    [
+      "Reporty",
+      "Grafy zbývající a dokončené práce, graf rychlosti týmu, kumulativní tok, kontrolní graf a reporty epiců a verzí. Můžete si sestavit i vlastní reporty."
+    ],
+    [
+      "Automatizace",
+      "Pravidla se spouštěči, podmínkami, větvením, plány spuštění, prodlevami a webhooky. Pomocí výrazů v šablonách můžete do textu vkládat data z pravidla."
+    ],
+    [
+      "Sledování času",
+      "Záznamy o práci, odhady a týdenní výkaz času."
+    ],
+    [
+      "Vývoj",
+      "Přímo u úlohy uvidíte její větve, commity, pull requesty a sestavení z GitHubu, GitLabu, Bitbucketu a Gitey. Příkazy ve zprávách commitů umožňují přidávat komentáře nebo zaznamenávat odpracovaný čas."
+    ],
+    [
+      "Chat a e-mail",
+      "Slack a Microsoft Teams, oznámení e-mailem a vytváření úloh z příchozích zpráv."
+    ],
+    [
+      "Přístup",
+      "Schémata oprávnění, úrovně zabezpečení úloh, přihlášení přes OIDC a SAML, synchronizace adresáře, přístupové klíče a druhý faktor."
+    ],
+    [
+      "Rozšíření",
+      "API REST a GraphQL, server MCP pro asistenty AI, izolované pluginy a SDK. Doplňky pro VS Code, IDE JetBrains, Gmail a Outlook."
+    ],
+    [
+      "Import",
+      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT a další."
+    ],
+    [
+      "AI podle potřeby",
+      "Souhrny a návrhy dotazů využívají váš vlastní endpoint pro OpenAI, Anthropic nebo Ollamu. OpenAI a Ollama umožňují i vyhledávání podle významu. AI je vypnutá, dokud ji správce nezapne."
+    ]
+  ],
+  "pair": {
+    "workflow": [
+      "Váš pracovní postup jako diagram",
+      "U každého přechodu můžete vyžadovat vyplnění pole nebo nastavit, aby přechod počkal na schválení či spustil akci. Pracovní postup upravujete v návrhu. Jakmile návrh publikujete, stávající úlohy přejdou do nových stavů.",
+      "Editor pracovního postupu se stavy a přechody"
+    ],
+    "backlog": [
+      "Další sprint připravíte v backlogu",
+      "Jak úlohy přetahujete do sprintu, hned vidíte, kolik bodů se nasčítalo. Jakmile sprint skončí, je k němu hotový report.",
+      "Backlog s aktivním sprintem a úlohami na později"
+    ]
+  },
+  "cmpH": "Osm nástrojů pro správu úloh podle stejných kritérií",
+  "cmpAria": "Srovnávací tabulka s vodorovným posouváním",
+  "cmpCols": [
+    "Limity",
+    "Kde běží",
+    "Zdrojový kód",
+    "Přihlášení přes SAML",
+    "Pracovní postup",
+    "Automatizace",
+    "Import",
+    "Aplikace pro iOS a Android"
+  ],
+  "cmpNote": "Našli jste chybu? Napište nám na GitHub a tabulku opravíme.",
+  "cmpSrc": "Zdroje",
+  "instH": "Instalace třemi příkazy",
+  "copy": "Kopírovat",
+  "copied": "Zkopírováno",
+  "steps": [
+    "Připravte si Docker s Compose, GNU Make a <code>jq</code>. Na první sestavení vyhraďte 8 GB paměti.",
+    "Spusťte příkazy. První sestavení zabere pár minut.",
+    "Otevřete soukromý odkaz, který vypíše poslední příkaz, a vytvořte účet správce. Odkaz je jednorázový, takže novou instalaci nemůže převzít nikdo cizí."
+  ],
+  "prod": "Tím spustíte vývojové sestavení na vyzkoušení, dostupné jen na vašem počítači. Při nasazení pro tým se řiďte <a href=\"{blob}docker/production/OPERATIONS.txt\">příručkou k produkčnímu provozu</a>. Popisuje TLS, provoz více replik, aktualizace, zálohování i obnovu. K dispozici je také <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart pro Helm</a>.",
+  "wordP": "Hrnek plný úkolů. Cupnap má své programy jako hrnky na polici – každý na jinou práci. Taskcup je ten první.",
+  "knowH": "Co si přečíst, než s týmem přejdete na Taskcup",
+  "know": [
+    [
+      "1.0.0 je první veřejná verze",
+      "Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii."
+    ],
+    [
+      "Z některých nástrojů lze úlohy převést jen přes CSV",
+      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine a další mají vlastní import. Ze systémů Jira, Linear a YouTrack můžete úlohy převést přes CSV a pak pracovní postupy a tabule nastavit znovu."
+    ],
+    [
+      "Texty ve všech jazycích napsala AI",
+      "Celé rozhraní i celý tento web jsou dostupné v 15 jazycích. Některé formulace můžou pořád znít nepřirozeně. Pokud na takovou narazíte, opravte ji na GitHubu. <a href=\"development/\">Jak jsme vybírali jazyky</a>"
+    ],
+    [
+      "Server spravujete vy",
+      "Aktualizace, zálohy i přístup z internetu jsou na vás. Příručka popisuje každý z těchto kroků."
+    ]
+  ],
+  "nextH": "Co bude dál",
+  "next": [
+    [
+      "Instalace bez sestavování",
+      "Díky hotovým obrazům spustíte Taskcup, aniž byste ho museli sestavovat na svém počítači."
+    ],
+    [
+      "Pohodlí na telefonu",
+      "Taskcup už teď můžete nainstalovat z prohlížeče a otevírat jako aplikaci. Dále chceme projít všechny obrazovky na skutečných iPhonech a telefonech s Androidem."
+    ],
+    [
+      "Přechod z Jiry bez CSV",
+      "Plánujeme převádět projekty přímo, i s historií, pracovními postupy a tabulemi."
+    ]
+  ],
+  "nextP": "Jsou to plány bez termínů a pořadí záleží na tom, o co si řeknete.",
+  "nextLink": "Navrhnout nápad na GitHubu",
+  "faqH": "Otázky",
+  "faq": [
+    [
+      "Může firma Taskcup používat zdarma?",
+      "Ano, pro libovolný účel a libovolný počet lidí. Samotný Taskcup je zdarma, potřebujete jen vlastní server."
+    ],
+    [
+      "Musíme zveřejňovat vlastní úpravy?",
+      "Když Taskcup upravíte a umožníte lidem používat tuto verzi po síti, podle licence AGPL jim musíte nabídnout její zdrojový kód. Při provozu neupravené kopie tuto povinnost nemáte. Pokud kopie předáváte dalším lidem, přiložte i jejich zdrojový kód, ať už jste kopie upravili, nebo ne. SDK pro pluginy i příklady jsou pod licencí MIT."
+    ],
+    [
+      "Může nahradit nástroj pro správu úloh, který používáme teď?",
+      "Taskcup nabízí úlohy, pracovní postupy, tabule, sprinty, plány, reporty, automatizaci a oprávnění. Na kopii svých dat si nejdřív vyzkoušejte funkce, bez kterých se tým neobejde."
+    ],
+    [
+      "Posílá Taskcup někam data?",
+      "Statistiky používání neposílá. Data předává službám, které připojí správce, třeba e-mailu, chatu, hostingu Git nebo poskytovateli AI. Pokud někdo v úloze zobrazí odkaz jako kartu, server otevře jeho adresu a načte titulek a obrázek."
+    ],
+    [
+      "Kde nahlásit problém?",
+      "Založte úlohu na GitHubu. U zranitelností postupujte podle <a href=\"{blob}SECURITY.md\">SECURITY.md</a> a podrobnosti nezveřejňujte."
+    ]
+  ],
+  "foot": [
+    "Zdrojový kód",
+    "Dokumentace",
+    "Licence AGPL-3.0",
+    "Zabezpečení"
+  ],
+  "legal": "Názvy produktů patří jejich vlastníkům. Taskcup s těmito produkty není nijak spojen. Úlohy na snímcích obrazovky jsou smyšlené.",
+  "cmpIntro": "Tabulka uvádí bezplatné verze produktů v abecedním pořadí. Tým Taskcupu ji sestavil 13.&nbsp;prosince&nbsp;2026 podle oficiálních stránek dodavatelů. Před výběrem si ověřte aktuální podmínky.",
+  "cmpRows": {
+    "ClickUp": [
+      "60 MB pro soubory",
+      "Cloud dodavatele",
+      "Uzavřený",
+      "Placené",
+      "Vlastní stavy",
+      "5 aktivních pravidel, 100 akcí měsíčně",
+      "Jira, Asana, Trello, monday.com a další",
+      "Ano"
+    ],
+    "Taskcup": [
+      "Žádné",
+      "Váš server",
+      "Otevřený, AGPL-3.0",
+      "Součástí",
+      "Stavy a pravidla přechodů",
+      "Součástí",
+      "Trello, Asana, ClickUp, GitHub Issues a další",
+      "Ne, jen v prohlížeči"
+    ],
+    "Jira": [
+      "10 lidí",
+      "Cloud dodavatele",
+      "Uzavřený",
+      "Placené",
+      "Stavy a pravidla přechodů",
+      "150 kroků měsíčně",
+      "Trello, Asana, ostatní přes CSV",
+      "Ano"
+    ],
+    "Linear": [
+      "250 úloh",
+      "Cloud dodavatele",
+      "Uzavřený",
+      "Placené",
+      "Vlastní stavy",
+      "Platba podle využití",
+      "Jira, Asana, GitHub Issues, Shortcut",
+      "Ano"
+    ],
+    "OpenProject": [
+      "Neuvedeny",
+      "Váš server",
+      "Otevřený, GPL-3.0",
+      "Placené",
+      "Stavy a přechody podle role",
+      "Placená",
+      "Jira Server a Data Center, beta",
+      "Beta"
+    ],
+    "Plane": [
+      "Neuvedeny",
+      "Váš server",
+      "Otevřený, AGPL-3.0",
+      "Placené",
+      "Vlastní stavy, placená pravidla",
+      "Placená",
+      "Jen v cloudové a placených verzích",
+      "Ano"
+    ],
+    "Redmine": [
+      "Neuvedeny",
+      "Váš server",
+      "Otevřený, GPL-2.0",
+      "Pomocí pluginů",
+      "Stavy a přechody podle role",
+      "Neuvedena",
+      "CSV",
+      "Jen od třetích stran"
+    ],
+    "YouTrack": [
+      "10 lidí",
+      "Váš server nebo cloud dodavatele",
+      "Uzavřený",
+      "Součástí",
+      "Stavy a pravidla ve skriptech",
+      "Součástí, ve formě skriptů",
+      "Jira, GitHub, GitLab, ClickUp a další",
+      "Ano"
+    ]
+  },
+  "cmpFit": {
+    "ClickUp": "Firmy, které chtějí mít úlohy všech oddělení v jedné cloudové službě.",
+    "Taskcup": "Týmy, které chtějí všechny funkce na vlastním serveru a nevadí jim nový produkt bez mobilní aplikace.",
+    "Jira": "Firmy, které už pracují s dalšími produkty Atlassian.",
+    "Linear": "Produktové týmy, které dají přednost hotovému postupu před dlouhým seznamem nastavení.",
+    "OpenProject": "Projekty s klasickým plánováním, Ganttovými diagramy a rozpočty.",
+    "Plane": "Týmy, které teď chtějí otevřený kód a později cloud od stejného dodavatele.",
+    "Redmine": "Týmy, které ocení jednoduchý nástroj, jehož nové verze vycházejí od roku 2006.",
+    "YouTrack": "Skupiny do 10 lidí nebo týmy, které jsou připravené psát pravidla ve formě skriptů."
+  },
+  "cmpFitHeading": "Komu se který nástroj hodí",
+  "language": "Jazyk",
+  "theme": "Tmavý motiv",
+  "reqH": "Požadavky na server",
+  "reqCols": [
+    "Vlákna CPU",
+    "Paměť",
+    "Disk"
+  ],
+  "reqRows": [
+    "Vyzkoušení na vlastním počítači",
+    "Až {small} lidí pracujících současně, {smallIssues} úloh",
+    "Až {large} lidí pracujících současně, {largeIssues} úloh"
+  ],
+  "reqNote": "Měřili jsme produkční sestavení se dvěma replikami služby a PostgreSQL na jednom počítači s Linuxem. Uvedené místo na disku zahrnuje aplikaci, databázi a protokoly. Na přílohy a zálohy počítejte s místem navíc.",
+  "dev": {
+    "link": "O vývoji Taskcupu",
+    "title": "Jak vzniká Taskcup: jazyky, AI a testy",
+    "desc": "Proč Taskcup mluví právě těmito 15 jazyky, kolik práce odvedli agenti AI a co ověřují automatické testy.",
+    "h1": "Jak vzniká Taskcup",
+    "lead": "Kód, testy i překlady napsali agenti AI. Člověk určoval cíle, vybíral z různých možností a rozhodoval, kdy vydat novou verzi. Tady je ta práce v číslech.",
+    "langH": "15 nejpoužívanějších jazyků na webu",
+    "langP": [
+      "Vzali jsme prvních 15 jazyků z žebříčku <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, který sleduje, kolik webů jednotlivé jazyky používá. Údaje z {ranked}.",
+      "Všech 15 jazyků je rovnocenných. V každém je k dispozici celé rozhraní i tento web. Výchozí text je v angličtině, jak bývá u otevřených projektů zvykem. Používáme brazilskou portugalštinu a v čínštině zjednodušené znaky. Překládala AI, takže opravy vítáme."
+    ],
+    "langNote": "W3Techs údaje zaokrouhluje. Čeština, vietnamština i korejština mají shodně {tie}. Čeština je z této trojice v žebříčku první.",
+    "aiH": "Kolik práce odvedla AI",
+    "aiP": [
+      "Agenti pracovali v nástroji Codex s modely OpenAI a v Claude Code s modely Anthropic. Počet spuštění: {runs}. Změnu obvykle napsal jeden agent a druhý v ní před přijetím hledal chyby.",
+      "Agenti také chybují. Proto je kód otevřený a každá změna prochází automatickými testy. Dejte nám vědět, pokud jsme něco přehlédli."
+    ],
+    "aiCols": [
+      "Model",
+      "Spuštění agentů",
+      "Požadavky na model",
+      "Vygenerované tokeny",
+      "Přečtené tokeny"
+    ],
+    "aiTotal": "Celkem",
+    "aiNote": "Údaje jsou za období od {start} do {end}. Token je krátký kousek textu, často jen část slova. Z toho, co modely přečetly, připadlo {cached} na tentýž kontext poslaný znovu.",
+    "testH": "Co testy ověřují",
+    "totals": [
+      "automatické testy",
+      "řádky kódu testů",
+      "řádky kódu aplikace bez překladů"
+    ],
+    "testP": [
+      "Na stolním počítači s 24 vlákny procesoru trvá celý běh testů {time}. Nejvíc času zaberou testy, při kterých je počet úloh v databázi {issues}.",
+      "I tyto testy napsala AI. Zachytí spoustu chyb, ale nenahradí měsíce práce s Taskcupem ve skutečných týmech. Takovou příležitost Taskcup zatím neměl."
+    ],
+    "testCols": [
+      "Druh",
+      "Počet testů",
+      "Co ověřují"
+    ],
+    "kinds": {
+      "server": [
+        "Server",
+        "Na skutečné databázi PostgreSQL ověřujeme oprávnění, pracovní postupy, vyhledávání, import, poštu i integrace."
+      ],
+      "scale": [
+        "Velké objemy dat",
+        "Rychlost a plány dotazů v databázi se stovkami tisíc úloh."
+      ],
+      "browser": [
+        "Prohlížeč",
+        "Celé scénáře v prohlížeči Chromium od přihlášení po uzavření sprintu."
+      ],
+      "web": [
+        "Rozhraní",
+        "Jednotlivé části stránek: formuláře, tabulky, texty a ovládání klávesnicí."
+      ],
+      "rest": [
+        "Ostatní",
+        "SDK, pluginy, rozšíření pro editory a instalační skripty."
+      ]
+    },
+    "testNote": "Počty vycházejí z běhu testů verze 1.0.0."
+  }
+}

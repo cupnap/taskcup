@@ -1,0 +1,153 @@
+import {createHash,randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {test,expect,signIn,uniqueTag,projectKey} from './fixtures';
+import {captureScreen} from './screen-audit';
+
+test.use({trace:'off'});
+
+test('developer registers an application, grants access and withdraws consent in the profile', async ({page,baseURL,administrator,request}) => {
+  const headers=await signIn(page.request,administrator,baseURL!);
+  await page.goto('/profile');
+  await page.getByRole('link',{name:'Консоль разработчика'}).click();
+  await expect(page.getByRole('heading',{name:'Консоль разработчика'})).toBeVisible();
+  await page.getByRole('button',{name:'Зарегистрировать приложение'}).click();
+  const name='План отгрузок '+uniqueTag();
+  await page.getByLabel('Название приложения').fill(name);
+  const callback='https://client.example.test/callback';
+  await page.getByLabel('Адреса перенаправления').fill(callback);
+  await page.getByLabel('Управление подписками на события').check();
+  await captureScreen(page,'oauth','registration');
+  await page.getByRole('button',{name:'Создать приложение',exact:true}).click();
+  const secret=page.getByRole('textbox',{name:'Секрет клиента',exact:true});
+  await expect(secret).toBeVisible();
+  const password=await secret.inputValue();
+  const masking=await page.addStyleTag({content:'.oauth-form input[readonly][autocomplete="off"] {-webkit-text-security:disc}'});
+  await captureScreen(page,'oauth','issued-secret');
+  await masking.evaluate(node=>{ node.parentNode?.removeChild(node); });
+  await page.getByRole('button',{name:'Скрыть секрет'}).click();
+  await expect(secret).toHaveCount(0);
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await captureScreen(page,'oauth','console');
+  const clients=await (await page.request.get('/api/oauth/clients')).json() as {items:{name:string;id:string}[]};
+  const id=clients.items.find(client=>client.name===name)!.id;
+  const verifier=randomBytes(32).toString('base64url');
+  const resource=new URL('/api',baseURL!).href;
+  const query=new URLSearchParams({resource,client_id:id,redirect_uri:callback,response_type:'code',scope:'read manage:webhook',state:uniqueTag(),
+    code_challenge_method:'S256',code_challenge:createHash('sha256').update(verifier).digest('base64url')});
+  await page.route(callback+'**',route=>route.fulfill({body:'OK'}));
+  await page.request.post('/api/auth/logout',{headers});
+  await page.goto('/api/oauth/authorize?'+query);
+  await expect(page).toHaveURL(/\/login$/);
+  await page.locator('input[name=email]').fill(administrator.email);
+  await page.locator('input[name=password]').fill(administrator.password);
+  await page.locator('form button[type=submit],form button:not([type])').first().click();
+  await expect(page.getByRole('heading',{name:'Запрос доступа'})).toBeVisible();
+  await expect(page.getByText(name,{exact:true})).toBeVisible();
+  await expect(page.getByText(resource,{exact:true})).toBeVisible();
+  await captureScreen(page,'oauth','consent');
+  await page.getByRole('button',{name:'Разрешить доступ'}).click();
+  await expect(page).toHaveURL(/client\.example\.test\/callback\?.*code=/);
+  const code=new URL(page.url()).searchParams.get('code')!;
+  const tokens=await request.post('/api/oauth/token',{headers:{authorization:'Basic '+Buffer.from(id+':'+password).toString('base64')},
+    form:{grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:callback,resource}});
+  expect(tokens.status()).toBe(200);
+  const token=await tokens.json() as {access_token:string};
+  const project=await page.request.post('/api/projects',{headers,data:{key:projectKey('OA'),name:'Согласование поставок'}});
+  expect(project.status()).toBe(201);
+  const {id:projectId}=await project.json() as {id:string};
+  const hookPath='/api/oauth/projects/'+projectId+'/webhooks';
+  const authorization={authorization:'Bearer '+token.access_token};
+  const register=async(autoRenew?:true)=>{
+    const hook=await request.post(hookPath,{headers:authorization,
+      data:{url:'https://client.example.test/events',events:['issue.updated'],autoRenew}});
+    expect(hook.status()).toBe(201);
+    return (await hook.json() as {id:string}).id;
+  };
+  const legacy=await register();
+  const settings='/projects/'+projectId+'/settings/webhooks?webhook=';
+  await setExpiry(legacy,'1 hour');
+  await page.goto(settings+legacy);
+  await expect(page.getByText('Переподключите подписку до окончания срока.')).toBeVisible();
+  const reconnect=page.getByText('Как переподключить', {exact:true});
+  await reconnect.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Откройте настройки триггера в подключённом приложении.',{exact:false})).toBeVisible();
+  await captureScreen(page,'oauth','webhook-reconnect');
+  expect((await page.request.patch('/api/profile',{headers,data:{name:administrator.name,language:'en',theme:'system'}})).status()).toBe(200);
+  await page.reload();
+  await expect(page.getByText('Reconnect this subscription before it expires.')).toBeVisible();
+  await page.getByText('How to reconnect',{exact:true}).click();
+  await expect(page.getByText('Open the trigger settings in the connected app.',{exact:false})).toBeVisible();
+  await captureScreen(page,'oauth','webhook-reconnect',['light','dark'],undefined,'en');
+  await setExpiry(legacy,'-1 hour');
+  await page.reload();
+  await expect(page.getByRole('status').filter({hasText:'Events may have been missed'})).toBeVisible();
+  expect((await request.delete(hookPath+'/'+legacy,{headers:authorization})).status()).toBe(204);
+  const hookId=await register(true);
+  await page.goto(settings+hookId);
+  await expect(page.getByRole('status').filter({hasText:'Events may have been missed'})).toBeVisible();
+  await captureScreen(page,'oauth','webhook-gap',['light','dark'],undefined,'en');
+  expect((await page.request.patch('/api/profile',{headers,data:{name:administrator.name,language:'ru',theme:'system'}})).status()).toBe(200);
+  await page.reload();
+  await expect(page.getByText('Подпиской управляет приложение OAuth.')).toBeVisible();
+  await expect(page.getByText('Taskcup продлевает подписку автоматически.')).toBeVisible();
+  await expect(page.getByText('Окончание подписки')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Сменить секрет'})).toHaveCount(0);
+  await captureScreen(page,'oauth','managed-webhook');
+  await expect(page.getByRole('status').filter({hasText:'События могли быть пропущены'})).toBeVisible();
+  await captureScreen(page,'oauth','webhook-gap');
+  await page.goto('/profile/oauth');
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await expect(page.getByText(resource,{exact:true})).toBeVisible();
+  await captureScreen(page,'oauth','grants');
+  await page.goto('/admin/oauth');
+  await expect(page.getByLabel('Разрешённые домены')).toBeVisible();
+  await captureScreen(page,'oauth','policy');
+  await page.getByRole('link',{name:'Приложения',exact:true}).last().click();
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await captureScreen(page,'oauth','admin-apps');
+  await page.getByRole('link',{name:'Выданные доступы',exact:true}).last().click();
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await captureScreen(page,'oauth','admin-grants');
+  await page.goto('/profile/oauth');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Отозвать доступ'}).click();
+  await expect(page.getByRole('heading',{name:'Нет подключённых приложений'})).toBeVisible();
+  await page.getByRole('link',{name:'Консоль разработчика',exact:true}).click();
+  const bot=await page.request.post('/api/service-accounts',{headers,data:{name:'Сервис расчёта '+uniqueTag()}});
+  expect(bot.status()).toBe(201);
+  const botId=(await bot.json() as {id:string}).id;
+  await page.getByRole('button',{name:'Зарегистрировать приложение'}).click();
+  await page.getByLabel('Кто предоставляет доступ').selectOption('service');
+  await page.getByLabel('Сервисная учётная запись',{exact:true}).selectOption(botId);
+  await page.getByLabel('Название приложения').fill('Расчёт доступности склада');
+  await captureScreen(page,'oauth','service-client');
+  await page.getByRole('button',{name:'Создать приложение',exact:true}).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox',{name:'Секрет клиента',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Скрыть секрет'}).click();
+  await page.goto('/admin/oauth?section=apps');
+  const row=page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});
+  await row.getByRole('button',{name:'Одобрить',exact:true}).click();
+  await expect(row.getByText('Одобрено',{exact:false})).toBeVisible();
+  const english=await page.request.patch('/api/profile',{headers,data:{name:administrator.name,language:'en',theme:'system'}});
+  expect(english.status()).toBe(200);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'OAuth applications',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Withdraw approval'})).toBeVisible();
+  await page.request.delete('/api/oauth/clients/'+id,{headers});
+});
+
+async function setExpiry(id:string,interval:string) {
+  const {Pool}=createRequire('/work/apps/api/package.json')('pg') as {
+    Pool:new (options:{connectionString:string|undefined})=>{
+      query(sql:string,values:string[]):Promise<{rowCount:number|null}>;
+      end():Promise<void>;
+    };
+  };
+  const db=new Pool({connectionString:process.env.DATABASE_URL});
+  try {
+    const updated=await db.query('UPDATE webhook_subscriptions SET oauth_expires_at=statement_timestamp()+$2::interval WHERE id=$1',[id,interval]);
+    expect(updated.rowCount).toBe(1);
+  } finally {await db.end();}
+}

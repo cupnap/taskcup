@@ -1,0 +1,37 @@
+AWS Taskcup data services for an existing Kubernetes cluster
+
+Use a private VPC with Kubernetes workers in at least two Availability Zones.
+Install an Ingress controller, an enforced NetworkPolicy and the Amazon EFS CSI
+driver. Use the IAM role assumed by the EFS mount helper as storage_client_role_arn.
+Allow TCP 2049 from the workers to EFS and TCP 5432 from application and migration
+pods to RDS. Provide distinct private subnets keyed by zone.
+
+Review the plan using the example tfvars and your actual infrastructure IDs. Use
+your team's encrypted remote state and Terraform execution identity. Applying
+the plan creates a private Multi-AZ PostgreSQL 17 instance and a shared,
+encrypted EFS file system with separate attachment and asset access points.
+RDS manages the master credential and rotates it in Secrets Manager.
+
+Use the managed owner credential to bootstrap a dedicated Taskcup database
+role that owns the taskcup database and can create its extensions and schema.
+Connect from private infrastructure using the AWS RDS CA bundle. Create the
+taskcup-db Secret with a percent-encoded DATABASE_URL for the Taskcup role
+using sslmode=verify-full, and mount the RDS CA bundle with database.caConfigMap.
+Put the Taskcup key ring in the runtime Secret. For web setup, generate a code
+with openssl rand -hex 32 and store it as TASKCUP_SETUP_CODE in the same Secret
+using your secret store. Supply the ingress certificate from the cluster TLS
+certificate workflow.
+
+Use terraform output -raw kubernetes_storage to obtain the two PersistentVolumes
+and their claims. Install those manifests in the cluster, with the namespace
+matching the release namespace. Combine terraform output -raw helm_storage_values
+with the deployment's image, ingress and secret settings for docker/helm/taskcup.
+The Helm release accesses the dedicated database and mounts both volumes.
+Keep ingress.enabled=false until you have created the first administrator
+with the CLI or configured a code in the runtime Secret. Then enable Ingress
+and use /setup over HTTPS if you chose web setup. Follow the chart's notes
+to remove the used code from the runtime Secret and roll the API pods.
+
+Maintain PostgreSQL snapshots and EFS backups and validate restores together.
+The provided RDS deletion protection and EFS lifecycle protection are intended
+to require a separate review before destroying persistent data.

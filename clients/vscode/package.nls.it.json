@@ -1,0 +1,15 @@
+{
+  "extension.description": "Esegui query TQL, crea e aggiorna le attività di Taskcup e crea branch Git a partire dalle attività.",
+  "command.connect": "Connetti Taskcup",
+  "command.disconnect": "Disconnetti Taskcup",
+  "command.search": "Cerca attività",
+  "command.issue": "Trova attività per chiave",
+  "command.pullRequests": "Mostra pull request collegate",
+  "command.myIssues": "Le mie attività",
+  "command.tql": "Esegui query TQL",
+  "command.create": "Crea attività",
+  "command.transition": "Cambia lo stato dell’attività",
+  "command.assign": "Assegna attività",
+  "command.comments": "Mostra i commenti dell’attività",
+  "command.branch": "Crea un branch dall’attività"
+}

@@ -1,0 +1,5 @@
+{
+  "extends":"./tsconfig.base.json",
+  "compilerOptions":{"module":"ESNext","moduleResolution":"bundler","noEmit":true,"allowImportingTsExtensions":true,"allowJs":true,"experimentalDecorators":true,"types":["node"]},
+  "include":["*.config.ts","clients/**/*.ts","docker/*.ts","e2e/**/*.ts","examples/plugins/**/*.ts","packages/*/test/**/*.ts","packages/sdk/src/**/*.ts","plugins/**/*.ts"]
+}

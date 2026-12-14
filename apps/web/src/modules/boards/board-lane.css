@@ -1,0 +1,38 @@
+.board-lane-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.board-lane-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.board-lane-chevron::before { content: "▸"; display: inline-block; }
+.board-lane-chevron:dir(rtl)::before { scale: -1 1; }
+.board-lane-toggle[aria-expanded="true"] .board-lane-chevron::before { transform: rotate(90deg); scale: none; }
+
+.board-business-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding-block: .3rem;
+}
+.board-more-lanes { margin-block: .65rem; }
+.board-card[data-color] { border-inline-start: 3px solid var(--board-card-color); }
+.board-card-open {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  padding: 0;
+}

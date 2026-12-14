@@ -1,0 +1,328 @@
+.admin-nav:has(a[href^='/admin/issue-config/']) {
+  max-height: 57dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.issue-config-screen {
+  container-type: inline-size;
+  max-width: 1200px;
+  min-width: 0;
+}
+.issue-config-screen .page-heading {
+  margin-bottom: 8px;
+}
+.issue-config-intro {
+  max-width: 70ch;
+  margin: 8px 0 14px;
+}
+.issue-config-empty {
+  margin-top: 14px;
+}
+.issue-config-table th,
+.issue-config-table td {
+  padding: 11px 14px;
+  overflow-wrap: anywhere;
+}
+.issue-config-table .issue-config-position {
+  width: 90px;
+}
+.issue-config-table .issue-config-actions-cell {
+  width: min(23%, 176px);
+}
+.issue-config-mobile-label {
+  display: none;
+}
+.issue-config-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.issue-config-item .badge {
+  display: table;
+  margin-top: 4px;
+}
+.issue-config-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--selected);
+  color: var(--selected-text);
+}
+.issue-config-item > div {
+  min-width: 0;
+}
+.issue-config-item strong {
+  font-size: 14px;
+}
+.issue-config-description {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.issue-config-row-actions {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.issue-config-remove {
+  color: var(--danger);
+}
+.issue-config-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.issue-config-color > span {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.issue-config-scheme-summary {
+  display: grid;
+  gap: 4px;
+}
+.issue-config-scheme-summary small {
+  color: var(--muted);
+}
+.issue-config-table-panel + .text-btn {
+  margin-top: 10px;
+}
+.issue-config-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: calc(100dvh - 36px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.issue-config-dialog::backdrop {
+  background: rgb(0 0 0 / 48%);
+}
+.issue-config-dialog > header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.issue-config-dialog-body {
+  padding: 16px 18px 18px;
+}
+.issue-config-form,
+.issue-config-replacements {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.issue-config-fields,
+.issue-config-members,
+.issue-config-project-schemes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.issue-config-form fieldset {
+  margin: 0;
+  padding: 10px;
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.issue-config-form legend {
+  padding: 0 5px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.issue-config-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 33px;
+  overflow-wrap: anywhere;
+}
+.issue-config-check input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.issue-config-picker,
+.issue-config-order {
+  max-height: 210px;
+  overflow: auto;
+  padding-inline: 4px;
+  padding-block: 4px;
+}
+.issue-config-order,
+.issue-config-preview {
+  margin: 0;
+  list-style: none;
+}
+.issue-config-order li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.issue-config-order li:last-child {
+  border-bottom: 0;
+}
+.issue-config-order li > span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.issue-config-order button[aria-disabled='true'] {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+.issue-config-form .notice,
+.issue-config-dialog-body .notice {
+  margin: 0;
+}
+.issue-config-form-actions {
+  margin-top: 4px;
+}
+.issue-config-project-schemes > .panel {
+  padding: 14px;
+}
+.issue-config-project-schemes .issue-config-description {
+  margin-top: 8px;
+}
+.issue-config-preview {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin-top: 10px;
+}
+.issue-config-preview li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.issue-config-preview li + li {
+  border-top: 1px solid var(--border);
+}
+.issue-config-preview .badge {
+  flex: none;
+}
+.issue-config-project .issue-config-replacements {
+  margin-top: 14px;
+}
+
+@container (max-width: 680px) {
+  .issue-config-table,
+  .issue-config-table tbody {
+    display: block;
+  }
+  .issue-config-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .issue-config-table-panel .issue-config-table tbody > tr {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border: 0;
+  }
+  .issue-config-table-panel .issue-config-table tbody > tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .issue-config-table td,
+  .issue-config-table .issue-config-actions-cell,
+  .issue-config-table .issue-config-position {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .issue-config-table-panel .issue-config-table td:has(.issue-config-mobile-label) {
+    display: grid;
+    grid-template-columns: minmax(7rem, 36%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+  }
+  .issue-config-mobile-label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .issue-config-table .issue-config-name-cell {
+    order: -1;
+    margin-block-end: 4px;
+  }
+  .issue-config-table .issue-config-actions-cell {
+    padding-block-start: 4px;
+  }
+  .issue-config-project-schemes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .issue-config-dialog > header {
+    padding: 9px 12px;
+  }
+  .issue-config-dialog-body {
+    padding: 12px;
+  }
+  .issue-config-members {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .issue-config-fields {
+    gap: 8px;
+  }
+}
+
+.issue-config-replacement {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.issue-config-usage {
+  font-size: 13px;
+}
+
+.issue-config-migration {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+  padding: 14px;
+}
+
+.issue-config-migration-heading,
+.issue-config-migration-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.issue-config-migration progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+
+.issue-config-migration .btn {
+  margin-block: 8px 0;
+}

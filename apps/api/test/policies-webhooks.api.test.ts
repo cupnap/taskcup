@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import type {AccessPolicySettings,WebhookDelivery,WebhookSubscription} from '@taskcup/shared';
+import {issueFixture,response} from './issues-fixture';
+import {deliveries,until,webhookReceiver,withWebhookEnv} from './fixtures/webhooks';
+
+test('policy webhooks disclose only event fields, recheck delivery rights and journal access; audit records the administrator',async t=>{
+  withWebhookEnv(t);
+  const f=await issueFixture(t);
+  await f.db.pool.query('UPDATE users SET sysadmin=true WHERE id=$1',[f.admin.id]);
+  const receiver=await webhookReceiver(t,({reply})=>reply.writeHead(204).end());
+  const events=['policies.settings.changed','policies.guest.changed','policies.classification.changed'];
+  const input={name:'Реестр изменений политик',url:receiver.url,events};
+  const project='/projects/'+f.main.id;
+  const sub=await response<{item:WebhookSubscription}>(await f.request(f.admin,'/admin/webhooks','POST',input),201);
+  await response(await f.request(f.admin,project+'/webhooks','POST',input),400);
+  const settings=await response<AccessPolicySettings>(await f.request(f.admin,'/admin/policies'),200);
+  await response(await f.request(f.admin,'/admin/policies','PUT',{...settings,ipAllowlist:['127.0.0.1']}),200);
+  await response(await f.request(f.admin,'/admin/policies/guests/'+f.viewer.id,'PUT',{projectId:f.main.id}),200);
+  await response(await f.request(f.admin,project+'/classification','PUT',{classification:'internal'}),200);
+  await until(async()=> (await deliveries(f,sub.item.id)).filter(row=>row.status==='delivered').length===3||undefined,'policy events');
+  const object=(name:string)=>receiver.requests.find(r=>r.body.event===name)?.body.objects;
+  assert.deepEqual(object(events[0]!),[{kind:'access-policy',version:settings.version+1}]);
+  assert.deepEqual(object(events[1]!),[{kind:'guest-assignment',id:f.viewer.id}]);
+  assert.deepEqual(object(events[2]!),[{kind:'project-classification',id:f.main.id,classification:'internal'}]);
+  const journal='/admin/webhooks/'+sub.item.id+'/deliveries';
+  const list=await response<{items:WebhookDelivery[]}>(await f.request(f.admin,journal),200);
+  assert.equal(list.items.length,3);
+  const audit=await f.db.pool.query("SELECT actor_id FROM audit_entries WHERE action='policies.manage'");
+  assert.deepEqual(audit.rows.map(row=>row.actor_id),[f.admin.id,f.admin.id,f.admin.id]);
+  await f.db.pool.query('UPDATE webhook_subscriptions SET actor_id=$2 WHERE id=$1',[sub.item.id,f.viewer.id]);
+  await response(await f.request(f.admin,journal+'/'+list.items.find(row=>row.eventType===events[0])!.id),404);
+});

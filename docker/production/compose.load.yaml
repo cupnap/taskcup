@@ -1,0 +1,21 @@
+x-load-cpus: &load-cpus
+  cpuset: "${LOAD_CPUS:?Set LOAD_CPUS to the CPU list reserved for the load stand}"
+
+services:
+  database:
+    <<: *load-cpus
+  migrate:
+    <<: *load-cpus
+  api-a:
+    <<: *load-cpus
+    healthcheck: &api-load-health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  api-b:
+    <<: *load-cpus
+    healthcheck: *api-load-health
+  edge:
+    <<: *load-cpus
+    volumes:
+      - ${TASKCUP_TEST_DIR}/load/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+  k6:
+    <<: *load-cpus

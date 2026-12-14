@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "taskcup.name" . }}-proxy
+data:
+  haproxy.cfg: |
+    {{- $tls := ternary " ssl crt /etc/taskcup/proxy-tls/tls.pem ssl-min-ver TLSv1.2" "" (not (empty .Values.ingress.upstreamTLSSecret)) }}
+    global
+      log stdout format raw local0 warning
+      maxconn {{ .Values.proxy.maxConnections }}
+
+    defaults
+      mode http
+      timeout connect 3s
+      timeout queue {{ .Values.proxy.queueTimeoutMs }}ms
+      timeout http-request 10s
+      timeout http-keep-alive 10s
+      timeout client 75s
+      timeout server 75s
+      timeout tunnel 1h
+      http-error status 503 content-type application/json string '{"error":{"code":"SERVICE_UNAVAILABLE","message":"Service unavailable"}}' hdr Cache-Control no-store hdr Retry-After 1
+
+    frontend ingress
+      bind :8082{{ $tls }}
+      bind :8083{{ $tls }}
+      acl status_listener dst_port 8083
+      acl status_api path -m str /api/status /api/status/
+      acl status_document path -m str /status /status/ /frame-policy.js
+      acl immutable_asset path_reg '^/assets/([A-Za-z0-9][A-Za-z0-9_.-]*/)*[A-Za-z0-9][A-Za-z0-9_.-]*-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$'
+      http-request return status 204 if { path -m str /healthz } { method GET HEAD }
+      http-request deny deny_status 400 unless { req.hdr_cnt(Host) eq 1 } { hdr(host) -i {{ .Values.ingress.host }} {{ .Values.ingress.host }}:443 }
+      http-request deny deny_status 400 unless { req.hdr_cnt(X-Forwarded-For) eq 1 } { req.hdr_ip(X-Forwarded-For) -m found }
+      http-request deny deny_status 400 unless { req.hdr_cnt(X-Forwarded-Proto) eq 1 } { hdr(X-Forwarded-Proto) -i http https }
+      http-request redirect code 308 scheme https if { hdr(X-Forwarded-Proto) -i http }
+      http-request set-header X-Forwarded-For %[req.hdr_ip(X-Forwarded-For)]
+      http-request set-header X-Forwarded-Proto https
+      http-request del-header Forwarded
+      http-request del-header X-Forwarded-Host
+      http-request del-header X-Forwarded-Port
+      http-request del-header X-Taskcup-Directory-Principal
+      http-request del-header X-Taskcup-Directory-Time
+      http-request del-header X-Taskcup-Directory-Nonce
+      http-request del-header X-Taskcup-Directory-Proof
+      http-request deny deny_status 405 if status_listener !{ method GET HEAD }
+      http-request deny deny_status 404 if status_listener !status_api !status_document !immutable_asset
+      http-after-response set-header Strict-Transport-Security max-age=31536000
+      use_backend status_api if status_listener status_api
+      use_backend status_web if status_listener
+      use_backend realtime if { path_reg -i ^/socket\.io(/|$) }
+      use_backend api if { path_reg -i ^/(api|rest|mcp|metrics|socket\.io|\.well-known)(/|$) }
+      default_backend web
+
+    frontend admission
+      bind 127.0.0.1:8081
+      acl check_method method GET HEAD
+      acl check_path path -m str /api/policies/admission /api/status
+      http-request deny unless check_method check_path
+      use_backend status_api if { path -m str /api/status }
+      default_backend api
+
+    backend api
+      server api 127.0.0.1:3000 maxconn {{ .Values.proxy.apiConnectionsPerPod }}
+
+    backend realtime
+      server api 127.0.0.1:3000 maxconn {{ .Values.proxy.websocketConnectionsPerPod }}
+
+    backend web
+      server web 127.0.0.1:8080
+
+    backend status_api
+      option httpchk
+      http-check send meth GET uri /api/health/live ver HTTP/1.1 hdr Host internal
+      http-check expect status 200
+      server api 127.0.0.1:3000 check inter 1s rise 1 fall 1
+
+    backend status_web
+      option httpchk
+      http-check send meth GET uri /healthz ver HTTP/1.1 hdr Host internal
+      http-check expect status 204
+      server web 127.0.0.1:8080 check inter 1s rise 1 fall 1

@@ -1,0 +1,60 @@
+.directory-sync { max-width: 1040px; min-width: 0; }
+.directory-sync-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+.directory-sync-nav a { padding: 7px 10px; color: var(--muted); border-radius: 5px; text-decoration: none; }
+.directory-sync-nav a:hover, .directory-sync-nav a[aria-current] { color: var(--selected-text); background: var(--selected); }
+.directory-sync-stack, .directory-sync-panel, .directory-sync-children { display: grid; gap: 14px; min-width: 0; }
+.directory-sync-panel :is(h2,h3,p) { margin: 0; }
+.directory-sync-panel :is(h2,h3,strong) { overflow-wrap: anywhere; }
+.directory-sync-section { display: grid; gap: 4px; }
+.directory-sync-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.directory-sync-heading > :first-child { min-width: 0; }
+.directory-sync-heading:has(> .icon-btn) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; }
+.directory-sync-records { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--border); }
+.directory-sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 11px; min-width: 0; }
+.directory-sync-row + .directory-sync-row { border-block-start: 1px solid var(--border); }
+.directory-sync-identity { display: flex; gap: 8px; align-items: center; flex: 1 1 180px; min-width: 0; }
+.directory-sync-mark { display: grid; place-items: center; flex: none; inline-size: 28px; block-size: 28px; border-radius: 5px; background: var(--selected); color: var(--selected-text); }
+.directory-sync-identity > .icon { flex: none; color: var(--muted); }
+.directory-sync-name { display: grid; gap: 3px; min-width: 0; }
+.directory-sync-meta { display: flex; gap: 4px 8px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.directory-sync-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.directory-sync-actions .text-btn { text-align: start; }
+.directory-sync-actions .icon-btn { min-inline-size: 32px; min-block-size: 32px; }
+.directory-sync-scim { display: flex; gap: 10px; padding: 11px; border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+.directory-sync-scim .icon { color: var(--muted); flex: none; }
+.directory-sync-scim code { display: inline-block; margin-inline-start: 8px; overflow-wrap: anywhere; }
+.directory-sync-scim p { margin: 4px 0 6px; }
+.directory-sync-panel .danger { color: var(--danger); }
+.directory-sync-fields, .directory-sync .perm-picker, .directory-sync-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; align-items: start; }
+.directory-sync .perm-picker, .directory-sync-picker { align-items: end; }
+.directory-sync :is(.field,input,select,textarea) { min-width: 0; max-width: 100%; }
+.directory-sync .field :is(input,select,textarea) { width: 100%; }
+.directory-sync .field small { overflow-wrap: anywhere; }
+:is(.directory-sync .perm-picker,.directory-sync-picker) > :not(.field) { justify-self: start; grid-column: 1 / -1; }
+.directory-sync-check { display: flex; align-items: start; gap: 8px; }
+.directory-sync-check input { margin: 3px 0 0; accent-color: var(--accent); }
+.directory-sync-connection { display: grid; gap: 8px; justify-items: start; }
+.directory-sync-connection .perm-picker { width: 100%; }
+.directory-sync-fieldset { display: grid; gap: 11px; margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+.directory-sync-fieldset legend { padding-inline: 4px; font-weight: 600; }
+.directory-sync-advanced summary { cursor: pointer; }
+.directory-sync-advanced code { display: block; overflow-wrap: anywhere; }
+.directory-sync-advanced[open] > :not(summary) { margin-top: 10px; }
+.directory-sync-children { border-top: 1px solid var(--border); padding-top: 13px; }
+.directory-sync-children .directory-sync-heading { justify-content: flex-start; }
+.directory-sync-children .text-btn { justify-self: start; }
+.directory-sync-add-child { display: grid; gap: 10px; }
+.directory-sync-add-child > .btn { justify-self: start; }
+.directory-sync-panel > .text-btn { justify-self: start; }
+.directory-sync-create-entry { align-self: end; justify-self: start; }
+.directory-sync-write-form { display: grid; gap: 11px; border-block-start: 1px solid var(--border); padding-block-start: 12px; }
+.directory-sync-conflict > .directory-sync-name { flex: 1 1 220px; overflow-wrap: anywhere; }
+.directory-sync-conflict .btn[aria-pressed="true"] { background: var(--selected); color: var(--selected-text); }
+@media (max-width: 650px) {
+  .directory-sync-panel { padding: 12px; }
+  .directory-sync-fields, .directory-sync .perm-picker, .directory-sync-picker { grid-template-columns: minmax(0,1fr); }
+  .directory-sync-row { align-items: flex-start; }
+  .directory-sync-actions { flex-basis: 100%; }
+  .directory-sync-actions .text-btn { min-block-size: 32px; }
+  .directory-sync-scim code { display: block; margin-inline-start: 0; }
+}

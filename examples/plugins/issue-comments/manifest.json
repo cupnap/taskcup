@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "key": "issue-comments",
+  "name": "Отметка о получении",
+  "version": "1.0.0",
+  "author": "Taskcup",
+  "description": "Добавляет комментарий при создании задачи в выбранном проекте.",
+  "kind": "remote",
+  "baseUrl": "http://plugin-comments:3201",
+  "scopes": ["write"],
+  "events": ["issue.created"],
+  "modules": []
+}

@@ -1,0 +1,411 @@
+.components-screen {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.components-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.components-heading h2 {
+  margin: 0 0 4px;
+}
+
+.components-heading p,
+.components-item-description,
+.component-form p {
+  margin: 0;
+}
+
+.components-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(9rem, 12rem);
+  align-items: end;
+  gap: 10px;
+}
+
+.components-screen > .table-panel,
+.components-screen > .notice {
+  margin: 0;
+}
+
+.components-screen > .text-btn {
+  justify-self: start;
+}
+
+.components-table {
+  table-layout: fixed;
+}
+
+.components-table th,
+.components-table td {
+  padding: 10px 12px;
+}
+
+.components-table th:first-child {
+  width: 39%;
+}
+
+.components-table th:nth-child(4) {
+  width: 64px;
+}
+
+.components-table th:nth-child(5) {
+  width: 84px;
+}
+
+.components-table td {
+  overflow-wrap: anywhere;
+}
+
+.components-item-title,
+.components-lead,
+.component-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.components-item-title strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.components-item-description {
+  margin-top: 3px;
+  white-space: pre-wrap;
+}
+
+.components-lead {
+  flex-wrap: nowrap;
+}
+
+.component-lead-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 4px;
+  color: light-dark(#805300, #f8c35c);
+  font-size: 12px;
+}
+
+.component-lead-warning .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.components-table td .avatar {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  font-size: 11px;
+}
+
+.components-mobile-label {
+  display: none;
+}
+
+.components-actions {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.components-actions > .notice {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 0;
+  top: 100%;
+  width: max-content;
+  max-width: min(17rem, 68vw);
+  margin: 3px 0 0;
+}
+
+.components-action-menu {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 0;
+  top: 100%;
+  display: grid;
+  width: max-content;
+  min-width: 10rem;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.components-action-menu button {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.components-action-menu button:hover {
+  background: var(--soft);
+}
+
+.components-action-menu .component-delete,
+.btn.component-delete {
+  color: var(--danger);
+}
+
+.btn.component-delete {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.component-form {
+  display: grid;
+  gap: 14px;
+}
+
+.component-form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.component-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.component-default {
+  display: grid;
+  gap: 8px 14px;
+  grid-template-columns: minmax(0, 28rem) auto;
+  align-items: start;
+  justify-content: start;
+  padding: 14px;
+}
+
+.component-default > button {
+  margin-top: 24px;
+}
+
+.component-default .notice,
+.component-form .notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.component-picker {
+  display: grid;
+  gap: 7px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.component-picker legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 590;
+}
+
+.component-picker-summary {
+  display: list-item;
+  width: fit-content;
+  padding: 5px 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.component-picker-content {
+  display: grid;
+  gap: 7px;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.component-picker-content > .text-btn {
+  justify-self: start;
+}
+
+.component-picker input[type='search'] {
+  width: 100%;
+}
+
+.component-picker-options {
+  display: grid;
+  max-height: 168px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.component-picker-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 3px 4px;
+  overflow-wrap: anywhere;
+}
+
+.component-picker-options input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.component-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--soft);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.component-chip[data-archived='true'] {
+  color: var(--muted);
+}
+
+.component-chip small {
+  margin-inline-start: 2px;
+  font-size: inherit;
+}
+
+@container (max-width: 650px) {
+  .components-table,
+  .components-table tbody {
+    display: block;
+  }
+
+  .components-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .components-table-panel .components-table tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 8px;
+    padding: 10px 12px;
+    border: 0;
+  }
+
+  .components-table-panel .components-table tbody > tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .components-table td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .components-table .components-item {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .components-table .components-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .components-table .components-table-meta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(7rem, 44%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .components-mobile-label {
+    display: block;
+    color: var(--muted);
+  }
+
+  .component-default {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .component-default > button {
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
+@container (max-width: 400px) {
+  .components-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(95px, 31%);
+  }
+}
+
+@media (max-width: 550px) {
+  .component-form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.component-chip .component-chip-remove {
+  width: 24px;
+  min-height: 24px;
+  padding: 3px;
+}
+
+.component-chip-remove .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.issue-dialog:has(.component-picker) {
+  scroll-padding-block: 50px 60px;
+}
+
+.issue-create-body:has(.component-picker) .issue-actions-end {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: 0 -16px -17px;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.component-transfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-block: 6px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.component-transfer .notice {
+  flex-basis: 100%;
+}

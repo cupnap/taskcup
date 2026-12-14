@@ -1,0 +1,15 @@
+{
+  "extension.description": "TQL-Abfragen ausführen, Taskcup-Vorgänge erstellen und aktualisieren und daraus Git-Branches erstellen.",
+  "command.connect": "Taskcup verbinden",
+  "command.disconnect": "Taskcup trennen",
+  "command.search": "Vorgänge suchen",
+  "command.issue": "Vorgang nach Schlüssel suchen",
+  "command.pullRequests": "Verknüpfte Pull Requests anzeigen",
+  "command.myIssues": "Meine Vorgänge",
+  "command.tql": "TQL-Abfrage ausführen",
+  "command.create": "Vorgang erstellen",
+  "command.transition": "Vorgangsstatus ändern",
+  "command.assign": "Vorgang zuweisen",
+  "command.comments": "Vorgangskommentare anzeigen",
+  "command.branch": "Branch aus Vorgang erstellen"
+}

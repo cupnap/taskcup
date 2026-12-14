@@ -1,0 +1,165 @@
+.panel,
+.table-panel,
+.empty {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.panel {
+  padding: 22px 24px;
+}
+.panel > h2 {
+  margin-bottom: 18px;
+}
+.form-column {
+  max-width: 660px;
+}
+.form-column > .panel + .panel {
+  margin-top: 18px;
+}
+.table-panel {
+  margin-top: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  border-radius: inherit;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+thead th {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 60%, var(--soft));
+}
+th,
+td {
+  padding: 12px 18px;
+  vertical-align: middle;
+}
+th:first-child {
+  border-start-start-radius: 10px;
+}
+th:last-child {
+  border-start-end-radius: 10px;
+}
+td {
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.project-cell,
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text);
+}
+.project-cell > span:last-child,
+.person > div {
+  min-width: 0;
+}
+.project-cell strong,
+.person strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.project-cell small,
+.person small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.project-cell small {
+  max-width: 42ch;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.projects-table td:first-child {
+  width: 45%;
+}
+code {
+  font:
+    600 11px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: var(--tracking-panel-label, normal);
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.badge:before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge.live {
+  color: var(--selected-text);
+  background: var(--selected);
+}
+.empty {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+}
+.empty > .btn {
+  margin-top: 16px;
+}
+.empty-icon,
+.auth-symbol {
+  width: 43px;
+  height: 43px;
+  background: var(--selected);
+  color: var(--selected-text);
+  margin-bottom: 15px;
+}
+.empty p,
+.intro,
+.profile-heading p,
+.share-panel p,
+.muted,
+.loading,
+.share-panel small {
+  color: var(--muted);
+}
+.empty p {
+  margin-top: 6px;
+  max-width: 440px;
+}
+.compact-empty {
+  min-height: 0;
+  padding: 32px 20px;
+  margin-top: 14px;
+}
+.compact-empty h2 {
+  font-size: 15px;
+}

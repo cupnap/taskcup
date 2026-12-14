@@ -1,0 +1,15 @@
+{
+  "extension.description": "TQL sorguları çalıştırın, Taskcup görevleri oluşturup güncelleyin ve bunlardan Git dalları oluşturun.",
+  "command.connect": "Taskcup’a bağlan",
+  "command.disconnect": "Taskcup bağlantısını kes",
+  "command.search": "Görevleri ara",
+  "command.issue": "Anahtara göre görev bul",
+  "command.pullRequests": "Bağlı çekme isteklerini göster",
+  "command.myIssues": "Görevlerim",
+  "command.tql": "TQL sorgusu çalıştır",
+  "command.create": "Görev oluştur",
+  "command.transition": "Görev durumunu değiştir",
+  "command.assign": "Görev ata",
+  "command.comments": "Görev yorumlarını göster",
+  "command.branch": "Görevden dal oluştur"
+}

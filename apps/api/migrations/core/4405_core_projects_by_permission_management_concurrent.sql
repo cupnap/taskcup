@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY IF NOT EXISTS projects_by_permission_management ON projects(management,permission_scheme_id,id) INCLUDE(access_mode) WHERE management='company' OR (management='team' AND access_mode<>'private');

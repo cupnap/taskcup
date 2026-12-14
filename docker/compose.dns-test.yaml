@@ -1,0 +1,13 @@
+services:
+  dns-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    command: ["node", "apps/api/test/sso-dns-fixture.cjs"]
+    volumes:
+      - .:/work:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8053/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20

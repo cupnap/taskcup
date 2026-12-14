@@ -1,0 +1,16 @@
+services:
+  teams-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    command: ["node", "/fixture.mjs"]
+    volumes:
+      - ./docker/teams-fixture.mjs:/fixture.mjs:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8054/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  tools:
+    environment:
+      OUTBOUND_ALLOWLIST: "teams-fixture,${OUTBOUND_ALLOWLIST:-}"

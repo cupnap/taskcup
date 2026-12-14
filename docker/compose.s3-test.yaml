@@ -1,0 +1,18 @@
+services:
+  attachment-s3:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+    command: ["node", "docker/attachment-s3-fixture.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9010/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  tools:
+    environment:
+      ATTACHMENT_S3_FIXTURE: http://attachment-s3:9010

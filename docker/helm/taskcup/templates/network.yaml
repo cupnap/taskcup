@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "taskcup.name" . }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "taskcup.selector" . | nindent 4 }}
+  ports:
+    - name: {{ include "taskcup.backendPort" . }}
+      port: 8082
+      targetPort: proxy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "taskcup.name" . }}-status
+spec:
+  type: ClusterIP
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "taskcup.selector" . | nindent 4 }}
+  ports:
+    - name: {{ include "taskcup.backendPort" . }}
+      port: 8083
+      targetPort: public-status
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "taskcup.name" . }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      secretName: {{ .Values.ingress.tlsSecret | quote }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          {{- $statusPaths := dict "/status" "Exact" "/status/" "Exact" "/api/status" "Exact" "/api/status/" "Exact" "/frame-policy.js" "ImplementationSpecific" "/assets" "Prefix" }}
+          {{- range $path, $pathType := $statusPaths }}
+          - path: {{ $path | quote }}
+            pathType: {{ $pathType }}
+            backend:
+              service:
+                name: {{ include "taskcup.name" $ }}-status
+                port:
+                  name: {{ include "taskcup.backendPort" $ }}
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "taskcup.name" . }}
+                port:
+                  name: {{ include "taskcup.backendPort" . }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "taskcup.name" . }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "taskcup.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.ingress.controllerLabels | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 8082}
+        - {protocol: TCP, port: 8083}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "taskcup.name" . }}
+spec:
+  minAvailable: {{ sub .Values.replicas 1 }}
+  selector:
+    matchLabels:
+      {{- include "taskcup.selector" . | nindent 6 }}

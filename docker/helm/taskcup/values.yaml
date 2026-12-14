@@ -1,0 +1,54 @@
+# Merge environment-specific values for each immutable release.
+releaseVersion: ""
+replicas: 2
+images:
+  api: ""
+  web: ""
+  proxy: "haproxy:3.0-alpine"
+  pullSecrets: []
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""
+  # Optional backend TLS certificate and private key in one Secret key tls.pem.
+  upstreamTLSSecret: ""
+  controllerNamespace: ""
+  controllerLabels: {}
+  annotations: {}
+database:
+  # Configure the external PostgreSQL endpoint with tcp_keepalives_idle=10,
+  # tcp_keepalives_interval=5, tcp_keepalives_count=3 and tcp_user_timeout=15000.
+  secretName: ""
+  # Optional separate Secret with an owner-role DATABASE_URL for migrations.
+  migrationSecretName: ""
+  # Optional ConfigMap with key ca.crt for a private PostgreSQL CA.
+  caConfigMap: ""
+runtimeSecret: ""
+attachments:
+  claim: ""
+assets:
+  claim: ""
+# Environment keys such as database pool sizes and queue guardrails.
+# Use the runtime Secret for TASKCUP_SECRET_ACTIVE_KEY, TASKCUP_SECRET_KEYS and the optional TASKCUP_SETUP_CODE.
+apiEnv:
+  TASKCUP_SCHEDULER_LEASE_MS: "45000"
+  TASKCUP_OUTBOX_LIVENESS_GRACE_MS: "10000"
+proxy:
+  maxConnections: 2048
+  apiConnectionsPerPod: 128
+  websocketConnectionsPerPod: 512
+  queueTimeoutMs: 5000
+resources:
+  api:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  web:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  proxy:
+    requests: {cpu: 100m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  migration:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {memory: 1Gi}

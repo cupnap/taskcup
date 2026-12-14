@@ -1,0 +1,543 @@
+.backlog {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding-bottom: 22px;
+}
+
+.backlog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.backlog-create-sprint { margin-inline-start: auto; }
+
+.backlog-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--selected-text);
+}
+
+.backlog-selection strong {
+  font-size: 13px;
+  padding: 0 4px;
+}
+
+.backlog-selection p {
+  flex-basis: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.backlog-grid {
+  display: grid;
+  grid-template-columns: minmax(170px, 218px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.backlog-grid .backlog-filters-toggle { display: none; }
+
+.backlog-epics,
+.backlog-group {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.backlog-epics {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.backlog-epics-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+}
+
+.backlog-epics-heading .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.backlog-epic-list { display: grid; gap: 5px; }
+
+.backlog-epic-filter {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 33px;
+  padding: 6px 9px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  text-align: start;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.backlog-epic-filter:hover { background: var(--soft); }
+
+.backlog-epic-filter[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+
+.backlog-epic-filter[data-accepts-epic-drop] {
+  border-color: var(--ring);
+  border-style: dashed;
+}
+
+.backlog-epic-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  border-color: var(--border);
+  padding: 8px 9px;
+}
+
+.backlog-epic-key {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.backlog-epic-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog-epic-progress progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.backlog-epic-progress progress::-webkit-progress-bar { background: var(--soft); }
+.backlog-epic-progress progress::-webkit-progress-value { background: var(--accent); }
+.backlog-epic-progress progress::-moz-progress-bar { background: var(--accent); }
+
+.backlog-groups {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+
+.backlog-group[data-drop-target] {
+  border-color: var(--ring);
+  outline: 1px solid var(--ring);
+}
+
+.backlog-group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 15px;
+  padding: 10px 13px;
+  border-radius: 8px 8px 0 0;
+  background: var(--soft);
+}
+
+.backlog-group-heading:has(.backlog-group-toggle[aria-expanded="false"]) {
+  border-radius: 8px;
+}
+
+.backlog-group-main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.backlog-group-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding-block: 2px;
+  padding-inline: 0 3px;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.backlog-group-toggle .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.backlog-group-toggle[aria-expanded="true"] .icon { rotate: 90deg; }
+.backlog-group-toggle[aria-expanded="true"] .icon:dir(rtl) { scale: none; }
+
+.backlog-sprint-meta,
+.backlog-totals,
+.backlog-group-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.backlog-sprint-meta {
+  padding-inline-start: 22px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.backlog-sprint-state {
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 620;
+}
+
+.backlog-sprint-state[data-active] {
+  background: var(--selected);
+  color: var(--selected-text);
+  border-color: transparent;
+}
+
+.backlog-totals {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 590;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog-totals span {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.backlog-group-actions .btn { min-height: 32px; padding: 4px 9px; }
+
+.backlog-sprint-goal {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.backlog-group-items { min-width: 0; }
+.backlog-group-items > .notice { margin: 8px; }
+
+.backlog-rows,
+.backlog-subtasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backlog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  min-height: 44px;
+  padding-block: 5px;
+  padding-inline: 12px 8px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.backlog-sprint-goal + div .backlog-rows > .backlog-item:first-child > .backlog-row { border-top: 0; }
+.backlog-item:last-child > .backlog-row:only-child { border-radius: 0 0 8px 8px; }
+.backlog-subtasks {
+  margin-inline-start: 19px;
+  border-inline-start: 1px solid var(--border);
+}
+.backlog-subtasks .backlog-row { min-height: 36px; }
+.backlog-row:hover { background: color-mix(in srgb, var(--soft), var(--surface) 35%); }
+.backlog-row[data-selected] { background: var(--selected); }
+.backlog-row[data-dragging] { opacity: 0.6; }
+
+.backlog-row[data-drop-position="before"]::before,
+.backlog-row[data-drop-position="after"]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--ring);
+}
+.backlog-row[data-drop-position="before"]::before { top: -1px; }
+.backlog-row[data-drop-position="after"]::after { bottom: -1px; }
+
+.backlog-checkbox {
+  accent-color: var(--accent);
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+}
+.backlog-select { display: inline-flex; align-items: center; justify-content: center; }
+
+.backlog-card-type { flex: none; color: var(--accent); }
+.backlog-card-type .icon { width: 15px; height: 15px; }
+.backlog-card-type[data-icon="bolt"] { color: light-dark(#754794, #d4a8f4); }
+.backlog-card-type[data-icon="bug"] { color: var(--danger); }
+
+.backlog-issue-link {
+  display: flex;
+  flex: 1 1 100px;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.backlog-issue-link code {
+  flex: none;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 12px;
+}
+
+.backlog-issue-link span { min-width: 0; }
+
+.backlog-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  max-width: 44%;
+}
+
+.backlog-epic-tag {
+  max-width: 13ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: light-dark(#f2eaf9, #3f304b);
+  color: light-dark(#5e2b7f, #edcaf9);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.backlog-card-meta .issue-status {
+  display: inline-block;
+  max-width: 17ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.backlog-card-points {
+  max-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 24px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.backlog-card-avatar {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-radius: 50%;
+}
+
+.backlog-card-avatar .icon { width: 16px; height: 16px; }
+.backlog-card-avatar .avatar { width: 24px; height: 24px; font-size: 10px; }
+
+.backlog-card-actions {
+  position: relative;
+  flex: none;
+}
+
+.backlog-card-actions summary { list-style: none; }
+.backlog-card-actions summary::-webkit-details-marker { display: none; }
+
+.backlog-card-actions .popover { min-width: 224px; z-index: 3; }
+.backlog-card-actions .icon-btn { width: 29px; min-height: 29px; }
+
+.backlog-empty,
+.backlog-epics-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.backlog-empty { padding: 12px 14px; }
+.backlog-epics-empty { padding: 6px 8px; }
+
+.backlog-disabled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.backlog-more { padding: 4px 12px; }
+
+.backlog-dialog-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.backlog-dialog-form select {
+  width: 100%;
+  padding-inline-end: 32px;
+  text-overflow: ellipsis;
+}
+
+.backlog-dialog-actions { justify-content: flex-end; }
+
+@media (max-width: 1050px) {
+  .backlog-card-meta { max-width: 42%; }
+  .backlog-epic-tag { display: none; }
+  .backlog-grid { grid-template-columns: minmax(150px, 185px) minmax(0, 1fr); }
+  .backlog-issue-link { flex-wrap: wrap; gap: 1px 7px; }
+}
+
+@media (max-width: 700px) {
+  .backlog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .backlog-grid .backlog-filters-toggle {
+    display: flex;
+    justify-content: flex-start;
+    min-height: 44px;
+  }
+  .backlog-filters-toggle .icon:last-child { margin-inline-start: auto; }
+  .backlog-filters-toggle[aria-expanded="true"] .icon:last-child { rotate: 90deg; }
+  .backlog-filters-toggle[aria-expanded="true"] .icon:last-child:dir(rtl) { scale: none; }
+  .backlog-filters-count {
+    padding: 2px 6px;
+    background: var(--selected);
+    color: var(--selected-text);
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .backlog-sidebar[data-mobile-open="false"] { display: none; }
+  .backlog-epics { gap: 7px; padding: 8px 9px; }
+
+  .backlog-epic-list {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 3px 2px 4px;
+  }
+
+  .backlog-epic-filter { width: auto; flex: 0 0 auto; min-height: 44px; border-color: var(--border); }
+  .backlog-epic-entry { width: clamp(130px, 42vw, 170px); }
+  .backlog-epics-empty { min-width: 12ch; }
+  .backlog-group-heading { gap: 7px; }
+
+  .backlog-row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 4px 7px;
+    padding: 6px 8px;
+  }
+
+  .backlog-issue-link { grid-column: 3; grid-row: 1; padding-block: 5px; }
+  .backlog-card-type { grid-column: 2; grid-row: 1; }
+  .backlog-select { grid-column: 1; grid-row: 1; min-width: 28px; min-height: 44px; }
+  .backlog-checkbox { width: 18px; height: 18px; }
+
+  .backlog-card-meta {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    max-width: none;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .backlog-epic-tag { display: inline-block; }
+  .backlog-card-actions { grid-column: 4; grid-row: 1; justify-self: end; }
+  .backlog-card-actions .icon-btn { width: 44px; min-height: 44px; }
+  .backlog-card-actions .popover button { min-height: 44px; }
+}
+
+.backlog-sidebar {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.backlog-versions-heading .icon-btn {
+  margin-inline-start: auto;
+}
+
+.backlog-version-status,
+.backlog-versions-link {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.backlog-versions-link {
+  padding: 4px;
+  color: var(--accent);
+}
+
+.backlog-epic-filter[data-accepts-version-drop] {
+  border-color: var(--ring);
+  border-style: dashed;
+}
+
+.backlog-epic-filter[data-version-drop-target] {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+@media (max-width: 700px) {
+  .backlog-sidebar { gap: 10px; }
+
+  .backlog-versions .backlog-epic-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
+    max-height: 205px;
+    overflow-y: auto;
+  }
+
+  .backlog-versions .backlog-epic-filter { width: auto; }
+  .backlog-versions .backlog-epics-empty { grid-column: 1 / -1; }
+}

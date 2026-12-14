@@ -1,0 +1,25 @@
+import type {Dictionary} from '../../i18n';
+
+export const scheduleMessages = {
+  calendar: ['Календарь', 'Calendar'],
+  'calendar.unscheduled': ['Без срока', 'Unscheduled'],
+  'calendar.emptyUnscheduled': ['У всех найденных задач есть срок.', 'All matching work has a due date.'],
+  'calendar.emptyDay': ['На этот день задачи не запланированы.', 'No work is scheduled for this day.'],
+  'calendar.search': ['Поиск по задачам', 'Search work items'],
+  'calendar.assignedToMe': ['Назначено мне', 'Assigned to me'],
+  'calendar.edit': ['Изменить даты задачи {issue}', 'Change dates for {issue}'],
+  'calendar.dates': ['Даты задачи {issue}', 'Dates for {issue}'],
+  'calendar.range': ['{start} — {due}', '{start} – {due}'],
+  'calendar.startHandle': ['Перенести начало задачи {issue}', 'Move the start of {issue}'],
+  'calendar.dueHandle': ['Перенести срок задачи {issue}', 'Move the deadline of {issue}'],
+  'calendar.overdue': ['Просрочена', 'Overdue'],
+  'calendar.dayCount': ['{day}, задач: {count}', '{day}, work items: {count}'],
+  'calendar.hiddenBars': ['+{count}', '+{count}'],
+  'calendar.moreMonth': ['Загрузить ещё задачи месяца', 'Load more work for this month'],
+  'calendar.create': ['Создать на эту дату', 'Create on this date'],
+  'calendar.created': ['Создана задача {issue}', 'Created {issue}'],
+  'calendar.fullCreate': ['Полная форма', 'Full form'],
+  'calendar.today': ['Сегодня', 'Today'],
+  'calendar.moreAssignees': ['Ещё исполнители', 'More assignees'],
+  'calendar.invalidOrder': ['Дата начала должна быть не позже срока.', 'The start date must be on or before the due date.'],
+} satisfies Dictionary;

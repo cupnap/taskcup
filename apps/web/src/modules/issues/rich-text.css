@@ -1,0 +1,20 @@
+.issue-description .issue-inline-value > div:first-child { flex: 1; }
+.issue-description-view[data-editable] { cursor: text; border-radius: 4px; margin: -4px; padding: 4px; }
+.issue-description-view[data-editable]:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.issue-description-view :is(a, button, input, summary, select, label) { cursor: pointer; }
+.issue-description-view .links-preview { margin-block-start: .55rem; }
+.issue-description-editor, .issue-comment-form { min-width: 0; }
+.issue-text-field { display: grid; gap: 6px; min-width: 0; }
+.issue-comment-placeholder {
+  min-height: 36px;
+  padding: 7px 11px;
+  color: var(--muted);
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  cursor: text;
+}
+.issue-comment-placeholder:hover { border-color: color-mix(in srgb, var(--text) 30%, var(--border)); }
+.issue-comment-placeholder:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }

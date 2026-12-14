@@ -1,0 +1,370 @@
+{
+  "zoom": "Voir en taille réelle",
+  "title": "Taskcup : gestionnaire de tickets gratuit sur votre serveur",
+  "desc": "Gestionnaire de tickets gratuit et open source avec tableaux, sprints, workflows, automatisation, recherche et suivi du temps. Il tourne sur votre serveur, quel que soit le nombre d’utilisateurs.",
+  "skip": "Aller au contenu",
+  "nav": [
+    "Fonctionnalités",
+    "Comparer",
+    "Installer",
+    "Questions"
+  ],
+  "h1": "Un gestionnaire de tickets complet qui reste gratuit pour votre équipe",
+  "lead": "Taskcup réunit tableaux, sprints, workflows, automatisation, recherche et suivi du temps dans un seul outil open source. Il tourne sur votre serveur, quel que soit le nombre d’utilisateurs.",
+  "cta": "Installer Taskcup",
+  "cta2": "Voir le code source",
+  "boardAria": "Tableau de sprint dans Taskcup avec trois colonnes de tickets",
+  "askH": "Trouvez exactement les tickets qu’il vous faut",
+  "askP": "La recherche, les tableaux, les tableaux de bord, les abonnements et les règles d’automatisation utilisent le langage de requête TQL. Si vous préférez cliquer, le filtre simple suffit pour les recherches courantes.",
+  "searchAlt": "Recherche dans Taskcup avec une requête TQL et la liste des tickets correspondants",
+  "oneH": "Une seule édition",
+  "one": [
+    [
+      "Toutes les fonctionnalités sont incluses",
+      "L’authentification unique, le journal d’audit, les plans et l’automatisation sont inclus dans le même téléchargement que les tableaux."
+    ],
+    [
+      "Autant de personnes que nécessaire",
+      "Le code ne limite pas le nombre d’utilisateurs. La capacité de votre serveur fixe la limite."
+    ],
+    [
+      "Vos données restent chez vous",
+      "Les tickets, fichiers et comptes restent dans votre base PostgreSQL et votre espace de stockage."
+    ],
+    [
+      "Le code source est ouvert",
+      "La licence AGPL-3.0 vous permet de le lire, de l’exécuter et de le modifier."
+    ]
+  ],
+  "pledge": "Taskcup restera gratuit et ouvert. Il n’y aura jamais d’édition payante, de fonctions payantes ni de publicité, et vos données ne seront jamais vendues. L’auteur maintient et développe le projet avec toutes les personnes qui souhaitent l’aider. Il n’y a pas de service d’assistance, une réponse peut donc prendre un peu de temps.",
+  "allH": "Disponible dès le premier démarrage",
+  "all": [
+    [
+      "Tickets",
+      "Champs et écrans personnalisés, types de tickets, sous-tâches, liens, composants, versions et pièces jointes. Vous pouvez limiter la visibilité des commentaires, voter pour des tickets et les suivre."
+    ],
+    [
+      "Workflows",
+      "Dans l’éditeur visuel, vous pouvez définir des conditions, des valideurs, des approbations et des actions automatiques pour chaque transition."
+    ],
+    [
+      "Tableaux et sprints",
+      "Tableaux Scrum et Kanban, backlog, couloirs, filtres rapides, disposition des cartes et limites de travail en cours."
+    ],
+    [
+      "Planification",
+      "Chronologie, plans couvrant plusieurs projets, objectifs, publications et calendrier."
+    ],
+    [
+      "Rapports",
+      "Vous disposez de graphiques de burndown, de burnup, de vélocité, de flux cumulé et de contrôle, ainsi que de rapports sur les epics et les publications. Vous pouvez aussi créer vos propres rapports."
+    ],
+    [
+      "Automatisation",
+      "Règles avec déclencheurs, conditions, embranchements, planification, délais et webhooks. Les expressions de modèle permettent d’insérer les données de la règle."
+    ],
+    [
+      "Temps",
+      "Temps passé, estimations et feuille de temps hebdomadaire."
+    ],
+    [
+      "Développement",
+      "Vous retrouvez les branches, les commits, les pull requests et les builds de GitHub, GitLab, Bitbucket et Gitea à côté du ticket correspondant. Les commandes dans les messages de commit permettent d’ajouter un commentaire ou de consigner du temps de travail."
+    ],
+    [
+      "Chat et e-mail",
+      "Une intégration avec Slack et Microsoft Teams, des notifications par e-mail et la création de tickets à partir des messages reçus."
+    ],
+    [
+      "Accès",
+      "Schémas d’autorisations, niveaux de sécurité des tickets, connexion via OIDC et SAML, synchronisation d’annuaire, clés d’accès et second facteur."
+    ],
+    [
+      "Extensions",
+      "Des API REST et GraphQL, un serveur MCP pour les assistants IA, des plugins isolés et un SDK. Des extensions pour VS Code, les IDE JetBrains, Gmail et Outlook."
+    ],
+    [
+      "Importation",
+      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT et d’autres."
+    ],
+    [
+      "IA facultative",
+      "Vous pouvez générer des résumés et des brouillons de requêtes via votre propre endpoint OpenAI, Anthropic ou Ollama. OpenAI et Ollama permettent aussi la recherche sémantique. L’IA reste désactivée tant qu’un administrateur ne l’active pas."
+    ]
+  ],
+  "pair": {
+    "workflow": [
+      "Votre workflow sous forme de diagramme",
+      "Pour chaque transition, vous pouvez rendre un champ obligatoire, attendre une approbation ou déclencher une action. Vous modifiez le workflow dans un brouillon. Une fois le brouillon publié, les tickets existants passent aux nouveaux états.",
+      "Éditeur de workflows avec les états et les transitions"
+    ],
+    "backlog": [
+      "Le prochain sprint se prépare dans le backlog",
+      "Quand vous faites glisser des tickets dans un sprint, vous voyez tout de suite le nouveau total de points. Le rapport est prêt dès la fin du sprint.",
+      "Backlog avec le sprint en cours et les tickets à venir"
+    ]
+  },
+  "cmpH": "Huit outils comparés selon les mêmes critères",
+  "cmpAria": "Tableau comparatif à défilement horizontal",
+  "cmpCols": [
+    "Limites",
+    "Hébergement",
+    "Code source",
+    "Connexion via SAML",
+    "Workflow",
+    "Automatisation",
+    "Import",
+    "Appli iOS et Android"
+  ],
+  "cmpNote": "Vous avez repéré une erreur ? Signalez-la sur GitHub et nous corrigerons le tableau.",
+  "cmpSrc": "Sources",
+  "instH": "Trois commandes pour l’installer",
+  "copy": "Copier",
+  "copied": "Copié",
+  "steps": [
+    "Il vous faut Docker avec Compose, GNU Make et <code>jq</code>. Prévoyez aussi 8 Go de mémoire pour le premier build.",
+    "Lancez les commandes. Le premier build prend quelques minutes.",
+    "Ouvrez le lien privé affiché par la dernière commande et créez le compte administrateur. Le lien ne sert qu’une fois, pour éviter qu’un tiers ne prenne le contrôle d’une nouvelle installation."
+  ],
+  "prod": "Ces commandes lancent une version de développement pour découvrir Taskcup. Elle n’est accessible que depuis votre ordinateur. Si vous voulez utiliser Taskcup en équipe, suivez le <a href=\"{blob}docker/production/OPERATIONS.txt\">guide de mise en production</a>. Il explique comment configurer TLS, déployer plusieurs répliques, effectuer les mises à niveau, sauvegarder et restaurer. Vous trouverez aussi un <a href=\"{repo}/tree/main/docker/helm/taskcup\">chart Helm</a>.",
+  "wordP": "Une tasse de tâches. Chez Cupnap, les programmes sont rangés comme des tasses sur une étagère, chacune dédiée à un type de travail. Taskcup est la première.",
+  "knowH": "À lire avant de faire migrer votre équipe",
+  "know": [
+    [
+      "1.0.0 est la première publication accessible à tous",
+      "Les tests automatisés couvrent les autorisations, les mises à niveau et les installations avec 200 000 tickets. Taskcup n’a pas encore servi longtemps en production. Faites des sauvegardes et testez votre workflow sur une copie."
+    ],
+    [
+      "Pour certains outils, la migration ne se fait que par CSV",
+      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine et d’autres disposent de leur propre importateur. Pour Jira, Linear et YouTrack, importez les tickets par CSV puis reconfigurez vos workflows et vos tableaux."
+    ],
+    [
+      "L’IA a écrit les textes dans toutes les langues",
+      "Toute l’interface et tout le site sont disponibles en 15 langues. Certaines phrases peuvent encore manquer de naturel. Si vous en repérez une, corrigez-la sur GitHub. <a href=\"development/\">Comment nous avons choisi les langues</a>"
+    ],
+    [
+      "Vous gérez le serveur",
+      "Vous vous occupez des mises à jour, des sauvegardes et de l’accès depuis Internet. Le guide explique comment procéder dans chaque cas."
+    ]
+  ],
+  "nextH": "La suite",
+  "next": [
+    [
+      "Installer sans compiler",
+      "Grâce à des images prêtes à l’emploi, vous pourrez démarrer Taskcup sans le compiler sur votre machine."
+    ],
+    [
+      "Confortable sur téléphone",
+      "Vous pouvez déjà installer Taskcup depuis le navigateur et l’ouvrir comme une application. Nous voulons maintenant vérifier tous les écrans sur de vrais iPhone et téléphones Android."
+    ],
+    [
+      "Quitter Jira sans passer par CSV",
+      "Nous prévoyons de transférer directement les projets, avec leur historique, leurs workflows et leurs tableaux."
+    ]
+  ],
+  "nextP": "Ce sont des projets sans date, et leur ordre dépend de vos demandes.",
+  "nextLink": "Proposer une idée sur GitHub",
+  "faqH": "Questions",
+  "faq": [
+    [
+      "Une entreprise peut-elle l’utiliser gratuitement ?",
+      "Oui, pour n’importe quel usage et quel que soit le nombre de personnes. Taskcup est gratuit : il vous suffit d’avoir votre propre serveur."
+    ],
+    [
+      "Faut-il publier nos modifications ?",
+      "Si vous modifiez Taskcup et que d’autres personnes utilisent cette version via un réseau, l’AGPL exige que vous leur proposiez le code source de cette version. Vous n’avez pas cette obligation si vous exécutez une copie non modifiée. Si vous distribuez des copies, fournissez aussi le code source, qu’elles aient été modifiées ou non. Le SDK des plugins et les exemples sont sous licence MIT."
+    ],
+    [
+      "Taskcup peut-il remplacer notre outil actuel ?",
+      "Il couvre les tickets, les workflows, les tableaux, les sprints, les plans, les rapports, l’automatisation et les autorisations. Testez d’abord ce qui est indispensable à votre équipe sur une copie de vos données."
+    ],
+    [
+      "Taskcup envoie-t-il des données ailleurs ?",
+      "Taskcup n’envoie aucune statistique d’utilisation. Les données vont aux services auxquels un administrateur le connecte, comme l’e-mail, le chat, l’hébergement Git ou un fournisseur d’IA. Quand quelqu’un affiche un lien sous forme de carte dans un ticket, le serveur ouvre la page liée pour récupérer son titre et son image."
+    ],
+    [
+      "Où signaler un problème ?",
+      "Ouvrez un ticket sur GitHub. S’il s’agit d’une faille, suivez les instructions de <a href=\"{blob}SECURITY.md\">SECURITY.md</a> et gardez les détails confidentiels."
+    ]
+  ],
+  "foot": [
+    "Code source",
+    "Documentation",
+    "Licence AGPL-3.0",
+    "Sécurité"
+  ],
+  "legal": "Les noms des produits appartiennent à leurs propriétaires. Taskcup n’est affilié à aucun de ces produits. Les tickets des captures d’écran sont fictifs.",
+  "cmpIntro": "Le tableau présente les versions gratuites par ordre alphabétique. L’équipe de Taskcup l’a établi le 13&nbsp;décembre&nbsp;2026 à partir des pages des éditeurs. Vérifiez les conditions en vigueur avant de choisir.",
+  "cmpRows": {
+    "ClickUp": [
+      "60 Mo pour les fichiers",
+      "Cloud de l’éditeur",
+      "Fermé",
+      "Payant",
+      "États personnalisés",
+      "5 règles actives, 100 actions par mois",
+      "Jira, Asana, Trello, monday.com et d’autres",
+      "Oui"
+    ],
+    "Taskcup": [
+      "Aucune",
+      "Votre serveur",
+      "Ouvert, AGPL-3.0",
+      "Inclus",
+      "États et règles de transition",
+      "Incluse",
+      "Trello, Asana, ClickUp, GitHub Issues et d’autres",
+      "Non, navigateur uniquement"
+    ],
+    "Jira": [
+      "10 personnes",
+      "Cloud de l’éditeur",
+      "Fermé",
+      "Payant",
+      "États et règles de transition",
+      "150 étapes par mois",
+      "Trello, Asana, le reste par CSV",
+      "Oui"
+    ],
+    "Linear": [
+      "250 tickets",
+      "Cloud de l’éditeur",
+      "Fermé",
+      "Payant",
+      "États personnalisés",
+      "Facturée à l’usage",
+      "Jira, Asana, GitHub Issues, Shortcut",
+      "Oui"
+    ],
+    "OpenProject": [
+      "Non précisées",
+      "Votre serveur",
+      "Ouvert, GPL-3.0",
+      "Payant",
+      "États et transitions par rôle",
+      "Payante",
+      "Jira Server et Data Center, en bêta",
+      "En bêta"
+    ],
+    "Plane": [
+      "Non précisées",
+      "Votre serveur",
+      "Ouvert, AGPL-3.0",
+      "Payant",
+      "États personnalisés, règles payantes",
+      "Payante",
+      "Uniquement dans le cloud et les versions payantes",
+      "Oui"
+    ],
+    "Redmine": [
+      "Non précisées",
+      "Votre serveur",
+      "Ouvert, GPL-2.0",
+      "Via des plugins",
+      "États et transitions par rôle",
+      "Non indiquée",
+      "CSV",
+      "Applis tierces uniquement"
+    ],
+    "YouTrack": [
+      "10 personnes",
+      "Votre serveur ou le cloud de l’éditeur",
+      "Fermé",
+      "Inclus",
+      "États et règles par scripts",
+      "Incluse, par scripts",
+      "Jira, GitHub, GitLab, ClickUp et d’autres",
+      "Oui"
+    ]
+  },
+  "cmpFit": {
+    "ClickUp": "Les entreprises qui veulent réunir les tâches de tous leurs services dans un seul outil cloud.",
+    "Taskcup": "Les équipes qui veulent toutes les fonctions sur leur serveur et acceptent un produit récent sans appli mobile.",
+    "Jira": "Les entreprises qui utilisent déjà d’autres produits Atlassian.",
+    "Linear": "Les équipes produit qui préfèrent une méthode de travail prête à l’emploi à une longue liste de réglages.",
+    "OpenProject": "Les projets avec planification classique, diagrammes de Gantt et budgets.",
+    "Plane": "Les équipes qui veulent utiliser un outil open source aujourd’hui et passer plus tard à l’offre cloud du même éditeur.",
+    "Redmine": "Les équipes qui apprécient un outil simple dont les publications remontent à 2006.",
+    "YouTrack": "Les groupes de 10 personnes au maximum ou les équipes prêtes à écrire leurs règles sous forme de scripts."
+  },
+  "cmpFitHeading": "Quel outil pour qui ?",
+  "language": "Langue",
+  "theme": "Thème sombre",
+  "reqH": "Ce qu’il faut pour faire tourner Taskcup",
+  "reqCols": [
+    "Threads CPU",
+    "Mémoire",
+    "Disque"
+  ],
+  "reqRows": [
+    "Pour découvrir Taskcup sur votre ordinateur",
+    "Jusqu’à {small} personnes travaillant en même temps, {smallIssues} tickets",
+    "Jusqu’à {large} personnes travaillant en même temps, {largeIssues} tickets"
+  ],
+  "reqNote": "Nous avons effectué les mesures sur la version de production, avec deux instances du service et PostgreSQL sur une même machine Linux. L’espace disque indiqué couvre le programme, la base de données et les journaux. Prévoyez de la place en plus pour les pièces jointes et les sauvegardes.",
+  "dev": {
+    "link": "Développement de Taskcup",
+    "title": "Comment nous développons Taskcup : langues, IA et tests",
+    "desc": "Le choix des 15 langues de Taskcup, le travail des agents d’IA en chiffres et ce que vérifient les tests automatisés.",
+    "h1": "Comment est fait Taskcup",
+    "lead": "Des agents d’IA ont écrit le code, les tests et les traductions. Une personne a fixé les objectifs, tranché entre les options et décidé quand publier. Voici les chiffres de ce travail.",
+    "langH": "Les 15 langues les plus utilisées sur le Web",
+    "langP": [
+      "Nous avons pris les 15 premières langues du classement de <a href=\"https://w3techs.com/technologies/overview/content_language\">W3Techs</a>, qui compte les sites dans chaque langue. Date des données : {ranked}.",
+      "Les 15 langues sont sur un pied d’égalité. L’interface et le site sont disponibles en entier dans chacune. Les textes d’origine sont en anglais, comme c’est l’usage dans les projets open source. Nous utilisons le portugais du Brésil et le chinois simplifié. L’IA a fait les traductions. Vos corrections sont les bienvenues."
+    ],
+    "langNote": "W3Techs arrondit ses chiffres. Le tchèque, le vietnamien et le coréen sont tous à {tie}. Le tchèque arrive en tête des trois.",
+    "aiH": "Le travail de l’IA en chiffres",
+    "aiP": [
+      "Les agents ont travaillé dans Codex avec des modèles d’OpenAI et dans Claude Code avec des modèles d’Anthropic. Nombre d’exécutions : {runs}. En général, un agent préparait une modification et un autre y cherchait des erreurs avant sa validation.",
+      "Les agents aussi se trompent. C’est pourquoi le code est ouvert et chaque changement fait l’objet de tests automatisés. Signalez-nous ce qui nous a échappé."
+    ],
+    "aiCols": [
+      "Modèle",
+      "Exécutions d’agents",
+      "Requêtes au modèle",
+      "Tokens écrits",
+      "Tokens lus"
+    ],
+    "aiTotal": "Total",
+    "aiNote": "Nous avons compté du {start} au {end}. Un token est un petit bout de texte, souvent une partie de mot. Le contexte renvoyé à l’identique représente {cached} de ce que les modèles ont lu.",
+    "testH": "Ce que vérifient les tests",
+    "totals": [
+      "tests automatisés",
+      "lignes de code des tests",
+      "lignes de code du programme, traductions exclues"
+    ],
+    "testP": [
+      "Il faut {time} pour exécuter tous les tests sur un ordinateur de bureau avec 24 threads CPU. L’essentiel du temps passe dans les tests pour lesquels le nombre de tickets en base est de {issues}.",
+      "L’IA a aussi écrit ces tests. Ils repèrent bien des problèmes, mais ne remplacent pas des mois de travail dans de vraies équipes. Taskcup n’a pas encore eu l’occasion d’être utilisé ainsi."
+    ],
+    "testCols": [
+      "Type",
+      "Tests",
+      "Ce qu’ils vérifient"
+    ],
+    "kinds": {
+      "server": [
+        "Serveur",
+        "Autorisations, workflows, recherche, import, e-mail et intégrations sur une vraie base PostgreSQL."
+      ],
+      "scale": [
+        "Gros volumes de données",
+        "Vitesse et plans d’exécution des requêtes dans une base de données avec des centaines de milliers de tickets."
+      ],
+      "browser": [
+        "Navigateur",
+        "Des scénarios complets dans Chromium, de la connexion à la clôture d’un sprint."
+      ],
+      "web": [
+        "Interface",
+        "Les éléments des pages pris séparément : formulaires, tableaux, textes et utilisation au clavier."
+      ],
+      "rest": [
+        "Tout le reste",
+        "Le SDK, les plugins, les extensions pour éditeurs et les scripts d’installation."
+      ]
+    },
+    "testNote": "Les chiffres viennent de l’exécution des tests de la version 1.0.0."
+  }
+}

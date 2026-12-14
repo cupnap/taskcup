@@ -1,0 +1,27 @@
+services:
+  postgres:
+    volumes: !override
+      - ./docker/plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
+      - export-test-db:/var/lib/postgresql/data
+    tmpfs: !reset []
+  api-replica:
+    extends:
+      file: compose.yaml
+      service: api
+    ports: !reset []
+    volumes: !override
+      - .:/work
+      - issue-attachments:/home/node/.taskcup-attachments:ro
+    environment:
+      APP_ORIGIN: http://web:5173
+      COOKIE_SECURE: "false"
+      SITE_RESTORE_UPLOAD_DIR: /tmp/replica-uploads
+    command: ["node", "docker/project-export-test-replica.mjs"]
+  browser:
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      TASKCUP_LARGE_EXPORT_TEST: "1"
+      PROJECT_EXPORT_TEST_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+volumes:
+  export-test-db:

@@ -1,0 +1,111 @@
+.cluster-page {
+  max-width: 1130px;
+  min-width: 0;
+}
+.cluster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+.cluster-toolbar time { font-size: 13px; }
+.cluster-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cluster-summary .panel, .cluster-node.panel { padding: 14px 16px; }
+.cluster-summary dt, .cluster-nodes dt { color: var(--muted); font-size: 12px; }
+.cluster-summary dd, .cluster-nodes dd { margin: 0; }
+.cluster-summary dd { font-size: 19px; font-weight: 650; margin-top: 3px; }
+.cluster-nodes { margin-top: 20px; }
+.cluster-nodes h2 { margin-bottom: 10px; }
+.cluster-node-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  align-items: start;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cluster-node-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.cluster-release { margin: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.cluster-node-details, .cluster-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 10px 0 0;
+}
+.cluster-node-id { grid-column: 1 / -1; }
+.cluster-node-details dd { font-size: 13px; }
+.cluster-node-details code, .cluster-dialog code { overflow-wrap: anywhere; }
+.cluster-metrics, .cluster-leadership {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.cluster-metrics dd { font-size: 14px; font-weight: 650; }
+.cluster-pools { margin-top: 10px; }
+.cluster-pools h4 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin: 0 0 5px;
+}
+.cluster-pool-list, .cluster-job-list, .cluster-leadership ul { padding: 0; margin: 0; list-style: none; }
+.cluster-pool-list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px 16px;
+}
+.cluster-pool-list li > div, .cluster-leadership {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.cluster-pool-list meter { display: block; width: 100%; height: 8px; margin: 3px 0; }
+.cluster-pool-list ::-webkit-meter-bar { border: 0; border-radius: 6px; background: var(--soft); }
+.cluster-pool-list ::-webkit-meter-optimum-value { border-radius: 6px; background: var(--accent); }
+.cluster-pool-list ::-moz-meter-bar { border-radius: 6px; background: var(--accent); }
+.cluster-leadership { justify-content: flex-start; margin-top: 10px; font-size: 13px; }
+.cluster-leadership li { font-weight: 620; }
+.cluster-diagnostics-muted { margin-top: 10px; font-size: 13px; }
+.cluster-jobs, .cluster-node-actions { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+.cluster-jobs summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.cluster-jobs summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.cluster-jobs > p { margin-top: 8px; }
+.cluster-job-list > li { border-top: 1px solid var(--border); padding: 8px 0; }
+.cluster-job-list > li:first-child { border-top: 0; }
+.cluster-job-list > li:last-child { padding-bottom: 0; }
+.cluster-job-list strong { overflow-wrap: anywhere; }
+.cluster-job-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.cluster-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface);
+}
+.cluster-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.cluster-dialog h2 { margin: 0 0 9px; }
+.cluster-dialog p + p { margin-top: 8px; }
+.cluster-dialog-actions { margin-top: 12px; justify-content: flex-end; }
+.badge.cluster-warning { color: light-dark(#734b18, #ffdc9d); background: light-dark(#fff4de, #403424); }
+.badge.cluster-danger { color: var(--danger); background: var(--danger-bg); }
+@media (max-width: 500px) {
+  .cluster-summary .panel, .cluster-node.panel { padding: 10px 12px; }
+  .cluster-summary dd { font-size: 16px; }
+  .cluster-nodes { margin-top: 18px; }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@taskcup/sdk",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {"types": "./dist/index.d.ts", "default": "./dist/index.js"},
+    "./generator": {"types": "./dist/generator.d.ts", "default": "./dist/generator.js"}
+  },
+  "bin": {"taskcup": "./dist/cli.js"},
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "taskcup": "tsx src/cli.ts"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "extension.description": "Spouštějte dotazy TQL, vytvářejte a upravujte úkoly Taskcup a zakládejte z nich větve Git.",
+  "command.connect": "Připojit Taskcup",
+  "command.disconnect": "Odpojit Taskcup",
+  "command.search": "Hledat úlohy",
+  "command.issue": "Najít úkol podle klíče",
+  "command.pullRequests": "Zobrazit propojené požadavky na sloučení",
+  "command.myIssues": "Moje úkoly",
+  "command.tql": "Spustit dotaz TQL",
+  "command.create": "Vytvořit úlohu",
+  "command.transition": "Změnit stav úkolu",
+  "command.assign": "Přiřadit úkol",
+  "command.comments": "Zobrazit komentáře k úkolu",
+  "command.branch": "Vytvořit větev z úkolu"
+}

@@ -1,0 +1,9 @@
+:root { font-family: system-ui, sans-serif; font-size: 14px; color: #182029; color-scheme: light; }
+:root[data-theme='dark'] { color: #d7e2f2; color-scheme: dark; }
+body { margin: 0; }
+main { box-sizing: border-box; max-width: 48rem; padding: 12px; line-height: 1.55; }
+h1 { font-size: 1.15rem; margin: 0 0 8px; }
+p { margin: 0 0 10px; overflow-wrap: anywhere; }
+code { border: 1px solid currentColor; border-radius: 4px; padding: 2px 5px; }
+button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 4px; padding: 7px 10px; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid #5472ce; outline-offset: 2px; }

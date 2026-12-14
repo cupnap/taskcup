@@ -1,0 +1,81 @@
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.5.0' apply false
+}
+
+group = 'dev.taskcup'
+version = '0.2.0'
+layout.buildDirectory = layout.projectDirectory.dir('../dist/jetbrains')
+apply plugin: 'org.jetbrains.intellij.platform'
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+dependencies {
+    intellijPlatform {
+        intellijIdeaCommunity('2024.3.5')
+        bundledPlugin('Git4Idea')
+        testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform.INSTANCE)
+    }
+    testImplementation 'junit:junit:4.13.2'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+intellijPlatform {
+    buildSearchableOptions = false
+    instrumentCode = false
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = '243'
+            untilBuild = provider { null }
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def dependencyNotice = layout.buildDirectory.file('notices/THIRD-PARTY-NOTICES.txt')
+def writeDependencyNotice = tasks.register('writeDependencyNotice') {
+    def declaredRuntimeLibraries = configurations.implementation.dependencies
+        .withType(ExternalModuleDependency).collect { it.toString() } +
+        configurations.runtimeOnly.dependencies.withType(ExternalModuleDependency).collect { it.toString() }
+    inputs.property('declaredRuntimeLibraries', declaredRuntimeLibraries)
+    outputs.file(dependencyNotice)
+    doLast {
+        if (declaredRuntimeLibraries) {
+            throw new GradleException('Review and include licenses for bundled runtime libraries: ' + declaredRuntimeLibraries)
+        }
+        def file = dependencyNotice.get().asFile
+        file.parentFile.mkdirs()
+        file.setText('Taskcup third-party notices\n\nNo third-party libraries are bundled. The IDE provides the IntelliJ Platform and Git4Idea.\n', 'UTF-8')
+    }
+}
+
+tasks.named('buildPlugin', Zip) {
+    dependsOn(writeDependencyNotice)
+    from(dependencyNotice) { into(project.name) }
+    from('../../LICENSE') {
+        into(project.name)
+        rename { 'LICENSE.txt' }
+    }
+}
+
+test {
+    maxHeapSize = '1024m'
+    binaryResultsDirectory = new File(gradle.gradleUserHomeDir, 'taskcup-native-test-results')
+    reports.html.required = false
+    reports.junitXml.required = false
+    testLogging {
+        events 'passed', 'failed'
+        exceptionFormat = 'full'
+    }
+}

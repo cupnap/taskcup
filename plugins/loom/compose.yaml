@@ -1,0 +1,22 @@
+services:
+  loom-plugin:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    init: true
+    working_dir: /work
+    command: ["pnpm", "exec", "tsx", "--tsconfig", "apps/api/tsconfig.json", "plugins/loom/src/server.ts"]
+    ports:
+      - "${LOOM_PORT:-3400}:3400"
+    environment:
+      PORT: 3400
+      LOOM_PLUGIN_ORIGIN: ${LOOM_PLUGIN_ORIGIN:-http://loom-plugin:3400}
+      TASKCUP_WEB_ORIGIN: ${APP_ORIGIN}
+      TASKCUP_API_URL: http://api:3000/api
+      OUTBOUND_ALLOWLIST: api
+      LOOM_DATABASE: /data/recordings.sqlite
+      LOOM_STORE_KEY: ${LOOM_STORE_KEY:-}
+      LOOM_PUBLIC_APP_ID: ${LOOM_PUBLIC_APP_ID:-}
+    volumes:
+      - .:/work:ro
+      - ${LOOM_STORE_PATH:?Set LOOM_STORE_PATH to a writable directory}:/data

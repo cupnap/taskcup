@@ -1,0 +1,1 @@
+CREATE INDEX vcs_repositories_by_project ON vcs_repository_projects(project_id,repository_id);

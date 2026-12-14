@@ -1,0 +1,80 @@
+.issue-dialog {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 0;
+  width: min(565px, calc(100vw - 24px));
+  max-height: min(88vh, 840px);
+}
+.issue-dialog::backdrop { background: rgb(10 14 17 / 47%); }
+.issue-dialog-body > header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 15px;
+}
+.issue-dialog-body > header h2 { font-size: 1.22rem; }
+.issue-create-body, .issue-delete-body { display: grid; gap: 10px; }
+.issue-delete-notify { display: flex; align-items: center; gap: 8px; }
+.issue-dialog-content {
+  min-width: 0;
+  padding: 13px 16px 17px;
+}
+
+@media (max-width: 645px) {
+  .issue-create-dialog[open] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .issue-create-dialog .issue-dialog-body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+  .issue-create-dialog .issue-dialog-body > header {
+    padding-block-start: max(8px, env(safe-area-inset-top));
+  }
+  .issue-create-dialog .issue-dialog-body > header .icon-btn {
+    width: 44px;
+    min-height: 44px;
+  }
+  .issue-create-dialog .issue-dialog-content {
+    --create-padding: 14px;
+    padding: var(--create-padding) var(--create-padding) 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block-end: 80px;
+  }
+  .issue-create-dialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea, [contenteditable="true"]) {
+    font-size: 16px;
+  }
+  .issue-create-dialog .issue-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .issue-create-dialog .issue-actions-end {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: calc(0px - var(--create-padding));
+    padding: 9px var(--create-padding) max(9px, env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-block-start: 1px solid var(--border);
+  }
+  .issue-create-dialog .issue-actions-end .btn { min-height: 44px; }
+}

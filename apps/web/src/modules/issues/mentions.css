@@ -1,0 +1,65 @@
+.issue-mention-editor { min-width: 0; }
+.issue-mention-popup {
+  width: min(100%, 310px);
+  margin-block-start: 5px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.issue-mention-popup ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 210px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.issue-mention-popup li { padding: 0; border: 0; }
+.issue-mention-popup button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 5px;
+  text-align: start;
+}
+.issue-mention-popup button:hover,
+.issue-mention-popup button[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+}
+.issue-mention-popup button .avatar { width: 24px; height: 24px; font-size: 11px; flex: none; }
+.issue-mention-person { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.issue-mention-popup .issue-mention-name { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.issue-mention-team-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.issue-mention-kind { flex: none; color: var(--muted); font-size: 12px; }
+.issue-mention-popup p,
+.issue-mention-warning { padding: 4px 7px; margin: 0; font-size: 13px; }
+.issue-mention-warning { margin-top: 5px; border-inline-start: 2px solid var(--muted); background: var(--soft); }
+.issue-mention {
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  overflow-wrap: anywhere;
+}
+.issue-activity-list > li[id^='comment-'] { scroll-margin-block: 72px 20px; }
+.issue-activity-list > li[id^='comment-']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}

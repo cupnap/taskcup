@@ -1,0 +1,27 @@
+.rt-conflict {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--rt-warning-bg);
+  border: 1px solid color-mix(in srgb, var(--rt-warning-icon) 45%, var(--border));
+  border-radius: 6px;
+}
+.rt-conflict > span:not(.rt-draft-actions) { color: var(--muted); }
+.rt-conflict-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.rt-conflict-compare > section {
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.rt-conflict-compare h4 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }

@@ -1,0 +1,30 @@
+.api-limits { max-width: 960px; }
+.api-limits p, .api-limits h2, .api-limits ul { margin-block: 0; }
+.api-limits h2 { font-size: 1rem; }
+.api-limits-form { border: 0; padding: 0; margin: 0; min-inline-size: 0; display: grid; gap: 16px; }
+.api-limits-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 315px),1fr)); gap: 12px; }
+.api-limits-group { min-inline-size: 0; margin: 0; padding: 12px 16px 16px; }
+.api-limits-group legend { padding-inline: 4px; font-weight: 650; }
+.api-limits-switch { display: flex; align-items: center; gap: 8px; margin-block-start: 10px; min-block-size: 29px; }
+.api-limits-switch input { inline-size: auto; margin: 0; }
+.api-limits-inputs { display: grid; gap: 8px 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 136px),1fr)); margin-block-start: 8px; }
+.api-limits-block { grid-column: 1/-1; margin-block-start: 0; }
+.api-limits-section { padding: 16px; }
+.api-limits-section h2 { margin-block-end: 4px; }
+.api-limits-picker { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 8px 12px; align-items: end; }
+.api-limits-people, .api-limits-restrictions { list-style: none; padding-inline: 0; }
+.api-limits-people li, .api-limits-restrictions li, .api-limits-restricted-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+}
+.api-limits-people li, .api-limits-restrictions li { min-block-size: 34px; overflow-wrap: anywhere; }
+.api-limits-exception { flex: 1; min-inline-size: 0; margin: 0; border: 0; padding: 0; }
+.api-limits-exception legend { font-weight: 650; overflow-wrap: anywhere; }
+.api-limits-exception .api-limits-inputs { align-items: end; }
+.api-limits-exception button { justify-self: start; min-block-size: 36px; }
+.api-limits-restrictions li>div { display: flex; gap: 6px 12px; flex-wrap: wrap; }
+.api-limits-section>.text-btn { justify-self: start; }
+@media (max-width: 620px) {
+  .api-limits-picker { grid-template-columns: minmax(0,1fr); }
+  .api-limits-picker>button { justify-self: start; }
+  .api-limits-exception .api-limits-inputs>.field:first-child { grid-column: 1/-1; }
+}

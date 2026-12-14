@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taskcup</title>
+  <link rel="stylesheet" href="./taskpane.css">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Taskcup</h1>
+      <button id="disconnect" data-label="disconnect" type="button" hidden></button>
+    </header>
+    <div id="result" role="status" aria-live="polite"></div>
+    <button id="connect" data-label="connect" class="primary" type="button" disabled></button>
+    <form id="issue-form" hidden>
+      <label for="subject" data-label="subject"></label>
+      <input id="subject" name="subject" maxlength="255">
+      <label for="body" data-label="body"></label>
+      <textarea id="body" name="body" maxlength="20000" rows="5"></textarea>
+      <fieldset>
+        <legend data-label="create"></legend>
+        <label for="project" data-label="project"></label>
+        <select id="project" name="project"></select>
+        <button id="more" data-label="more" type="button" hidden></button>
+        <button id="create" data-label="create" type="submit" class="primary"></button>
+      </fieldset>
+      <fieldset>
+        <legend data-label="comment"></legend>
+        <label for="issue" data-label="target"></label>
+        <input id="issue" name="issue" maxlength="266" autocomplete="off" placeholder="SHIP-123">
+        <button id="comment" data-label="comment" type="submit"></button>
+      </fieldset>
+    </form>
+    <a id="open" data-label="open" target="_blank" rel="noopener noreferrer" hidden></a>
+    <button id="another" data-label="another" type="button" hidden></button>
+  </main>
+</body>
+</html>

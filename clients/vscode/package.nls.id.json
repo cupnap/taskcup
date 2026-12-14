@@ -1,0 +1,15 @@
+{
+  "extension.description": "Jalankan TQL, buat dan perbarui tugas Taskcup, serta buat cabang Git dari tugas.",
+  "command.connect": "Hubungkan Taskcup",
+  "command.disconnect": "Putuskan sambungan Taskcup",
+  "command.search": "Cari tugas",
+  "command.issue": "Cari tugas berdasarkan kunci",
+  "command.pullRequests": "Tampilkan permintaan penggabungan tertaut",
+  "command.myIssues": "Tugas saya",
+  "command.tql": "Jalankan TQL",
+  "command.create": "Buat tugas",
+  "command.transition": "Ubah status tugas",
+  "command.assign": "Tugaskan tugas",
+  "command.comments": "Tampilkan komentar tugas",
+  "command.branch": "Buat cabang dari tugas"
+}

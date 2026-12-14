@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "key": "issue-panel",
+  "name": "Сводка задачи",
+  "version": "1.0.0",
+  "author": "Taskcup",
+  "description": "Показывает ключ из контекста карточки и заголовок задачи, полученный через API.",
+  "kind": "static",
+  "scopes": ["read"],
+  "events": [],
+  "modules": [
+    {"key": "overview", "slot": "issue.panel", "title": {"ru": "Сводка задачи", "en": "Issue summary"}, "url": "/index.html"}
+  ]
+}

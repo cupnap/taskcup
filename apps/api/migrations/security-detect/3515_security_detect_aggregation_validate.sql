@@ -1,0 +1,3 @@
+ALTER TABLE security_detect_alerts VALIDATE CONSTRAINT security_detect_alerts_kind_check;
+ALTER TABLE security_detect_alerts VALIDATE CONSTRAINT security_detect_alerts_severity_check;
+ALTER TABLE security_detect_signals VALIDATE CONSTRAINT security_detect_signals_kind_check;

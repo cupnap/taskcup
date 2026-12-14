@@ -1,0 +1,77 @@
+x-plugin: &plugin
+  image: taskcup-workspace:pnpm10-node22
+  pull_policy: never
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  working_dir: /work
+  volumes:
+    - .:/work:ro
+
+services:
+  figma-e2e:
+    <<: *plugin
+    command: ["pnpm","exec","tsx","--tsconfig","apps/api/tsconfig.json","plugins/figma/src/server.ts"]
+    environment:
+      FIGMA_PLUGIN_ORIGIN: http://figma-e2e:3202
+      TASKCUP_WEB_ORIGIN: http://web:5173
+      TASKCUP_API_URL: http://api:3000/api
+      OUTBOUND_ALLOWLIST: api
+      FIGMA_DATABASE: /tmp/figma.sqlite
+      FIGMA_STORAGE_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      FIGMA_WEBHOOK_PASSCODE: taskcup-figma-e2e-fixture
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3202/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+  loom-e2e:
+    <<: *plugin
+    command: ["pnpm","exec","tsx","--tsconfig","apps/api/tsconfig.json","plugins/loom/src/server.ts"]
+    environment:
+      LOOM_PLUGIN_ORIGIN: http://loom-e2e:3400
+      TASKCUP_WEB_ORIGIN: http://web:5173
+      TASKCUP_API_URL: http://api:3000/api
+      OUTBOUND_ALLOWLIST: api
+      LOOM_DATABASE: /tmp/loom.sqlite
+      LOOM_STORE_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      LOOM_PUBLIC_APP_ID: loom-e2e-fixture
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3400/panel').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+  confluence-e2e:
+    <<: *plugin
+    depends_on:
+      confluence-db:
+        condition: service_healthy
+    command: ["sh","-ec","pnpm exec tsc -p plugins/confluence/web/tsconfig.json && exec pnpm exec tsx --tsconfig apps/api/tsconfig.json plugins/confluence/server.ts"]
+    environment:
+      DATABASE_URL: postgresql://confluence:fixture@confluence-db:5432/confluence
+      TASKCUP_SECRET_ACTIVE_KEY: fixture
+      TASKCUP_SECRET_KEYS: fixture:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CONFLUENCE_PUBLIC_ORIGIN: http://confluence-e2e:3211
+      CONFLUENCE_TASKCUP_ORIGIN: http://web:5173
+      CONFLUENCE_TASKCUP_API: http://api:3000/api
+      CONFLUENCE_DC_URL: http://confluence-fixture:3220/confluence
+      CONFLUENCE_WEB_ROOT: /tmp/confluence-web
+      OUTBOUND_ALLOWLIST: api,confluence-fixture
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3211/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  confluence-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: confluence
+      POSTGRES_PASSWORD: fixture
+      POSTGRES_DB: confluence
+    healthcheck:
+      test: ["CMD","pg_isready","-U","confluence","-d","confluence"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

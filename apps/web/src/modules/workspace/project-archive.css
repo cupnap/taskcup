@@ -1,0 +1,20 @@
+.project-archive-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  margin-block-end: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.project-archive-banner > .icon {
+  flex: none;
+  margin-block-start: .125rem;
+}
+
+.project-archive-banner p {
+  margin: .125rem 0 0;
+  color: var(--muted);
+}

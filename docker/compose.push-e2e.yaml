@@ -1,0 +1,6 @@
+services:
+  api:
+    volumes:
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}/ca.pem:/certs/ca.pem:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem

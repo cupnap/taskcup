@@ -1,0 +1,56 @@
+{
+  "postgresql": {
+    "major": 17,
+    "productionTlsMode": "verify-full"
+  },
+  "currentFamily": "scheduler-leases",
+  "releases": [
+    {
+      "family": "before-cluster",
+      "introducedBy": null,
+      "rollingTo": [],
+      "maintenanceTo": [
+        "cluster",
+        "scheduler-leases"
+      ]
+    },
+    {
+      "family": "cluster",
+      "introducedBy": "3750_cluster_nodes.sql",
+      "rollingTo": [
+        "cluster"
+      ],
+      "maintenanceTo": [
+        "cluster",
+        "scheduler-leases"
+      ]
+    },
+    {
+      "family": "scheduler-leases",
+      "introducedBy": "3751_cluster_scheduler_leases.sql",
+      "rollingTo": [
+        "scheduler-leases"
+      ],
+      "maintenanceTo": [
+        "scheduler-leases"
+      ]
+    }
+  ],
+  "rollingMigrations": {
+    "2828_automation_legacy_billing_comments.sql": "expand",
+    "3750_cluster_nodes.sql": "expand",
+    "3751_cluster_scheduler_leases.sql": "expand",
+    "3752_cluster_node_diagnostics.sql": "expand",
+    "3753_cluster_compatible_images.sql": "expand",
+    "4407_core_outbox_notify.sql": "expand"
+  },
+  "supersededMigrations": [
+    "3804_jira_compat_issue_updated_order_concurrent.sql",
+    "3806_jira_compat_compact_update_order.sql",
+    "3808_jira_compat_compact_updated_order_concurrent.sql",
+    "3809_jira_compat_issue_update_moves.sql",
+    "3811_jira_compat_search_snapshots.sql",
+    "3404_ai_agents_automation_checkpoints.sql",
+    "3410_ai_drafts_remove_unused_issue_numbers.sql"
+  ]
+}

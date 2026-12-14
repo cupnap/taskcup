@@ -1,0 +1,20 @@
+services:
+  plugin-comments:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /plugin
+    volumes:
+      - ./examples/plugins/issue-comments:/plugin:ro
+    environment:
+      TASKCUP_API_URL: http://api:3000/api
+    command: ["node", "--experimental-strip-types", "server.ts"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3201/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+  browser:
+    environment:
+      PLUGIN_PERF_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}

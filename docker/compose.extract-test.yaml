@@ -1,0 +1,10 @@
+# API tests reach the isolated document parser through its socket volume.
+services:
+  extract:
+    environment:
+      EXTRACT_NETWORK_PROBE: "1"
+  tools:
+    environment:
+      SECURITY_DETECT_EXTRACT_SOCKET: /run/taskcup-extract/extract.sock
+    volumes:
+      - extract-socket:/run/taskcup-extract

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "key": "figma",
+  "name": "Figma",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Link Figma designs to Taskcup issues and see their status and preview.",
+  "descriptions": {
+    "es": "Vincula diseños de Figma a tareas de Taskcup y consulta su estado y vista previa.",
+    "de": "Verknüpfen Sie Figma-Designs mit Taskcup-Vorgängen und sehen Sie Status und Vorschau.",
+    "ja": "Figma デザインを Taskcup の課題にリンクし、ステータスとプレビューを確認できます。",
+    "fr": "Associez les designs Figma aux tickets Taskcup et consultez leur statut et leur aperçu.",
+    "pt-BR": "Vincule designs do Figma aos itens do Taskcup e consulte o status e a prévia.",
+    "it": "Collega i design Figma alle attività di Taskcup e visualizza stato e anteprima.",
+    "nl": "Koppel Figma-ontwerpen aan Taskcup-werkitems en bekijk hun status en voorbeeld.",
+    "pl": "Połącz projekty Figma ze zgłoszeniami w Taskcupie oraz sprawdzaj ich stan i podgląd.",
+    "tr": "Figma tasarımlarını Taskcup iş kayıtlarına bağlayın ve durumlarını ve önizlemelerini görün.",
+    "id": "Tautkan desain Figma ke tugas Taskcup dan lihat status serta pratinjaunya.",
+    "zh-CN": "将 Figma 设计关联到 Taskcup 事项，查看状态和预览。",
+    "fa": "طرح‌های Figma را به کارهای Taskcup پیوند دهید و وضعیت و پیش‌نمایش آن‌ها را ببینید.",
+    "cs": "Propojte návrhy z Figmy s úkoly Taskcupu a zobrazte jejich stav a náhled.",
+    "ru": "Связывайте макеты Figma с задачами Taskcup, просматривайте их статус и превью."
+  },
+  "kind": "remote",
+  "baseUrl": "https://figma-plugin.example.test",
+  "scopes": [
+    "read",
+    "write"
+  ],
+  "events": [
+    "issue-extras.remote-link.changed",
+    "links.changed"
+  ],
+  "modules": [
+    {
+      "key": "designs",
+      "slot": "issue.designs",
+      "title": {
+        "en": "Figma designs",
+        "es": "Diseños de Figma",
+        "de": "Figma-Entwürfe",
+        "ja": "Figma デザイン",
+        "fr": "Maquettes Figma",
+        "pt-BR": "Designs do Figma",
+        "ru": "Макеты Figma",
+        "it": "Progetti Figma",
+        "nl": "Figma-ontwerpen",
+        "pl": "Projekty Figma",
+        "tr": "Figma tasarımları",
+        "id": "Desain Figma",
+        "zh-CN": "Figma 设计稿",
+        "fa": "طرح‌های Figma",
+        "cs": "Návrhy ve Figmě"
+      },
+      "url": "/issue.html"
+    }
+  ],
+  "queryFunctions": [
+    {
+      "key": "design-status",
+      "arguments": [
+        "status"
+      ],
+      "precomputedOnly": true
+    }
+  ],
+  "triggers": {
+    "queues": [
+      {
+        "key": "design-sync",
+        "path": "/runtime/design-sync"
+      }
+    ],
+    "scheduled": [
+      {
+        "key": "design-sync-recovery",
+        "interval": "fiveMinute",
+        "path": "/runtime/design-sync"
+      }
+    ]
+  }
+}

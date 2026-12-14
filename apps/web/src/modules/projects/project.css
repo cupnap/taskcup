@@ -1,0 +1,96 @@
+.project-heading {
+  justify-content: flex-start;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.project-heading .project-mark {
+  width: 49px;
+  height: 49px;
+}
+.project-heading .project-mark .icon {
+  width: 24px;
+  height: 24px;
+}
+.project-heading code {
+  padding: 0;
+  background: transparent;
+}
+.project-heading h1 {
+  margin-top: 1px;
+}
+.tabs {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  margin: 0 0 25px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs a {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 2px 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  font-weight: 550;
+  font-size: 13px;
+}
+.tabs a.active {
+  color: var(--selected-text);
+  border-color: var(--accent);
+}
+.tabs a:hover {
+  text-decoration: none;
+  color: var(--text);
+}
+.tabs a .icon {
+  width: 16px;
+  height: 16px;
+}
+.overview {
+  max-width: 760px;
+}
+.overview dl > div {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.overview dl > div:last-child {
+  padding-bottom: 0;
+}
+.overview dt {
+  color: var(--muted);
+}
+.overview dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.multiline {
+  white-space: pre-wrap;
+}
+.section-heading {
+  margin: 0 0 16px;
+}
+.member-add {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(130px, 0.4fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+.member-add button {
+  min-height: 38px;
+}
+.member-add select {
+  width: 100%;
+}
+
+.field:has(.key-input) small,
+.projects-table td:nth-child(2),
+.overview code {
+  overflow-wrap: anywhere;
+}
+
+.key-input[data-extended] { max-width: 100%; }

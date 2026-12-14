@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="MailApp">
+  <Id>ee0e31b2-89c5-4111-8863-4ef817bef679</Id>
+  <Version>0.1.0.0</Version><ProviderName>Taskcup</ProviderName><DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Taskcup"/>
+  <Description DefaultValue="Create Taskcup issues and add comments from email.">
+    <Override Locale="ru-RU" Value="Создавайте задачи Taskcup и добавляйте комментарии из писем."/>
+    <Override Locale="es-ES" Value="Crea incidencias de Taskcup y añade comentarios desde el correo."/>
+    <Override Locale="de-DE" Value="Erstelle Taskcup-Vorgänge und füge Kommentare direkt aus E-Mails hinzu."/>
+    <Override Locale="ja-JP" Value="メールから Taskcup の課題を作成したり、コメントを追加したりできます。"/>
+    <Override Locale="fr-FR" Value="Créez des tickets Taskcup et ajoutez des commentaires depuis vos e-mails."/>
+    <Override Locale="pt-BR" Value="Crie tarefas no Taskcup e adicione comentários a partir de e-mails."/>
+    <Override Locale="it-IT" Value="Crea attività in Taskcup e aggiungi commenti dalle e-mail."/>
+    <Override Locale="nl-NL" Value="Maak Taskcup-werkitems en voeg opmerkingen toe vanuit e-mails."/>
+    <Override Locale="pl-PL" Value="Twórz zgłoszenia i dodawaj komentarze w Taskcup bezpośrednio z e-maili."/>
+    <Override Locale="tr-TR" Value="E-postalardan Taskcup iş kayıtları oluşturun ve yorum ekleyin."/>
+    <Override Locale="id-ID" Value="Buat tugas Taskcup dan tambahkan komentar dari email."/>
+    <Override Locale="zh-CN" Value="直接从电子邮件创建 Taskcup 事项并添加评论。"/>
+    <Override Locale="fa-IR" Value="از ایمیل‌ها در Taskcup کار بسازید و نظر اضافه کنید."/>
+    <Override Locale="cs-CZ" Value="Vytvářejte úkoly v Taskcup a přidávejte komentáře přímo z e-mailu."/>
+  </Description>
+  <IconUrl DefaultValue="ADDIN_BASE/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="ADDIN_BASE/icon-128.png"/>
+  <SupportUrl DefaultValue="TASKCUP_ORIGIN/"/>
+  <AppDomains><AppDomain>TASKCUP_ORIGIN</AppDomain></AppDomains>
+  <Hosts><Host Name="Mailbox"/></Hosts>
+  <Requirements><Sets><Set Name="Mailbox" MinVersion="1.3"/></Sets></Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead"><DesktopSettings>
+      <SourceLocation DefaultValue="ADDIN_BASE/index.html"/>
+      <RequestedHeight>400</RequestedHeight>
+    </DesktopSettings></Form>
+  </FormSettings>
+  <Permissions>ReadItem</Permissions>
+  <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Requirements><bt:Sets DefaultMinVersion="1.3"><bt:Set Name="Mailbox"/></bt:Sets></Requirements>
+    <Hosts><Host xsi:type="MailHost"><DesktopFormFactor>
+      <ExtensionPoint xsi:type="MessageReadCommandSurface"><OfficeTab id="TabDefault">
+        <Group id="taskcup.message">
+          <Label resid="taskcup.group"/>
+          <Control xsi:type="Button" id="taskcup.open">
+            <Label resid="taskcup.group"/>
+            <Supertip><Title resid="taskcup.group"/><Description resid="taskcup.tip"/></Supertip>
+            <Icon>
+              <bt:Image size="16" resid="taskcup.icon16"/>
+              <bt:Image size="32" resid="taskcup.icon32"/>
+              <bt:Image size="80" resid="taskcup.icon80"/>
+            </Icon>
+            <Action xsi:type="ShowTaskpane"><SourceLocation resid="taskcup.pane"/></Action>
+          </Control>
+        </Group>
+      </OfficeTab></ExtensionPoint>
+    </DesktopFormFactor></Host></Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="taskcup.icon16" DefaultValue="ADDIN_BASE/icon-16.png"/>
+        <bt:Image id="taskcup.icon32" DefaultValue="ADDIN_BASE/icon-32.png"/>
+        <bt:Image id="taskcup.icon80" DefaultValue="ADDIN_BASE/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls><bt:Url id="taskcup.pane" DefaultValue="ADDIN_BASE/index.html"/></bt:Urls>
+      <bt:ShortStrings><bt:String id="taskcup.group" DefaultValue="Taskcup"/></bt:ShortStrings>
+      <bt:LongStrings><bt:String id="taskcup.tip" DefaultValue="Copy selected email text to a Taskcup issue.">
+        <bt:Override Locale="ru-RU" Value="Перенесите текст письма в задачу Taskcup."/>
+        <bt:Override Locale="es-ES" Value="Copia el texto seleccionado de un correo a una incidencia de Taskcup."/>
+        <bt:Override Locale="de-DE" Value="Kopiere ausgewählten E-Mail-Text in einen Taskcup-Vorgang."/>
+        <bt:Override Locale="ja-JP" Value="選択したメール本文を Taskcup の課題にコピーします。"/>
+        <bt:Override Locale="fr-FR" Value="Copiez le texte sélectionné de l’e-mail vers un ticket Taskcup."/>
+        <bt:Override Locale="pt-BR" Value="Copie o texto selecionado do e-mail para uma tarefa no Taskcup."/>
+        <bt:Override Locale="it-IT" Value="Copia il testo selezionato dell’e-mail in un’attività di Taskcup."/>
+        <bt:Override Locale="nl-NL" Value="Kopieer geselecteerde e-mailtekst naar een Taskcup-werkitem."/>
+        <bt:Override Locale="pl-PL" Value="Skopiuj zaznaczony tekst e-maila do zgłoszenia w Taskcup."/>
+        <bt:Override Locale="tr-TR" Value="Seçili e-posta metnini Taskcup iş kaydına kopyalayın."/>
+        <bt:Override Locale="id-ID" Value="Salin teks email yang dipilih ke tugas Taskcup."/>
+        <bt:Override Locale="zh-CN" Value="将选中的邮件正文复制到 Taskcup 事项。"/>
+        <bt:Override Locale="fa-IR" Value="متن انتخاب‌شدهٔ ایمیل را در یک کار Taskcup کپی کنید."/>
+        <bt:Override Locale="cs-CZ" Value="Zkopírujte vybraný text e-mailu do úkolu v Taskcup."/>
+      </bt:String></bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

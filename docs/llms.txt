@@ -1,0 +1,19 @@
+# Taskcup
+
+> Free, open-source issue tracker for your own server: boards, sprints, workflows, automation, search and time tracking. License AGPL-3.0, no paid edition, no limit on the number of people.
+
+- [Website](https://cupnap.github.io/taskcup/)
+- [Comparison with ClickUp, Jira, Linear, OpenProject, Plane, Redmine and YouTrack](https://cupnap.github.io/taskcup/#compare)
+- [How Taskcup is built: languages, AI and tests](https://cupnap.github.io/taskcup/development/)
+- [Website in Russian](https://cupnap.github.io/taskcup/ru/)
+- [Source code and README](https://github.com/cupnap/taskcup)
+- [Production guide](https://github.com/cupnap/taskcup/blob/main/docker/production/OPERATIONS.txt)
+- [Security policy](https://github.com/cupnap/taskcup/blob/main/SECURITY.md)
+
+Install for evaluation: `git clone https://github.com/cupnap/taskcup.git && cd taskcup && make up`. Requires Docker with Compose, GNU Make and jq.
+
+On your installation, `/api/openapi.json` documents the REST API, including routes for Jira-compatible clients. For MCP, call `tools/list` to see the tools available to your credentials. Use `getIssue` for one issue and `searchIssuesUsingTql` for a TQL query.
+
+Use `key in descendantsOf("SHIP-17")` in TQL to find issues below an issue in the hierarchy. In automation, a template expression such as `{{inputs.deliveryAt.isoDate}}` produces a date in YYYY-MM-DD format in UTC. The work relationships graph is available as `workGraph` at `/api/work-graph/graphql` and through the MCP tool `getWorkGraphContext`.
+
+Limits: issues from Jira, Linear and YouTrack can be moved through CSV only. There is no mobile app. The interface comes in 15 languages, translated by AI from English.

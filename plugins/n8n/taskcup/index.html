@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n connector</title>
+<link rel="stylesheet" href="panel.css">
+<script defer src="panel.js"></script>
+<main>
+<section lang="en" data-language="en"><h1>Connect n8n</h1>
+<p>Build the native connector with <code>make connector-package PLUGIN=n8n</code>.</p>
+<p>Install the n8n-nodes-taskcup package from the archive in your n8n instance. In Taskcup, register the OAuth callback from the credential editor and n8n's public webhook origin.</p>
+<p>In Taskcup, select <code>read write manage:webhook offline_access</code> scopes and client_secret_post. To disconnect the connector, revoke its OAuth access.</p>
+<p>A workflow renews its subscription when activated and when events arrive close to expiration. Reactivate it after a long idle period.</p>
+<button type="button">Open OAuth apps</button></section>
+<section lang="es" data-language="es" hidden><h1>Conector de n8n</h1>
+<p>Compila el conector nativo con <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Instala n8n-nodes-taskcup desde el archivo en tu instancia de n8n. Registra en Taskcup la URL de retorno de OAuth del editor de credenciales y el origen público de los webhooks de n8n.</p>
+<p>En Taskcup, selecciona los permisos <code dir="ltr">read write manage:webhook offline_access</code> y el método client_secret_post. Para desconectar el conector, revoca su acceso OAuth.</p>
+<p>El flujo de trabajo renueva su suscripción al activarse y al recibir eventos cerca del vencimiento. Vuelve a activarlo tras un periodo largo de inactividad.</p>
+<button type="button">Abrir aplicaciones OAuth</button></section>
+<section lang="de" data-language="de" hidden><h1>n8n-Konnektor</h1>
+<p>Erstellen Sie den nativen Konnektor mit <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Installieren Sie n8n-nodes-taskcup aus dem Archiv in Ihrer n8n-Instanz. Registrieren Sie in Taskcup die OAuth-Callback-URL aus dem Zugangsdateneditor und den öffentlichen Webhook-Ursprung von n8n.</p>
+<p>Wählen Sie in Taskcup die Berechtigungen <code dir="ltr">read write manage:webhook offline_access</code> und die Methode client_secret_post. Widerrufen Sie den OAuth-Zugriff, um den Konnektor zu trennen.</p>
+<p>Der Workflow erneuert sein Abonnement bei der Aktivierung und beim Empfang von Ereignissen kurz vor Ablauf. Aktivieren Sie ihn nach längerer Inaktivität erneut.</p>
+<button type="button">OAuth-Apps öffnen</button></section>
+<section lang="ja" data-language="ja" hidden><h1>n8n コネクター</h1>
+<p><code dir="ltr">make connector-package PLUGIN=n8n</code> でネイティブコネクターをビルドします。</p>
+<p>アーカイブ内の n8n-nodes-taskcup をご利用の n8n インスタンスにインストールします。認証情報エディターに表示される OAuth コールバック URL と n8n の公開 Webhook オリジンを Taskcup に登録してください。</p>
+<p>Taskcup でスコープ <code dir="ltr">read write manage:webhook offline_access</code> と認証方式 client_secret_post を選択します。接続を解除するにはコネクターの OAuth アクセスを取り消してください。</p>
+<p>ワークフローは有効化時と、購読期限が近いときにイベントを受信した際に購読を更新します。長期間使っていない場合は再度有効にしてください。</p>
+<button type="button">OAuth アプリを開く</button></section>
+<section lang="fr" data-language="fr" hidden><h1>Connecteur n8n</h1>
+<p>Compilez le connecteur natif avec <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Installez n8n-nodes-taskcup depuis l’archive dans votre instance n8n. Enregistrez dans Taskcup l’URL de retour OAuth indiquée dans l’éditeur d’identifiants et l’origine publique des webhooks n8n.</p>
+<p>Dans Taskcup, sélectionnez les autorisations <code dir="ltr">read write manage:webhook offline_access</code> et la méthode client_secret_post. Pour déconnecter le connecteur, révoquez son accès OAuth.</p>
+<p>Le workflow renouvelle son abonnement à l’activation et à la réception d’événements peu avant son expiration. Réactivez-le après une longue période d’inactivité.</p>
+<button type="button">Ouvrir les applications OAuth</button></section>
+<section lang="pt-BR" data-language="pt-BR" hidden><h1>Conector do n8n</h1>
+<p>Compile o conector nativo com <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Instale n8n-nodes-taskcup a partir do arquivo na sua instância do n8n. Cadastre no Taskcup a URL de retorno do OAuth exibida no editor de credenciais e a origem pública dos webhooks do n8n.</p>
+<p>No Taskcup, selecione os escopos <code dir="ltr">read write manage:webhook offline_access</code> e o método client_secret_post. Para desconectar o conector, revogue seu acesso OAuth.</p>
+<p>O fluxo de trabalho renova a assinatura ao ser ativado e ao receber eventos perto do vencimento. Reative-o depois de um longo período sem atividade.</p>
+<button type="button">Abrir aplicativos OAuth</button></section>
+<section lang="ru" data-language="ru" hidden><h1>Подключение n8n</h1>
+<p>Соберите пакет коннектора командой <code>make connector-package PLUGIN=n8n</code>.</p>
+<p>Установите пакет n8n-nodes-taskcup из архива в своём экземпляре n8n. В Taskcup зарегистрируйте URL возврата OAuth, показанный при настройке учётных данных, и публичный адрес вебхуков n8n.</p>
+<p>Выберите в Taskcup области <code>read write manage:webhook offline_access</code> и метод client_secret_post. Для отключения отзовите доступ OAuth приложения.</p>
+<p>Подписка продлевается при активации процесса и при доставке событий перед истечением срока. Если событий долго не было, активируйте процесс заново.</p>
+<button type="button">Открыть OAuth-приложения</button></section>
+<section lang="it" data-language="it" hidden><h1>Connettore n8n</h1>
+<p>Compila il connettore nativo con <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Installa n8n-nodes-taskcup dall’archivio nella tua istanza n8n. Registra in Taskcup l’URL di callback OAuth dell’editor delle credenziali e l’origine pubblica dei webhook n8n.</p>
+<p>In Taskcup, seleziona gli ambiti <code dir="ltr">read write manage:webhook offline_access</code> e il metodo client_secret_post. Per scollegare il connettore, revoca il suo accesso OAuth.</p>
+<p>Il flusso di lavoro rinnova la sottoscrizione all’attivazione e quando riceve eventi vicino alla scadenza. Riattivalo dopo un lungo periodo di inattività.</p>
+<button type="button">Apri le app OAuth</button></section>
+<section lang="nl" data-language="nl" hidden><h1>n8n-connector</h1>
+<p>Bouw de native connector met <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Installeer n8n-nodes-taskcup uit het archief in je n8n-instantie. Registreer de OAuth-callback-URL uit de editor voor inloggegevens en de openbare webhook-oorsprong van n8n in Taskcup.</p>
+<p>Selecteer in Taskcup de machtigingen <code dir="ltr">read write manage:webhook offline_access</code> en de methode client_secret_post. Trek de OAuth-toegang in om de connector te ontkoppelen.</p>
+<p>De workflow verlengt het abonnement bij activering en wanneer vlak voor de vervaldatum gebeurtenissen binnenkomen. Activeer de workflow opnieuw na een lange periode zonder activiteit.</p>
+<button type="button">OAuth-apps openen</button></section>
+<section lang="pl" data-language="pl" hidden><h1>Łącznik n8n</h1>
+<p>Zbuduj natywny łącznik poleceniem <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Zainstaluj pakiet n8n-nodes-taskcup z archiwum w swojej instancji n8n. Zarejestruj w Taskcupie adres zwrotny OAuth z edytora poświadczeń i publiczny adres źródłowy webhooków n8n.</p>
+<p>W Taskcupie wybierz zakresy <code dir="ltr">read write manage:webhook offline_access</code> i metodę client_secret_post. Aby odłączyć łącznik, cofnij jego dostęp OAuth.</p>
+<p>Przepływ pracy odnawia subskrypcję podczas aktywacji i po odebraniu zdarzeń tuż przed wygaśnięciem. Po długiej przerwie aktywuj go ponownie.</p>
+<button type="button">Otwórz aplikacje OAuth</button></section>
+<section lang="tr" data-language="tr" hidden><h1>n8n bağlayıcısı</h1>
+<p>Yerel bağlayıcıyı <code dir="ltr">make connector-package PLUGIN=n8n</code> komutuyla derleyin.</p>
+<p>Arşivdeki n8n-nodes-taskcup paketini n8n örneğinize yükleyin. Kimlik bilgisi düzenleyicisindeki OAuth geri çağırma adresini ve n8n’in herkese açık webhook kaynağını Taskcup’a kaydedin.</p>
+<p>Taskcup’ta <code dir="ltr">read write manage:webhook offline_access</code> kapsamlarını ve client_secret_post yöntemini seçin. Bağlayıcının bağlantısını kesmek için OAuth erişimini iptal edin.</p>
+<p>İş akışı etkinleştirildiğinde ve aboneliğin süresi dolmak üzereyken olay aldığında aboneliğini yeniler. Uzun süre etkinlik olmadıysa iş akışını yeniden etkinleştirin.</p>
+<button type="button">OAuth uygulamalarını aç</button></section>
+<section lang="id" data-language="id" hidden><h1>Konektor n8n</h1>
+<p>Build konektor native dengan <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Instal n8n-nodes-taskcup dari arsip di instans n8n Anda. Daftarkan URL callback OAuth dari editor kredensial dan origin webhook publik n8n di Taskcup.</p>
+<p>Di Taskcup, pilih cakupan <code dir="ltr">read write manage:webhook offline_access</code> dan metode client_secret_post. Untuk memutus konektor, cabut akses OAuth-nya.</p>
+<p>Alur kerja memperbarui langganannya saat diaktifkan dan saat menerima peristiwa mendekati kedaluwarsa. Aktifkan kembali alur kerja setelah lama tidak digunakan.</p>
+<button type="button">Buka aplikasi OAuth</button></section>
+<section lang="zh-CN" data-language="zh-CN" hidden><h1>n8n 连接器</h1>
+<p>使用 <code dir="ltr">make connector-package PLUGIN=n8n</code> 构建原生连接器。</p>
+<p>在你的 n8n 实例中安装归档中的 n8n-nodes-taskcup。在 Taskcup 中注册凭据编辑器显示的 OAuth 回调地址和 n8n 的公开 Webhook 来源。</p>
+<p>在 Taskcup 中选择 <code dir="ltr">read write manage:webhook offline_access</code> 权限范围和 client_secret_post 认证方式。要断开连接器，请撤销其 OAuth 访问权限。</p>
+<p>工作流启用时以及在订阅即将到期前收到事件时会自动续订。长时间未使用后，请重新启用工作流。</p>
+<button type="button">打开 OAuth 应用</button></section>
+<section lang="fa" data-language="fa" dir="rtl" hidden><h1>اتصال‌دهندهٔ n8n</h1>
+<p>اتصال‌دهندهٔ بومی را با <code dir="ltr">make connector-package PLUGIN=n8n</code> بسازید.</p>
+<p>بستهٔ n8n-nodes-taskcup را از بایگانی روی نمونهٔ n8n خود نصب کنید. نشانی بازگشت OAuth را از ویرایشگر اعتبارنامه‌ها بردارید و همراه با مبدأ عمومی وب‌هوک n8n در Taskcup ثبت کنید.</p>
+<p>در Taskcup محدوده‌های دسترسی <code dir="ltr">read write manage:webhook offline_access</code> و روش client_secret_post را انتخاب کنید. برای قطع اتصال، دسترسی OAuth اتصال‌دهنده را لغو کنید.</p>
+<p>گردش کار هنگام فعال شدن و هنگام دریافت رویداد نزدیک به زمان انقضا، اشتراک خود را تمدید می‌کند. پس از مدتی طولانی بدون فعالیت، آن را دوباره فعال کنید.</p>
+<button type="button">باز کردن برنامه‌های OAuth</button></section>
+<section lang="cs" data-language="cs" hidden><h1>Konektor n8n</h1>
+<p>Sestavte nativní konektor příkazem <code dir="ltr">make connector-package PLUGIN=n8n</code>.</p>
+<p>Nainstalujte n8n-nodes-taskcup z archivu do své instance n8n. Zaregistrujte v Taskcupu adresu pro zpětné volání OAuth z editoru přihlašovacích údajů a veřejný původ webhooků n8n.</p>
+<p>V Taskcupu vyberte rozsahy <code dir="ltr">read write manage:webhook offline_access</code> a metodu client_secret_post. Konektor odpojíte odebráním jeho přístupu přes OAuth.</p>
+<p>Pracovní postup obnovuje odběr při aktivaci a při příjmu událostí krátce před vypršením platnosti. Po dlouhé nečinnosti ho znovu aktivujte.</p>
+<button type="button">Otevřít aplikace OAuth</button></section>
+</main>
+</html>

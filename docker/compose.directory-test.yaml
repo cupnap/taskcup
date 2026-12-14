@@ -1,0 +1,20 @@
+services:
+  directory-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    command: ["node", "docker/directory-fixture.mjs"]
+    volumes:
+      - .:/work:ro
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}:/certs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('node:net'); for(const port of [9443,9636]) net.connect(port,'127.0.0.1').on('connect',function(){this.end()}).on('error',()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  tools:
+    volumes:
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}:/certs:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem

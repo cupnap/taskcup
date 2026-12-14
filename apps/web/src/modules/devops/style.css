@@ -1,0 +1,93 @@
+.devops-page {
+  display: grid;
+  gap: 12px;
+  max-width: 1120px;
+  min-width: 0;
+}
+.devops-page .page-heading { margin-bottom: 0; }
+.devops-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
+}
+.devops-subnav a {
+  padding: 6px 9px;
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: .91rem;
+}
+.devops-subnav a:hover { background: var(--soft); }
+.devops-subnav a[aria-current='page'] {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 650;
+}
+.devops-records, .devops-flag-environments, .devops-issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.devops-project-records {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 7px;
+}
+.devops-record {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 9px 11px;
+}
+.devops-record + .devops-record { border-top: 1px solid var(--border); }
+.devops-record-main { flex: 1 1 200px; min-width: 0; display: grid; gap: 5px; }
+.devops-record-title, .devops-record-meta, .devops-badges, .devops-issues,
+.devops-flag-environments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.devops-record-title > :is(a,strong) { font-weight: 650; min-width: 0; }
+.devops-record-meta, .devops-flag-environments { font-size: .86rem; color: var(--muted); }
+.devops-flag-environments { display: grid; gap: 4px; }
+.devops-issues { font-size: .85rem; }
+.devops-issues a { display: inline-block; padding: 2px 6px; background: var(--soft); border-radius: 4px; }
+.badge.devops-alert { color: var(--danger); background: var(--danger-bg); }
+.devops-issue-group { border-top: 1px solid var(--border); min-width: 0; }
+.devops-issue-group h4 { margin: 7px 0 0; font-size: .9rem; }
+.devops-issue-group .devops-record { padding: 6px 0; }
+.devops-create-form { display: grid; gap: 12px; }
+.devops-created { margin: 0; }
+.devops-readiness { display: grid; gap: 7px; }
+.devops-readiness h2, .devops-readiness p { margin: 0; }
+.devops-report { display: grid; gap: 14px; min-width: 0; }
+.devops-report :is(h1,h2,p) { margin: 0; }
+.devops-metrics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.devops-metrics > div { display: grid; gap: 4px; min-width: min(190px,100%); }
+.devops-metrics dt { font-size: .87rem; color: var(--muted); }
+.devops-metrics dd { margin: 0; font-size: 1.15rem; font-weight: 650; }
+.devops-report table { width: 100%; border-collapse: collapse; }
+.devops-report :is(th,td) { border-bottom: 1px solid var(--border); padding: 7px; text-align: start; }
+.devops-report td { overflow-wrap: anywhere; }
+.devops-report [aria-pressed='true'] { background: var(--selected); color: var(--selected-text); }
+.devops-report th .text-btn { border-radius: 4px; padding: 5px 7px; }
+.devops-table { max-width: 100%; overflow-x: auto; }
+.devops-report .devops-report-breakdown { display: grid; gap: 8px; }
+.devops-report-breakdown .field { max-width: 240px; }
+.devops-expand { justify-self: start; }
+.devops-report-issues { padding-inline-start: 22px; margin: 0; }
+.devops-retention-policy { max-width: 42rem; }
+.devops-retention-policy input { width: 12ch; max-width: 100%; }
+
+@media (max-width: 500px) {
+  .devops-page .page-heading { align-items: start; }
+  .devops-report :is(th,td) { padding: 5px 3px; }
+  .devops-report th .text-btn { padding: 4px 3px; text-align: start; }
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "remote",
+  "key": "confluence",
+  "name": "Confluence",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Create pages, find pages mentioning an issue, and publish release notes using your Confluence account.",
+  "descriptions": {
+    "es": "Crea páginas, encuentra las que mencionan una tarea y publica notas de versión con tu cuenta de Confluence.",
+    "de": "Erstellen Sie Seiten, suchen Sie nach Vorgangserwähnungen und veröffentlichen Sie Versionshinweise mit Ihrem Confluence-Konto.",
+    "ja": "Confluence アカウントでページを作成し、課題に言及するページを検索し、リリースノートを公開できます。",
+    "fr": "Créez des pages, trouvez les mentions de tickets et publiez des notes de version avec votre compte Confluence.",
+    "pt-BR": "Crie páginas, encontre menções a itens e publique notas de versão com sua conta do Confluence.",
+    "it": "Crea pagine, trova quelle che citano un’attività e pubblica note di rilascio con il tuo account Confluence.",
+    "nl": "Maak pagina’s, vind vermeldingen van werkitems en publiceer releaseopmerkingen met je Confluence-account.",
+    "pl": "Twórz strony, wyszukuj wzmianki o zgłoszeniach i publikuj informacje o wydaniu za pomocą konta Confluence.",
+    "tr": "Confluence hesabınızla sayfa oluşturun, iş kaydından bahseden sayfaları bulun ve sürüm notları yayımlayın.",
+    "id": "Buat halaman, temukan halaman yang menyebut tugas, dan terbitkan catatan rilis dengan akun Confluence Anda.",
+    "zh-CN": "使用 Confluence 账号创建页面、查找提及事项的页面并发布发行说明。",
+    "fa": "با حساب Confluence خود صفحه بسازید، صفحه‌های اشاره‌کننده به کار را بیابید و یادداشت‌های انتشار را منتشر کنید.",
+    "cs": "Pomocí účtu Confluence vytvářejte stránky, hledejte zmínky o úkolech a zveřejňujte poznámky k vydání.",
+    "ru": "Создавайте страницы, находите упоминания задач и публикуйте заметки к релизу в Confluence."
+  },
+  "baseUrl": "https://confluence-plugin.example.test",
+  "scopes": ["read", "write", "project:admin"],
+  "events": [],
+  "modules": [
+    {
+      "key": "pages",
+      "slot": "issue.related",
+      "title": {"en": "Confluence pages", "es": "Páginas de Confluence", "de": "Confluence-Seiten", "ja": "Confluence のページ", "fr": "Pages Confluence", "pt-BR": "Páginas do Confluence", "ru": "Страницы Confluence", "it": "Pagine Confluence", "nl": "Confluence-pagina’s", "pl": "Strony Confluence", "tr": "Confluence sayfaları", "id": "Halaman Confluence", "zh-CN": "Confluence 页面", "fa": "صفحه‌های Confluence", "cs": "Stránky Confluence"},
+      "url": "/issue.html"
+    },
+    {
+      "key": "release-notes",
+      "slot": "project.pages",
+      "title": {"en": "Publish notes to Confluence", "es": "Publicar notas en Confluence", "de": "Notizen in Confluence veröffentlichen", "ja": "ノートを Confluence に公開", "fr": "Publier les notes dans Confluence", "pt-BR": "Publicar notas no Confluence", "ru": "Публикация заметок в Confluence", "it": "Pubblica note in Confluence", "nl": "Notities publiceren naar Confluence", "pl": "Opublikuj notatki w Confluence", "tr": "Notları Confluence’ta yayımla", "id": "Terbitkan catatan di Confluence", "zh-CN": "将说明发布到 Confluence", "fa": "انتشار یادداشت‌ها در Confluence", "cs": "Publikovat poznámky do Confluence"},
+      "url": "/release.html"
+    }
+  ]
+}

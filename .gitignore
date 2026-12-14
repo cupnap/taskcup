@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+out/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+.pnpm-store/
+/packages/shared/src/generated/
+/apps/api/src/generated/

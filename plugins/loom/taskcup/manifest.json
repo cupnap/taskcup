@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "remote",
+  "key": "loom",
+  "name": "Loom",
+  "author": "Taskcup",
+  "version": "1.1.0",
+  "description": "Record a video and add it to an issue description or comment. Loom controls who can view each recording.",
+  "descriptions": {
+    "es": "Graba un vídeo y añádelo a la descripción de una tarea o a un comentario. Loom controla quién puede ver cada grabación.",
+    "de": "Nehmen Sie ein Video auf und fügen Sie es einer Vorgangsbeschreibung oder einem Kommentar hinzu. Loom verwaltet den Zugriff auf jede Aufnahme.",
+    "ja": "動画を録画して課題の説明やコメントに追加できます。録画の閲覧権限は Loom が管理します。",
+    "fr": "Enregistrez une vidéo et ajoutez-la à la description d’un ticket ou à un commentaire. Loom gère l’accès à chaque enregistrement.",
+    "pt-BR": "Grave um vídeo e adicione à descrição de um item ou a um comentário. O Loom controla quem pode ver cada gravação.",
+    "it": "Registra un video e aggiungilo alla descrizione di un’attività o a un commento. Loom controlla chi può vedere ogni registrazione.",
+    "nl": "Neem een video op en voeg deze toe aan een werkitembeschrijving of opmerking. Loom bepaalt wie elke opname kan bekijken.",
+    "pl": "Nagraj film i dodaj go do opisu zgłoszenia lub komentarza. Loom określa, kto może obejrzeć każde nagranie.",
+    "tr": "Bir video kaydedip iş kaydının açıklamasına veya yorumuna ekleyin. Her kaydı kimin izleyebileceğini Loom belirler.",
+    "id": "Rekam video dan tambahkan ke deskripsi tugas atau komentar. Loom mengatur siapa yang dapat melihat setiap rekaman.",
+    "zh-CN": "录制视频并添加到事项描述或评论。每段录像的观看权限由 Loom 管理。",
+    "fa": "ویدیو ضبط کنید و آن را به توضیح کار یا دیدگاه بیفزایید. دسترسی مشاهدهٔ هر ضبط را Loom مدیریت می‌کند.",
+    "cs": "Nahrajte video a přidejte je do popisu úkolu nebo komentáře. Přístup k jednotlivým záznamům spravuje Loom.",
+    "ru": "Записывайте видео и добавляйте их в описание задачи или комментарий. Доступ к записям определяется в Loom."
+  },
+  "baseUrl": "https://loom-plugin.example.test",
+  "scopes": ["read", "write"],
+  "events": [],
+  "modules": [
+    {
+      "key": "recording",
+      "slot": "issue.panel",
+      "title": {
+        "en": "Loom recordings",
+        "es": "Grabaciones de Loom",
+        "de": "Loom-Aufnahmen",
+        "ja": "Loom の録画",
+        "fr": "Enregistrements Loom",
+        "pt-BR": "Gravações do Loom",
+        "ru": "Записи Loom",
+        "it": "Registrazioni Loom",
+        "nl": "Loom-opnamen",
+        "pl": "Nagrania Loom",
+        "tr": "Loom kayıtları",
+        "id": "Rekaman Loom",
+        "zh-CN": "Loom 录制视频",
+        "fa": "ضبط‌های Loom",
+        "cs": "Nahrávky v Loomu"
+      },
+      "url": "/panel"
+    },
+    {"key": "share-preview", "slot": "issue.link", "title": {"en": "Loom", "es": "Loom", "de": "Loom", "ja": "Loom", "fr": "Loom", "pt-BR": "Loom", "ru": "Loom", "it": "Loom", "nl": "Loom", "pl": "Loom", "tr": "Loom", "id": "Loom", "zh-CN": "Loom", "fa": "Loom", "cs": "Loom"}, "url": "/preview", "link": {"origin": "https://www.loom.com", "pathPrefix": "/share/"}},
+    {"key": "embed-preview", "slot": "issue.link", "title": {"en": "Loom", "es": "Loom", "de": "Loom", "ja": "Loom", "fr": "Loom", "pt-BR": "Loom", "ru": "Loom", "it": "Loom", "nl": "Loom", "pl": "Loom", "tr": "Loom", "id": "Loom", "zh-CN": "Loom", "fa": "Loom", "cs": "Loom"}, "url": "/preview", "link": {"origin": "https://www.loom.com", "pathPrefix": "/embed/"}},
+    {"key": "short-preview", "slot": "issue.link", "title": {"en": "Loom", "es": "Loom", "de": "Loom", "ja": "Loom", "fr": "Loom", "pt-BR": "Loom", "ru": "Loom", "it": "Loom", "nl": "Loom", "pl": "Loom", "tr": "Loom", "id": "Loom", "zh-CN": "Loom", "fa": "Loom", "cs": "Loom"}, "url": "/preview", "link": {"origin": "https://loom.com", "pathPrefix": "/share/"}}
+  ]
+}

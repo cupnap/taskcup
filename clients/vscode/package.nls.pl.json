@@ -1,0 +1,15 @@
+{
+  "extension.description": "Uruchamiaj zapytania TQL, twórz i aktualizuj zgłoszenia Taskcup oraz twórz z nich gałęzie Git.",
+  "command.connect": "Połącz z Taskcup",
+  "command.disconnect": "Rozłącz z Taskcup",
+  "command.search": "Szukaj zgłoszeń",
+  "command.issue": "Znajdź zgłoszenie według klucza",
+  "command.pullRequests": "Pokaż powiązane żądania ściągnięcia",
+  "command.myIssues": "Moje zgłoszenia",
+  "command.tql": "Uruchom zapytanie TQL",
+  "command.create": "Utwórz zgłoszenie",
+  "command.transition": "Zmień status zgłoszenia",
+  "command.assign": "Przypisz zgłoszenie",
+  "command.comments": "Pokaż komentarze w zgłoszeniu",
+  "command.branch": "Utwórz gałąź ze zgłoszenia"
+}

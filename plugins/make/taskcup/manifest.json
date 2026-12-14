@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "static",
+  "key": "connector-make",
+  "name": "Taskcup · Make",
+  "version": "1.1.0",
+  "author": "Taskcup",
+  "description": "Configure Taskcup’s native Make connector.",
+  "descriptions": {
+    "es": "Configura el conector nativo de Taskcup para Make.",
+    "de": "Richten Sie den nativen Taskcup-Konnektor für Make ein.",
+    "ja": "Taskcup の Make 用ネイティブコネクターを設定します。",
+    "fr": "Configurez le connecteur natif de Taskcup pour Make.",
+    "pt-BR": "Configure o conector nativo do Taskcup para Make.",
+    "it": "Configura il connettore nativo di Taskcup per Make.",
+    "nl": "Configureer de ingebouwde Taskcup-connector voor Make.",
+    "pl": "Skonfiguruj natywny łącznik Taskcupu z usługą Make.",
+    "tr": "Taskcup’ın Make için yerel bağlayıcısını yapılandırın.",
+    "id": "Konfigurasikan konektor bawaan Taskcup untuk Make.",
+    "zh-CN": "配置 Taskcup 的 Make 原生连接器。",
+    "fa": "اتصال‌دهندهٔ داخلی Taskcup به Make را پیکربندی کنید.",
+    "cs": "Nastavte nativní konektor Taskcupu pro službu Make.",
+    "ru": "Подключение Taskcup к Make."
+  },
+  "scopes": [],
+  "events": [],
+  "modules": [
+    {
+      "key": "setup",
+      "slot": "admin.page",
+      "title": {
+        "en": "Make connector",
+        "es": "Conector de Make",
+        "de": "Make-Konnektor",
+        "ja": "Make コネクター",
+        "fr": "Connecteur Make",
+        "pt-BR": "Conector do Make",
+        "ru": "Коннектор Make",
+        "it": "Connettore Make",
+        "nl": "Make-connector",
+        "pl": "Łącznik Make",
+        "tr": "Make bağlayıcısı",
+        "id": "Konektor Make",
+        "zh-CN": "Make 连接器",
+        "fa": "اتصال‌دهندهٔ Make",
+        "cs": "Konektor Make"
+      },
+      "url": "/index.html"
+    }
+  ]
+}

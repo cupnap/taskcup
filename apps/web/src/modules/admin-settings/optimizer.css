@@ -1,0 +1,19 @@
+.site-field-dependencies {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.site-field-dependencies li {
+  display: grid;
+  gap: 2px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--border);
+}
+.site-configuration-list button.site-config-note {
+  margin-top: 6px;
+  max-width: 100%;
+  white-space: normal;
+}

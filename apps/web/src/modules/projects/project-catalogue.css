@@ -1,0 +1,139 @@
+.project-mark > img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.project-filters {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) repeat(2, minmax(120px, 1fr)) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 16px 0 8px;
+}
+.project-filter-actions {
+  min-height: 38px;
+  margin-top: 21px;
+}
+.project-filter-actions > label { margin-inline-end: 4px; }
+.project-paginated-picker > .text-btn { margin-top: 4px; }
+.project-paginated-picker select { text-overflow: ellipsis; }
+.field .key-input { max-width: min(100%, 18ch); }
+.field .key-input[data-extended] { max-width: 100%; }
+.project-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--text);
+  font-weight: 500;
+}
+.project-toggle > input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.project-catalogue td,
+.project-admin-table td { overflow-wrap: anywhere; }
+.project-star-column { width: 1%; }
+.project-star[aria-pressed='true'] { color: var(--accent); }
+.project-star[aria-pressed='true'] path { fill: currentColor; }
+.project-avatar-picker { display: grid; gap: 10px; }
+.project-avatar-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+.project-avatar-choice .project-mark { width: 38px; height: 38px; }
+.project-avatar-picker .file-picker { min-height: 0; }
+.project-section-title {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.project-section-title > h2 { margin: 0; }
+.project-shortcut-list { list-style: none; margin: 12px 0 0; }
+.project-shortcut-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  padding: 8px 0;
+}
+.project-shortcut-list > li + li { border-top: 1px solid var(--border); }
+.project-shortcut-list > li > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.project-shortcut-list > li > a .icon { flex: 0 0 auto; }
+.project-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%),1fr));
+  gap: 8px 14px;
+}
+.project-feature-grid > label {
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.project-admin-table td > small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.project-page-help { max-width: 70ch; }
+.project-trash-date-label { display: none; }
+.project-overview-url { overflow-wrap: anywhere; }
+.project-heading > div { min-width: 0; }
+.project-heading h1,
+.project-heading code { overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .projects-table.project-catalogue td:first-child { width: 36%; }
+  .project-catalogue :is(th, td) { padding-inline: 12px; }
+  .project-catalogue :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6)),
+  .project-work-types td:nth-child(2) { white-space: nowrap; }
+}
+@media (max-width: 1200px) {
+  .project-filters { grid-template-columns: minmax(150px,2fr) repeat(2,minmax(120px,1fr)); }
+  .project-filter-actions { grid-column: 1 / -1; margin-top: 0; }
+}
+@media (max-width: 760px) {
+  .project-trash-table td:first-child,
+  .project-trash-table .project-trash-date { flex-basis: 100%; }
+  .project-trash-date-label { display: inline; color: var(--muted); }
+}
+@media (max-width: 650px) {
+  .project-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .project-filters > .field:first-child { grid-column: 1 / -1; }
+  .project-catalogue td:first-child { width: 100%; }
+  .project-admin-table td:first-child { width: 100%; }
+  .project-filter-actions { gap: 7px 12px; }
+}
+.project-type-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px,100%),1fr));
+  gap: 12px;
+}
+.project-admin-table td > .badge { margin-inline-start: 7px; }
+.project-migration-mappings > summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.project-migration-mappings > div { padding-top: 8px; }
+.project-template-access {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.project-template-access legend { padding-inline: 5px; font-weight: 590; }
+.project-template-subjects { list-style: none; padding: 0; margin: 0; }
+.project-template-subjects li { display: flex; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }

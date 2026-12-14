@@ -1,0 +1,15 @@
+{
+  "extension.description": "Voer TQL-query’s uit, maak en bewerk Taskcup-taken en maak op basis daarvan Git-branches.",
+  "command.connect": "Taskcup verbinden",
+  "command.disconnect": "Taskcup loskoppelen",
+  "command.search": "Werkitems zoeken",
+  "command.issue": "Taak zoeken op sleutel",
+  "command.pullRequests": "Gekoppelde pull requests tonen",
+  "command.myIssues": "Mijn taken",
+  "command.tql": "TQL-query uitvoeren",
+  "command.create": "Werkitem aanmaken",
+  "command.transition": "Taakstatus wijzigen",
+  "command.assign": "Taak toewijzen",
+  "command.comments": "Taakopmerkingen tonen",
+  "command.branch": "Branch maken op basis van taak"
+}

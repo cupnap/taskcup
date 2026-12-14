@@ -1,0 +1,65 @@
+.btn,
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-height: 35px;
+  padding: 7px 13px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 580;
+  color: var(--text);
+  white-space: normal;
+  text-align: center;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.primary:hover {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+  border-color: var(--accent-hover);
+}
+.btn .icon {
+  width: 15px;
+  height: 15px;
+}
+.icon-btn {
+  border-color: transparent;
+  padding: 5px;
+  width: 32px;
+  min-height: 32px;
+  background: transparent;
+}
+.text-btn {
+  background: transparent;
+  color: var(--accent);
+  border: 0;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.text-btn:hover {
+  text-decoration: underline;
+}
+.text-btn.danger {
+  color: var(--danger);
+}
+.wide {
+  width: 100%;
+}
+.button-row,
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.field-row > * {
+  flex: 1 1 150px;
+}

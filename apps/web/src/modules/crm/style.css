@@ -1,0 +1,42 @@
+.crm-settings .page-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.crm-list {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+
+.crm-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+}
+
+.crm-row + .crm-row {
+  border-top: 1px solid var(--border);
+}
+
+.crm-row-copy { min-width: 0; overflow-wrap: anywhere; }
+.crm-row h3 { margin: 0 0 0.35rem; }
+.crm-row-actions { flex-wrap: wrap; }
+.crm-imports { margin-top: 1.65rem; }
+.crm-fields { border: 0; margin: 0; min-width: 0; padding: 0; }
+.crm-fieldset { border: 1px solid var(--border); border-radius: 0.45rem; margin: 0; min-width: 0; padding: 0.75rem; }
+.crm-fieldset legend { font-weight: 600; padding: 0 0.35rem; }
+.crm-fieldset p { margin: 0; }
+.crm-columns { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crm-mapping { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.crm-check { align-items: start; display: flex; gap: 0.55rem; }
+.crm-check input { flex: none; }
+
+@media (max-width: 600px) {
+  .crm-columns, .crm-mapping { grid-template-columns: minmax(0, 1fr); }
+  .crm-row-actions { width: 100%; }
+}
