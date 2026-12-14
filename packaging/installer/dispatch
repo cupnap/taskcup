@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep the operation journal and launcher stable while selecting the implementation
+# packaged with the release being operated on.
+mode=$1
+version=${2:-}
+if [[ $mode == upgrade || -z $version ]]; then
+  version=$(readlink "$TC_ROOT/current" || cat "$TC_ROOT/.staged")
+fi
+[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+staged=$(<"$TC_ROOT/.staged")
+[[ $staged =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+case "$mode" in
+  prepare|stop|start|publish|migrate|recover|uninstall)
+    # shellcheck source=packaging/installer/docker-ownership.sh
+    source "$TC_ROOT/$staged/docker-ownership.sh"
+    check_docker_resources ;;
+esac
+exec "$TC_ROOT/$version/driver" "$@"

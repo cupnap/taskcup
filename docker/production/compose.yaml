@@ -1,3 +1,7 @@
+x-taskcup-release:
+  version: ${TASKCUP_VERSION:-1.1.0}
+  overrideVersion: ${TASKCUP_IMAGE_OVERRIDE_VERSION:-}
+
 x-api: &api
   init: true
   restart: unless-stopped
@@ -9,7 +13,7 @@ x-api: &api
   env_file:
     - path: ${TASKCUP_API_ENV_FILE:-/dev/null}
       required: false
-  environment: &api-env
+  environment:
     DATABASE_URL: ${DATABASE_URL:?Set a PostgreSQL 17 connection URL}
     APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
     COOKIE_SECURE: "true"
@@ -20,9 +24,18 @@ x-api: &api
     TASKCUP_SECRET_ACTIVE_KEY: ${TASKCUP_SECRET_ACTIVE_KEY:?Set the active key ID}
     TASKCUP_SECRET_KEYS: ${TASKCUP_SECRET_KEYS:?Set the same versioned key ring for every API replica}
     TASKCUP_SETUP_CODE: ${TASKCUP_SETUP_CODE:-}
+    SECURITY_DETECT_EXTRACT_SOCKET: ${SECURITY_DETECT_EXTRACT_SOCKET:-}
+    SECURITY_DETECT_EXTRACT_MAX_BYTES: ${SECURITY_DETECT_EXTRACT_MAX_BYTES:-25000000}
+    SITE_BACKUP_DIR: /var/lib/taskcup/backups
+    SITE_RESTORE_UPLOAD_DIR: /var/lib/taskcup/restore-uploads
+    SITE_RESTORE_UPLOAD_MAX_BYTES: ${SITE_RESTORE_UPLOAD_MAX_BYTES:-23622320128}
   volumes:
     - attachments:/var/lib/taskcup/attachments
-    - type: bind
+    - extract-socket:/run/taskcup-extract:ro
+    - site-backups:/var/lib/taskcup/backups:ro
+    - site-restore-uploads:/var/lib/taskcup/restore-uploads
+    - &postgres-ca
+      type: bind
       source: ${TASKCUP_POSTGRES_CA_PEM:-/dev/null}
       target: /run/taskcup/postgres-ca.pem
       read_only: true
@@ -65,32 +78,148 @@ x-web: &web
 
 services:
   migrate:
-    <<: *api
-    image: ${TASKCUP_API_IMAGE:-taskcup-api:latest}
+    image: ${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}
     profiles: [maintenance]
-    restart: "no"
-    healthcheck: {disable: true}
+    init: true
+    read_only: true
+    tmpfs: [/tmp:mode=1777]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set a PostgreSQL 17 connection URL}
+      TASKCUP_SECRET_ACTIVE_KEY: ${TASKCUP_SECRET_ACTIVE_KEY:?Set the active key ID}
+      TASKCUP_SECRET_KEYS: ${TASKCUP_SECRET_KEYS:?Set the same versioned key ring for every API replica}
+    volumes: [*postgres-ca]
+    networks: [backend]
     command: [node, apps/api/dist/migrate.js]
 
   api-a:
     <<: *api
-    image: ${TASKCUP_API_A_IMAGE:-${TASKCUP_API_IMAGE:-taskcup-api:latest}}
+    image: ${TASKCUP_API_A_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}}
 
   api-b:
     <<: *api
-    image: ${TASKCUP_API_B_IMAGE:-${TASKCUP_API_IMAGE:-taskcup-api:latest}}
+    image: ${TASKCUP_API_B_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}}
 
   web-a:
     <<: *web
-    image: ${TASKCUP_WEB_A_IMAGE:-${TASKCUP_WEB_IMAGE:-taskcup-web:latest}}
+    image: ${TASKCUP_WEB_A_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.1.0}}}
 
   web-b:
     <<: *web
-    image: ${TASKCUP_WEB_B_IMAGE:-${TASKCUP_WEB_IMAGE:-taskcup-web:latest}}
+    image: ${TASKCUP_WEB_B_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.1.0}}}
+
+  postgres:
+    profiles: [postgres]
+    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.1.0}}
+    restart: unless-stopped
+    entrypoint: [taskcup-postgres-tls]
+    command:
+      - -c
+      - tcp_keepalives_idle=10
+      - -c
+      - tcp_keepalives_interval=5
+      - -c
+      - tcp_keepalives_count=3
+      - -c
+      - tcp_user_timeout=15000
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TASKCUP_POSTGRES_PASSWORD:-}
+      POSTGRES_DB: taskcup
+      TASKCUP_POSTGRES_APP_PASSWORD: ${TASKCUP_POSTGRES_APP_PASSWORD:-}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - type: bind
+        source: ${TASKCUP_POSTGRES_CERT_PEM:-/dev/null}
+        target: /pki/server.crt
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TASKCUP_POSTGRES_KEY_PEM:-/dev/null}
+        target: /pki/server.key
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, taskcup-postgres-health]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  extract:
+    init: true
+    profiles: [extract]
+    image: ${TASKCUP_EXTRACT_IMAGE:-ghcr.io/cupnap/taskcup-extract:${TASKCUP_VERSION:-1.1.0}}
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 64
+    tmpfs: [/tmp:mode=1777]
+    environment:
+      EXTRACT_MAX_BYTES: ${SECURITY_DETECT_EXTRACT_MAX_BYTES:-25000000}
+    volumes:
+      - extract-socket:/run/taskcup-extract
+    healthcheck:
+      test: [CMD, node, -e, "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backup-db:
+    profiles: [backup]
+    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.1.0}}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskcup_verify
+      POSTGRES_PASSWORD: ${TASKCUP_BACKUP_VERIFY_PASSWORD:-}
+      POSTGRES_DB: postgres
+    volumes:
+      - backup-verification-data:/var/lib/postgresql/data
+    networks: [backup-verification]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  site-backup:
+    init: true
+    profiles: [backup]
+    image: ${TASKCUP_BACKUP_IMAGE:-ghcr.io/cupnap/taskcup-backup:${TASKCUP_VERSION:-1.1.0}}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp:mode=1777]
+    stop_grace_period: 30s
+    env_file:
+      - path: ${TASKCUP_BACKUP_ENV_FILE:-/dev/null}
+        required: false
+    environment:
+      DATABASE_URL: ${TASKCUP_BACKUP_DATABASE_URL:-${DATABASE_URL:?Set a PostgreSQL 17 connection URL}}
+      TASKCUP_SECRET_ACTIVE_KEY: ${TASKCUP_SECRET_ACTIVE_KEY:?Set the active key ID}
+      TASKCUP_SECRET_KEYS: ${TASKCUP_SECRET_KEYS:?Set the same versioned key ring for every API replica}
+      SITE_BACKUP_VERIFY_DATABASE_URL: postgresql://taskcup_verify:${TASKCUP_BACKUP_VERIFY_PASSWORD:-}@backup-db:5432/postgres
+      SITE_BACKUP_MAX_BYTES: ${SITE_BACKUP_MAX_BYTES:-21474836480}
+      SITE_BACKUP_MAX_COMPRESSION_RATIO: ${SITE_BACKUP_MAX_COMPRESSION_RATIO:-256}
+      SITE_BACKUP_ROLLBACK_RETENTION_DAYS: ${SITE_BACKUP_ROLLBACK_RETENTION_DAYS:-7}
+    volumes:
+      - attachments:/var/lib/taskcup/attachments
+      - site-backups:/var/lib/taskcup/backups
+      - site-restore-uploads:/var/lib/taskcup/restore-uploads
+      - *postgres-ca
+    networks: [backend, backup-verification]
+    depends_on:
+      backup-db: {condition: service_healthy}
 
   edge:
-    image: haproxy:3.0-alpine
     init: true
+    image: haproxy:3.0-alpine@sha256:f57d0d97e37be7c1bcf031663f64afab16dbb1dcd55f76085451c3904d8e5bc4
     restart: unless-stopped
     read_only: true
     user: "${TASKCUP_EDGE_UID:-1000}:${TASKCUP_EDGE_GID:-1000}"
@@ -115,7 +244,13 @@ services:
 networks:
   frontend: {internal: true}
   backend: {}
+  backup-verification: {internal: true}
 
 volumes:
   attachments:
   assets:
+  extract-socket:
+  site-backups:
+  site-restore-uploads:
+  postgres-data:
+  backup-verification-data:

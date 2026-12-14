@@ -8,7 +8,7 @@ const localServices = new Set([
   'ai-fixture', 'api', 'api-replica', 'attachment-s3', 'confluence-fixture', 'crm-fixture',
   'directory-fixture', 'dns-fixture', 'figma-e2e', 'fixture', 'incidents-fixture', 'ocr',
   'oidc-fixture', 'peer-fixture', 'plugin-comments', 'policy-peer', 'postgres', 'push-fixture',
-  'slack-fixture', 'teams-fixture', 'test-db', 'vcs-gitlab', 'web', 'webhook-receiver',
+  'slack-fixture', 'taskcup-edge', 'teams-fixture', 'test-db', 'vcs-gitlab', 'web', 'webhook-receiver',
 ]);
 // Exact public endpoints and specifications referenced by integration and format tests.
 const publicHosts = new Set(`

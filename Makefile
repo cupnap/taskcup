@@ -226,6 +226,23 @@ cluster-load-matrix:
 production-smoke:
 	$(QUEUE) docker/production/smoke.sh smoke
 
+PACKAGE_VERSION ?= 1.1.0
+PACKAGE_OUTPUT ?= $(EVIDENCE_DIR)/packages
+
+.PHONY: package-installer package-linux test-packaging-common
+package-installer:
+	packaging/installer/build.sh "$(PACKAGE_VERSION)" "$(PACKAGE_OUTPUT)"
+
+package-linux:
+	$(QUEUE) packaging/linux/build.sh "$(PACKAGE_VERSION)" "$(PACKAGE_OUTPUT)"
+
+test-packaging-common: check-dependencies
+	packaging/tests/lifecycle.sh
+	packaging/tests/vm-guard.test.sh
+	packaging/linux/postgres-runtime.test.sh
+	node --test packaging/tests/api-bind.mjs
+	$(QUEUE) packaging/tests/edge.sh
+
 helm-check:
 	$(QUEUE) python3 docker/helm/verify.py
 

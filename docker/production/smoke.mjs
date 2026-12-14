@@ -3,8 +3,10 @@ import {existsSync} from 'node:fs';
 import {appendFile,readFile,readdir,writeFile} from 'node:fs/promises';
 import {request as httpsRequest} from 'node:https';
 import {setTimeout as delay} from 'node:timers/promises';
+import {deflateSync} from 'node:zlib';
 
 const origin = process.env.APP_ORIGIN;
+const adminPassword = 'Реплики Taskcup: сверка 77, муфта и пятница!';
 let cookie = '';
 async function request(path,status,{method='GET',body,headers={},url=origin}={}) {
   const result = await fetch(url+path,{
@@ -12,13 +14,13 @@ async function request(path,status,{method='GET',body,headers={},url=origin}={})
       ...body&&{'content-type':'application/json'}},
     body:body === undefined ? undefined : JSON.stringify(body),signal:AbortSignal.timeout(6000),
   });
-  assert.equal(result.status,status,path+' '+await result.clone().text());
+  if (result.status!==status) assert.equal(result.status,status,path+' '+await result.text());
   return result;
 }
 
-async function until(work) {
+async function until(work, attempts=60) {
   let error;
-  for (let i=0;i<60;i++) {
+  for (let i=0;i<attempts;i++) {
     try { return await work(); } catch (caught) { error=caught; }
     await delay(200);
   }
@@ -94,7 +96,7 @@ async function provisions() {
   assert.match(frame.headers.get('content-security-policy'),/sandbox allow-scripts/);
 
   const email = 'cluster-admin@example.test';
-  const password = 'Реплики Taskcup: сверка 77, муфта и пятница!';
+  const password = adminPassword;
   await request('/api/auth/setup',201,{method:'POST',body:{email,password,name:'Release administrator',
     setupCode:process.env.TASKCUP_SETUP_CODE}});
   const login = await request('/api/auth/login',200,{method:'POST',body:{email,password}});
@@ -109,9 +111,77 @@ async function provisions() {
   await sharedAttachment(key);
   await writeFile('/monitor/issue',key);
   await writeFile('/monitor/project',id);
-  await assertReleases(['smoke-a','smoke-a']);
+  const release = process.env.TASKCUP_SMOKE_RELEASE;
+  await assertReleases([release,release]);
   await request('/.well-known/oauth-authorization-server',200);
   console.log('TLS 1.2+, HTTPS redirect, immutable old assets, frame policy, OAuth metadata, Engine.IO affinity and shared attachments');
+}
+
+// Compress the text so detecting the token requires parsing the PDF.
+function secretPdf(token) {
+  const stream = deflateSync('BT /F1 14 Tf 50 700 Td ('+token+') Tj ET');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    Buffer.concat([Buffer.from('<< /Length '+stream.length+' /Filter /FlateDecode >>\nstream\n'),stream,Buffer.from('\nendstream')]),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  const chunks = [Buffer.from('%PDF-1.7\n')];
+  const offsets = ['0000000000 65535 f \n'];
+  let length = chunks[0].length;
+  for (const [index,object] of objects.entries()) {
+    offsets.push(String(length).padStart(10,'0')+' 00000 n \n');
+    const chunk = Buffer.concat([Buffer.from((index+1)+' 0 obj\n'),Buffer.from(object),Buffer.from('\nendobj\n')]);
+    chunks.push(chunk);
+    length += chunk.length;
+  }
+  chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n'+offsets.join('')+
+    'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+length+'\n%%EOF\n'));
+  return Buffer.concat(chunks);
+}
+
+async function optionalServices() {
+  cookie = await readFile('/monitor/session','utf8');
+  const issue = await readFile('/monitor/issue','utf8');
+  await request('/api/auth/admin/verify',204,{method:'POST',body:{password:adminPassword}});
+
+  const detection = '/api/admin/security-detect';
+  const {documents} = await (await request(detection+'/capabilities',200)).json();
+  assert.equal(documents,true,'the API advertises document scanning');
+  const settings = await (await request(detection+'/settings',200)).json();
+  await request(detection+'/settings',200,{method:'PUT',body:{...settings,enabled:true,dlpEnabled:true}});
+  const token = 'ghp_'+'K'.repeat(36);
+  const pdf = secretPdf(token);
+  assert.ok(!pdf.includes(token),'the synthetic token only appears inside a compressed stream');
+  const pdfForm = new FormData();
+  pdfForm.append('file',new Blob([pdf],{type:'application/pdf'}),'production-detection.pdf');
+  const uploaded = await fetch(origin+'/api/issues/'+issue+'/attachments',{
+    method:'POST',headers:{origin,cookie,'x-taskcup-request':'1'},body:pdfForm,signal:AbortSignal.timeout(6000),
+  });
+  assert.equal(uploaded.status,201,await uploaded.text());
+  await until(async()=>{
+    const {items} = await (await request(detection+'/alerts?kind=dlp',200)).json();
+    assert.ok(items.some(alert=>alert.issueKey===issue && alert.evidence.classifications.includes('accessToken')),
+      'security administration reports the synthetic secret inside the attached PDF');
+  },300);
+  console.log('Security administration reported the access token inside the attached PDF');
+
+  const backups = '/api/admin/site-export/backups';
+  const {id} = await (await request(backups,202,{method:'POST',body:{format:'native'}})).json();
+  const archive = backups+'/'+id;
+  const {sizeBytes} = await until(async()=>{
+    const backup = await (await request(archive,200)).json();
+    assert.equal(backup.state,'ready',JSON.stringify(backup));
+    assert.ok(backup.encrypted && backup.verifiedAt);
+    return backup;
+  },450);
+  const download = await request(archive+'/archive',200);
+  const bytes = Buffer.from(await download.arrayBuffer());
+  assert.equal(bytes.length,sizeBytes);
+  assert.ok(bytes.subarray(0,16).equals(Buffer.from('TASKCUP-BACKUP\0\x02')));
+  await writeFile('/monitor/downloaded-backup',bytes,{mode:0o644});
+  console.log('Site administration created, verified and downloaded an encrypted archive');
 }
 
 async function assertReleases(expected) {
@@ -258,6 +328,7 @@ async function cdn() {
 
 const mode = process.argv[2] ?? 'provisions';
 if (mode==='provisions') await provisions();
+else if (mode==='optional-services') await optionalServices();
 else if (mode==='monitor') await monitor();
 else if (mode==='denied') await denied();
 else if (mode==='write') await replicaWrites(process.argv[3]);

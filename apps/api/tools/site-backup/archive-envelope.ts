@@ -4,6 +4,7 @@ import { createWriteStream } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { archiveFileMode } from '../../src/core/archive-file-permissions';
 import type { SecretKeys } from '../../src/modules/secrets';
 
 const magic = Buffer.from(siteBackupEncryptedMagic);
@@ -78,7 +79,7 @@ export async function writeBackupEnvelope(output:string,metadata:unknown,compres
       await input.close();
     }
   };
-  await pipeline(Readable.from(sealed()),createWriteStream(output,{flags:'wx',mode:0o600}),{signal});
+  await pipeline(Readable.from(sealed()),createWriteStream(output,{flags:'wx',mode:archiveFileMode()}),{signal});
 }
 
 export async function readBackupEnvelope(file:FileHandle,fileBytes:number,keys:SecretKeys,signal?:AbortSignal) {

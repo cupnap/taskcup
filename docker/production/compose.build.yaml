@@ -1,0 +1,23 @@
+x-build: &build
+  context: ../..
+  dockerfile: docker/production/Dockerfile
+  args:
+    TASKCUP_RELEASE_VERSION: ${TASKCUP_VERSION:-1.1.0}
+    TASKCUP_RELEASE_REVISION: ${TASKCUP_RELEASE_REVISION:-unknown}
+
+services:
+  api-a:
+    image: taskcup-api:local
+    build: {<<: *build, target: api}
+  web-a:
+    image: taskcup-web:local
+    build: {<<: *build, target: web}
+  postgres:
+    image: taskcup-postgres:local
+    build: {<<: *build, target: postgres}
+  extract:
+    image: taskcup-extract:local
+    build: {<<: *build, target: extract}
+  site-backup:
+    image: taskcup-backup:local
+    build: {<<: *build, target: backup}

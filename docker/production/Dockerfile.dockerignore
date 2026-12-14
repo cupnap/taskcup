@@ -15,6 +15,13 @@
 !docker/production/web.mjs
 !docker/production/api-entrypoint.sh
 !docker/production/verify-database.mjs
+!docker/plugin-sql-roles.sh
+!docker/production/postgres-init.sh
+!docker/production/postgres-health.sh
+!docker/production/postgres-tls.sh
+!docker/production/postgres-notices.txt
+!docker/production/extract-runtime.mjs
+!docker/production/tsconfig.backup.json
 **/node_modules/
 **/dist/
 **/src/generated/

@@ -9,25 +9,24 @@ const requireApi = createRequire(new URL('./apps/api/dist/migrate.js', import.me
 const {Pool} = requireApi('pg');
 const db = new Pool({connectionString: process.env.DATABASE_URL});
 const migration = '3798_cluster_smoke_issue_title_concurrent.sql';
-const column = '3799_cluster_smoke_issue_channel.sql';
+const channelMigration = '3799_cluster_smoke_issue_channel.sql';
 
 async function assertSchema(state) {
   const {rows:[schema]} = await db.query(
     `SELECT EXISTS (SELECT FROM taskcup_migrations WHERE name=$1) AS recorded,
       to_regclass('taskcup_smoke_issue_title') IS NOT NULL AS present,
       EXISTS (SELECT FROM pg_index WHERE indexrelid=to_regclass('taskcup_smoke_issue_title') AND indisvalid) AS valid,
-      EXISTS (SELECT FROM taskcup_migrations WHERE name=$2) AS "columnRecorded",
-      EXISTS (SELECT FROM information_schema.columns WHERE table_schema=current_schema()
-        AND table_name='issues' AND column_name='smoke_channel') AS "columnPresent"`,
-    [migration, column],
+      EXISTS (SELECT FROM taskcup_migrations WHERE name=$2) AS "channelRecorded",
+      to_regclass('taskcup_smoke_issue_channel') IS NOT NULL AS "channelPresent"`,
+    [migration, channelMigration],
   );
   const applied = state === 'applied';
-  assert.deepEqual(schema, {recorded:applied, present:applied, valid:applied, columnRecorded:applied, columnPresent:applied},
-    'Expected '+state+' migration '+migration+' and '+column);
+  assert.deepEqual(schema, {recorded:applied, present:applied, valid:applied, channelRecorded:applied, channelPresent:applied},
+    'Expected '+state+' migration '+migration+' and '+channelMigration);
 }
 
 // Every issue written by either release during and after the rollout must
-// match the client's record and carry the expand column default.
+// match the client's record and carry the channel default.
 async function assertWrites() {
   const files = (await readdir('/monitor')).filter(name => /^writes-[a-z]+\.jsonl$/.test(name));
   const expected = (await Promise.all(files.map(name => readFile('/monitor/'+name, 'utf8'))))
@@ -35,8 +34,9 @@ async function assertWrites() {
   assert.ok(files.length === 3 && expected.length >= 6, 'Expected writes from the monitor and both replica phases');
   const project = expected[0].key.split('-')[0];
   const {rows} = await db.query(
-    `SELECT p.key||'-'||i.number AS key, i.title, i.smoke_channel AS channel
-     FROM issues i JOIN projects p ON p.id=i.project_id WHERE p.key=$1`,
+    `SELECT p.key||'-'||i.number AS key, i.title, c.channel
+     FROM issues i JOIN projects p ON p.id=i.project_id
+     LEFT JOIN taskcup_smoke_issue_channel c ON c.issue_id=i.id WHERE p.key=$1`,
     [project],
   );
   const stored = new Map(rows.map(row => [row.key, row]));

@@ -1,0 +1,6 @@
+{
+  "extends": "../../apps/api/tsconfig.json",
+  "compilerOptions": {"rootDir": "../../apps/api"},
+  "files": ["../../apps/api/tools/site-backup/archive-cli.ts"],
+  "include": []
+}

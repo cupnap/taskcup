@@ -1,0 +1,47 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+ConditionPathExists=/opt/taskcup/.running
+ConditionPathExists=/run/taskcup-deployment
+Description=Taskcup document text extractor
+
+[Service]
+User=taskcup-extract
+Group=taskcup
+RootDirectory=/opt/taskcup/.running/extract-root
+MountAPIVFS=yes
+WorkingDirectory=/app
+RuntimeDirectory=taskcup-extract
+RuntimeDirectoryMode=0750
+BindPaths=/run/taskcup-extract
+BindReadOnlyPaths=/usr/lib:/usr/lib -/lib64:/lib64
+BindReadOnlyPaths=/opt/taskcup/.running/runtime/bin/node:/runtime/node
+BindReadOnlyPaths=/opt/taskcup/.running/app/apps/api/package.json:/app/package.json
+BindReadOnlyPaths=/opt/taskcup/.running/app/apps/api/node_modules:/app/node_modules
+BindReadOnlyPaths=/opt/taskcup/.running/app/apps/api/dist/modules/security-detect/extract:/app/dist/modules/security-detect/extract
+Environment=EXTRACT_SOCKET=/run/taskcup-extract/extract.sock
+ExecStart=/runtime/node /app/dist/modules/security-detect/extract/server.mjs
+Restart=always
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/run/taskcup-extract
+MemoryMax=1G
+TasksMax=64
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

@@ -18,22 +18,45 @@ mkdir -p "$evidence"
 export TASKCUP_TEST_DIR
 TASKCUP_TEST_DIR=$(mktemp -d "$evidence/production-fixture.XXXXXXXX")
 project="taskcup-prod-smoke-${BASHPID}"
+prebuilt=${TASKCUP_SMOKE_PREBUILT:-0}
+revision=${TASKCUP_RELEASE_REVISION:-$(git -C "$root" rev-parse HEAD)}
+smoke_images=()
 export TASKCUP_EDGE_UID TASKCUP_EDGE_GID
 TASKCUP_EDGE_UID=$(id -u)
 TASKCUP_EDGE_GID=$(id -g)
 export APP_ORIGIN=https://edge:8443
-export DATABASE_URL='postgresql://taskcup:smoke-only@database:5432/taskcup?sslmode=verify-full&sslrootcert=/pki/database.crt'
+export DATABASE_URL='postgresql://taskcup:smoke-only@postgres:5432/taskcup?sslmode=verify-full&sslrootcert=/run/taskcup/postgres-ca.pem'
+export TASKCUP_POSTGRES_PASSWORD=smoke-admin TASKCUP_POSTGRES_APP_PASSWORD=smoke-only
+export TASKCUP_POSTGRES_CERT_PEM="$TASKCUP_TEST_DIR/postgres.crt"
+export TASKCUP_POSTGRES_KEY_PEM="$TASKCUP_TEST_DIR/postgres.key"
+export TASKCUP_POSTGRES_CA_PEM="$TASKCUP_POSTGRES_CERT_PEM"
+export TASKCUP_BACKUP_VERIFY_PASSWORD=smokeverifier
+export SECURITY_DETECT_EXTRACT_SOCKET=/run/taskcup-extract/extract.sock
 export TASKCUP_SECRET_ACTIVE_KEY=smoke
 test_key=$(openssl rand -base64 32)
 export TASKCUP_SECRET_KEYS="smoke:$test_key"
 export TASKCUP_SETUP_CODE
 TASKCUP_SETUP_CODE=$(openssl rand -hex 32)
 export TASKCUP_TLS_PEM="$TASKCUP_TEST_DIR/edge.pem"
-export TASKCUP_API_IMAGE="taskcup-api:$mode-a"
-if [[ "$mode" == load ]]; then
-  TASKCUP_API_IMAGE=${TASKCUP_LOAD_API_IMAGE:-$TASKCUP_API_IMAGE}
+export TASKCUP_SMOKE_RELEASE=$mode-a
+export TASKCUP_API_IMAGE="$project-api:$TASKCUP_SMOKE_RELEASE"
+export TASKCUP_WEB_IMAGE="$project-web:smoke"
+export TASKCUP_POSTGRES_IMAGE="$project-postgres:smoke"
+export TASKCUP_EXTRACT_IMAGE="$project-extract:smoke"
+export TASKCUP_BACKUP_IMAGE="$project-backup:smoke"
+if [[ "$mode" == load && -n "${TASKCUP_LOAD_API_IMAGE:-}" ]]; then
+  TASKCUP_API_IMAGE=$TASKCUP_LOAD_API_IMAGE
 fi
-export TASKCUP_WEB_IMAGE=taskcup-web:smoke
+if [[ "$mode" == smoke && "$prebuilt" == 1 ]]; then
+  export TASKCUP_SMOKE_RELEASE=${TASKCUP_VERSION:?Set TASKCUP_VERSION for prebuilt smoke}
+  export TASKCUP_API_IMAGE=ghcr.io/cupnap/taskcup-api:$TASKCUP_VERSION
+  export TASKCUP_WEB_IMAGE=ghcr.io/cupnap/taskcup-web:$TASKCUP_VERSION
+  export TASKCUP_POSTGRES_IMAGE=ghcr.io/cupnap/taskcup-postgres:$TASKCUP_VERSION
+  export TASKCUP_EXTRACT_IMAGE=ghcr.io/cupnap/taskcup-extract:$TASKCUP_VERSION
+  export TASKCUP_BACKUP_IMAGE=ghcr.io/cupnap/taskcup-backup:$TASKCUP_VERSION
+fi
+rolling_image="$project-api:smoke-b"
+cdn_image="$project-web:smoke-cdn"
 export TASKCUP_DRAIN_DELAY_MS=2500
 unset TASKCUP_API_A_IMAGE TASKCUP_API_B_IMAGE TASKCUP_WEB_A_IMAGE TASKCUP_WEB_B_IMAGE
 
@@ -42,7 +65,7 @@ if [[ "$mode" == load ]]; then
   compose_files+=(-f "$here/compose.load.yaml")
 fi
 compose() {
-  docker compose --project-name "$project" --env-file /dev/null "${compose_files[@]}" "$@"
+  docker compose --project-name "$project" --env-file /dev/null --profile postgres "${compose_files[@]}" "$@"
 }
 monitor_pid=
 database_paused=0
@@ -51,15 +74,22 @@ cleanup() {
   trap - EXIT
   if (( status )); then compose logs --no-color > "$evidence/production-$mode-compose.log" 2>&1 || true; fi
   if [[ -n "$monitor_pid" ]]; then touch "$TASKCUP_TEST_DIR/monitor/finished"; fi
-  if (( database_paused )); then compose unpause database || status=1; fi
-  compose down --remove-orphans || status=1
+  if (( database_paused )); then compose unpause postgres || status=1; fi
+  compose --profile '*' down --remove-orphans --volumes || status=1
   if [[ -n "$monitor_pid" ]]; then wait "$monitor_pid" || status=1; fi
+  if (( ${#smoke_images[@]} )); then docker image rm "${smoke_images[@]}" || status=1; fi
   rm -r "$TASKCUP_TEST_DIR" || status=1
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
+
+if [[ "$mode" == smoke && "$prebuilt" == 1 ]]; then
+  for image in "$TASKCUP_API_IMAGE" "$TASKCUP_WEB_IMAGE" "$TASKCUP_POSTGRES_IMAGE" "$TASKCUP_EXTRACT_IMAGE" "$TASKCUP_BACKUP_IMAGE"; do
+    docker image inspect "$image" >/dev/null
+  done
+fi
 
 cpu_list() {
   local part
@@ -79,7 +109,7 @@ assert_pinned() {
   printf '%s pinned to CPUs %s\n' "$1" "$actual"
 }
 
-mkdir "$TASKCUP_TEST_DIR"/{assets,attachments,monitor,load}
+mkdir "$TASKCUP_TEST_DIR"/{assets,monitor,load}
 if [[ "$mode" == load ]]; then
   # The readiness alias is available in both the branch and its pre-cluster base.
   sed -E 's@/api/health/(ready|live) ver@/api/health ver@g' "$here/haproxy.cfg" \
@@ -87,33 +117,49 @@ if [[ "$mode" == load ]]; then
   printf 'Cluster load: image=%s cpuset=%s\n' "$TASKCUP_API_IMAGE" "$LOAD_CPUS"
 fi
 printf '/* Previous release chunk */\n' > "$TASKCUP_TEST_DIR/assets/archive-OxY9qPjb.js"
-for name in database edge; do
+for name in postgres edge; do
   openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=$name" -addext "subjectAltName=DNS:$name" \
     -keyout "$TASKCUP_TEST_DIR/$name.key" -out "$TASKCUP_TEST_DIR/$name.crt" >/dev/null 2>&1
 done
 cat "$TASKCUP_TEST_DIR/edge.crt" "$TASKCUP_TEST_DIR/edge.key" > "$TASKCUP_TLS_PEM"
 chmod 0600 "$TASKCUP_TLS_PEM"
 
-if [[ "$mode" == smoke || -z "${TASKCUP_LOAD_API_IMAGE:-}" ]]; then
-  docker build -f "$here/Dockerfile" --target api --build-arg "TASKCUP_RELEASE_VERSION=$mode-a" -t "$TASKCUP_API_IMAGE" "$root"
+build() {
+  local target=$1 image=$2
+  shift 2
+  docker build -f "$here/Dockerfile" --target "$target" --build-arg "TASKCUP_RELEASE_VERSION=$TASKCUP_SMOKE_RELEASE" \
+    --build-arg "TASKCUP_RELEASE_REVISION=$revision" -t "$image" "$@" "$root"
+  smoke_images+=("$image")
+}
+if [[ "$mode" == load || "$prebuilt" != 1 ]]; then
+  if [[ "$mode" == smoke || -z "${TASKCUP_LOAD_API_IMAGE:-}" ]]; then
+    build api "$TASKCUP_API_IMAGE"
+  fi
+  build postgres "$TASKCUP_POSTGRES_IMAGE"
 fi
-if [[ "$mode" == smoke ]]; then
-  docker build -f "$here/Dockerfile" --target web -t "$TASKCUP_WEB_IMAGE" "$root"
-  docker build --build-arg "TASKCUP_SMOKE_BASE=$TASKCUP_API_IMAGE" -t taskcup-api:smoke-b "$here/rolling-smoke"
-  docker build -f "$here/Dockerfile" --target web --build-arg TASKCUP_CDN_ORIGIN=https://static.example.test -t taskcup-web:smoke-cdn "$root"
-  docker run --rm -v "$here/smoke.mjs:/work/smoke.mjs:ro" --entrypoint node taskcup-web:smoke-cdn /work/smoke.mjs cdn
+if [[ "$mode" == smoke && "$prebuilt" != 1 ]]; then
+  build web "$TASKCUP_WEB_IMAGE"
+  build extract "$TASKCUP_EXTRACT_IMAGE"
+  build backup "$TASKCUP_BACKUP_IMAGE"
+  docker build --build-arg "TASKCUP_SMOKE_BASE=$TASKCUP_API_IMAGE" -t "$rolling_image" "$here/rolling-smoke"
+  smoke_images+=("$rolling_image")
+  build web "$cdn_image" --build-arg TASKCUP_CDN_ORIGIN=https://static.example.test
+  docker run --rm -v "$here/smoke.mjs:/work/smoke.mjs:ro" --entrypoint node "$cdn_image" /work/smoke.mjs cdn
 fi
 compose run --rm --no-deps edge haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
-compose up -d --build --wait database
-compose exec -T -e PLUGIN_SQL_APP_ROLE=taskcup database taskcup-plugin-sql-roles
+compose up -d --wait postgres
+test "$(compose exec -T postgres psql -U postgres -d taskcup -Atc "SELECT '[1,2]'::vector")" = '[1,2]'
+test "$(compose exec -T postgres psql -U postgres -d taskcup -Atc "SELECT rolsuper FROM pg_roles WHERE rolname='taskcup'")" = f
+compose exec -T postgres sh -ec 'awk "\$1==\"Uid:\" {exit (\$2==0)}" /proc/1/status'
+echo 'PostgreSQL 17 pgvector, TLS startup and unprivileged database role verified'
 if [[ "$mode" == smoke ]]; then
-  if compose run --rm --no-deps -e DATABASE_URL=postgresql://taskcup:smoke-only@database:5432/taskcup\?sslmode=disable \
+  if compose run --rm --no-deps -e DATABASE_URL=postgresql://taskcup:smoke-only@postgres:5432/taskcup\?sslmode=disable \
     migrate node -e 'process.exit(0)' > "$evidence/production-db-tls-disabled.log" 2>&1; then
     echo 'The production API image accepted disabled database TLS' >&2
     exit 1
   fi
   grep -Fq 'Taskcup requires a PostgreSQL URL' "$evidence/production-db-tls-disabled.log"
-  if compose run --rm --no-deps -e "DATABASE_URL=${DATABASE_URL/@database:/@wrong-database:}" migrate \
+  if compose run --rm --no-deps -e "DATABASE_URL=${DATABASE_URL/@postgres:/@wrong-database:}" migrate \
     > "$evidence/production-db-tls-hostname.log" 2>&1; then
     echo 'The production migration accepted a mismatched database certificate' >&2
     exit 1
@@ -129,7 +175,7 @@ if [[ "$mode" == load ]]; then
     -v "$root/docker/cluster-load/seed.mjs:/work/seed.mjs:ro" -v "$TASKCUP_TEST_DIR/load:/load" \
     migrate node /work/seed.mjs
   compose up -d --wait api-a api-b edge
-  for service in database api-a api-b edge; do
+  for service in postgres api-a api-b edge; do
     configured=$(docker inspect -f '{{.HostConfig.CpusetCpus}}' "$(compose ps -q "$service")")
     if [[ "$(cpu_list "$configured")" != "$(cpu_list "$LOAD_CPUS")" ]]; then
       printf '%s has CpusetCpus=%s instead of the reservation %s\n' "$service" "${configured:-unset}" "$LOAD_CPUS" >&2
@@ -144,6 +190,14 @@ fi
 
 compose up -d --wait api-a api-b web-a web-b edge
 compose run --rm --no-deps smoke
+compose --profile extract --profile backup up -d --wait extract site-backup
+compose run --rm --no-deps smoke node /work/smoke.mjs optional-services
+compose --profile backup stop site-backup
+compose --profile backup run --rm --no-deps site-backup verify /monitor/downloaded-backup
+if [[ "$prebuilt" == 1 ]]; then
+  echo 'All five prebuilt production images passed smoke'
+  exit
+fi
 compose run --rm --no-deps smoke node /work/smoke.mjs monitor > "$evidence/production-rolling-traffic.log" 2>&1 &
 monitor_pid=$!
 for ((i=0; i<60; i++)); do
@@ -156,7 +210,7 @@ for ((i=0; i<60; i++)); do
 done
 test -f "$TASKCUP_TEST_DIR/monitor/running"
 rolling_migrate() {
-  TASKCUP_API_IMAGE=taskcup-api:smoke-b compose run --rm --no-deps \
+  TASKCUP_API_IMAGE=$rolling_image compose run --rm --no-deps \
     -v "$TASKCUP_TEST_DIR/monitor:/monitor" migrate node /app/rolling-smoke.mjs "$@"
 }
 rolling_migrate pending
@@ -171,7 +225,7 @@ grep -Fq 'Expected applied migration 3798_cluster_smoke_issue_title_concurrent.s
 rolling_migrate roll
 compose run --rm --no-deps smoke node /work/smoke.mjs write expanded
 compose stop api-a
-export TASKCUP_API_A_IMAGE=taskcup-api:smoke-b
+export TASKCUP_API_A_IMAGE=$rolling_image
 compose up -d --no-deps --force-recreate --wait api-a web-a
 touch "$TASKCUP_TEST_DIR/monitor/finished"
 wait "$monitor_pid"
@@ -192,10 +246,10 @@ for ((i=0; i<60; i++)); do
 done
 test -f "$TASKCUP_TEST_DIR/monitor/spike-running"
 database_paused=1
-compose pause database
+compose pause postgres
 touch "$TASKCUP_TEST_DIR/monitor/spike-paused"
 sleep 1.7
-compose unpause database
+compose unpause postgres
 touch "$TASKCUP_TEST_DIR/monitor/spike-resumed"
 database_paused=0
 wait "$monitor_pid"
@@ -203,7 +257,7 @@ monitor_pid=
 cat "$evidence/production-readiness-spike.log"
 compose run --rm --no-deps smoke node /work/smoke.mjs prime-status
 database_paused=1
-compose pause database
+compose pause postgres
 compose run --rm --no-deps smoke node /work/smoke.mjs outage
 replica=$(compose ps -q api-b)
 compose stop api-b
@@ -211,10 +265,10 @@ if [[ "$(docker inspect --format '{{.State.ExitCode}}' "$replica")" != 0 ]]; the
   echo 'The API did not finish shutting down with PostgreSQL paused' >&2
   exit 1
 fi
-compose unpause database
+compose unpause postgres
 database_paused=0
 compose up -d --wait api-b
 compose run --rm --no-deps smoke node /work/smoke.mjs recovered
-compose exec -T database psql -v ON_ERROR_STOP=1 -U taskcup -d taskcup \
+compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d taskcup \
   -c "UPDATE policy_settings SET ip_allowlist=ARRAY['192.0.2.44/32'],version=version+1"
 compose run --rm --no-deps smoke node /work/smoke.mjs denied

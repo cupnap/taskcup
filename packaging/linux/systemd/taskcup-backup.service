@@ -1,0 +1,43 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+ConditionPathExists=/opt/taskcup/.running
+ConditionPathExists=/run/taskcup-deployment
+Description=Taskcup encrypted site backup worker
+After=network-online.target taskcup-api.service
+Wants=network-online.target
+
+[Service]
+User=taskcup-backup
+Group=taskcup-backup
+SupplementaryGroups=taskcup
+WorkingDirectory=/opt/taskcup/.running/app
+EnvironmentFile=/etc/taskcup/api.env
+EnvironmentFile=/etc/taskcup/backup-worker.env
+Environment=NODE_ENV=production
+Environment=PATH=/opt/taskcup/postgres/bin:/usr/bin:/bin
+Environment=TASKCUP_SHARED_ARCHIVE_FILES=1
+Environment=ATTACHMENTS_DIR=/var/lib/taskcup/attachments
+Environment=SITE_BACKUP_DIR=/var/lib/taskcup/site-backups
+Environment=SITE_RESTORE_UPLOAD_DIR=/var/lib/taskcup/restore-uploads
+ExecStart=/opt/taskcup/.running/runtime/bin/node apps/api/tools/site-backup/archive-cli.js worker
+Restart=always
+RestartSec=2s
+TimeoutStopSec=45s
+UMask=0007
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/taskcup/attachments /var/lib/taskcup/site-backups /var/lib/taskcup/restore-uploads
+
+[Install]
+WantedBy=multi-user.target

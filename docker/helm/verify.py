@@ -48,6 +48,26 @@ def test_private_startup():
     print("a new installation stays private and can read a setup code from its runtime Secret")
 
 
+def test_release_images():
+    def check(version, api_image, web_image, *args):
+        manifests = render(*args)
+        pod = manifests["Deployment"]["spec"]["template"]["spec"]
+        containers = {container["name"]: container for container in pod["containers"]}
+        migration = manifests["Job"]["spec"]["template"]["spec"]["containers"][0]
+        assert containers["api"]["image"] == migration["image"] == api_image
+        assert containers["web"]["image"] == web_image
+        for container in [containers["api"], migration]:
+            assert {"name": "TASKCUP_RELEASE_VERSION", "value": version} in container["env"]
+
+    check("1.1.0", "ghcr.io/cupnap/taskcup-api:1.1.0", "ghcr.io/cupnap/taskcup-web:1.1.0")
+    check("1.2.3", "ghcr.io/cupnap/taskcup-api:1.2.3", "ghcr.io/cupnap/taskcup-web:1.2.3",
+          "--set-string", "releaseVersion=1.2.3")
+    check("1.2.3", "registry.example.test/taskcup-api:1.2.3", "registry.example.test/taskcup-web:1.2.3",
+          "--set-string", "releaseVersion=1.2.3,images.api=registry.example.test/taskcup-api:1.2.3,"
+          "images.web=registry.example.test/taskcup-web:1.2.3,images.overrideVersion=1.2.3")
+    print("Helm pulls the published API, web and migration images by default and supports version and image overrides")
+
+
 def test_ha(manifests):
     assert "Deployment" in manifests, "chart does not provide an active-active deployment"
     deployment = manifests["Deployment"]["spec"]
@@ -135,7 +155,10 @@ def test_private_tls():
 def test_rejections():
     for invalid in [
         "replicas=1",
+        "releaseVersion=latest",
+        "releaseVersion=1.2.3+build",
         "images.api=taskcup-api:latest",
+        "releaseVersion=1.2.3,images.api=taskcup-api:1.1.0,images.overrideVersion=1.1.0",
         "ingress.host=*.example.test",
         "attachments.claim=",
         "attachments.claim=taskcup-assets",
@@ -161,6 +184,7 @@ def check_proxy(manifests):
 
 
 def main():
+    test_release_images()
     test_private_startup()
     manifests = render("--set", "ingress.enabled=true")
     for check in [test_ha, test_status_during_database_outage, test_migration]:

@@ -1,0 +1,23 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+Description=Taskcup PostgreSQL (%i)
+
+[Service]
+Type=notify
+User=taskcup-db
+Group=taskcup-db
+RuntimeDirectory=taskcup-postgresql
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ExecStart=/opt/taskcup/postgres/bin/postgres -D /var/lib/taskcup/%i
+KillSignal=SIGINT
+TimeoutStartSec=120s
+TimeoutStopSec=90s
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/taskcup/%i
+CapabilityBoundingSet=

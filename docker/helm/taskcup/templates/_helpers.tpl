@@ -38,6 +38,20 @@ imagePullSecrets:
 {{- end }}
 {{- end -}}
 
+{{- define "taskcup.releaseImage" -}}
+{{- with index .images .component -}}
+{{- if ne $.images.overrideVersion $.version -}}
+{{- fail "Clear images.api and images.web or update the overrides and set images.overrideVersion to releaseVersion" -}}
+{{- end -}}
+{{- . -}}
+{{- else -}}
+{{- if or (eq (lower .version) "latest") (not (regexMatch "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$" .version)) -}}
+{{- fail "releaseVersion must be a versioned image tag when using the published images" -}}
+{{- end -}}
+{{- printf "ghcr.io/cupnap/taskcup-%s:%s" .component .version -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "taskcup.databaseEnv" -}}
 - name: DATABASE_URL
   valueFrom:

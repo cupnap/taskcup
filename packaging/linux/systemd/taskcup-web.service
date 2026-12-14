@@ -1,0 +1,39 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+ConditionPathExists=/opt/taskcup/.running
+ConditionPathExists=/run/taskcup-deployment
+Description=Taskcup web
+
+[Service]
+User=taskcup-web
+Group=taskcup-web
+WorkingDirectory=/opt/taskcup/.running/app/web
+EnvironmentFile=/etc/taskcup/web.env
+Environment=NODE_ENV=production
+Environment=PORT=8080
+Environment=TASKCUP_ASSET_DIR=/var/lib/taskcup/assets
+Environment=TASKCUP_ADMISSION_ORIGIN=http://127.0.0.1:8081
+ExecStart=/opt/taskcup/.running/runtime/bin/node web.mjs
+Restart=always
+RestartSec=2s
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/taskcup/assets
+
+[Install]
+WantedBy=multi-user.target

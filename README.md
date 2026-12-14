@@ -24,35 +24,51 @@ Taskcup includes a documented Jira-compatible REST API for migrations and existi
 
 ![Issue search with TQL](docs/images/search.webp)
 
-## Quick start
+## Installation
 
-You need Docker with Compose, GNU Make and `jq`. 8 GB of memory is a comfortable minimum for the first build.
+### Try it on your computer
 
-```bash
-git clone https://github.com/cupnap/taskcup.git
-cd taskcup
-make up
+You need Docker with Compose. Everything is described in one file, and the images are ready-made, so nothing is built on your computer. Take a look at the file before you start it.
+
+```sh
+curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/taskcup-local.yaml
+docker compose -f taskcup-local.yaml up -d
+docker compose -f taskcup-local.yaml exec api setup-link
 ```
 
-The first run creates `.env` with its own ports, a random database password, an encryption key and a one-time setup code. Open the private setup link printed by `make up` to create the first administrator. If a port is taken, change `WEB_PORT` and `APP_ORIGIN` together.
+Open the link printed by the last command and create the first administrator. Taskcup will be at `http://localhost:8080`, and only your computer can reach it.
 
-The quick start keeps Taskcup on your computer. To give other people access, follow the [production instructions for HTTPS](docker/production/OPERATIONS.txt).
+### Install it on a server
 
-To explore with demo data, run `make seed` after `make up` and before creating an account. It requires an empty user directory and creates four demo accounts and two empty projects. Sign in with an account listed by the command and its password from `seed.env.example`. Use these public passwords only on your own computer.
+The installer supports Debian 12 and 13 and Ubuntu 22.04 and 24.04. Point a domain name at the server, then download the script, read it and run it.
 
-`make down` stops the stack and keeps your data.
+```sh
+curl -fLO https://github.com/cupnap/taskcup/releases/latest/download/install.sh
+less install.sh
+sudo bash ./install.sh --domain tasks.example.com --email ops@example.com
+```
+
+The script sets up the database, gets an HTTPS certificate and prints a private link to create the first administrator. If Docker is not on the server yet, the script asks before installing it. After that, you manage the server with `taskcup status`, `backup`, `restore` and `upgrade`.
+
+A few cases need something different:
+
+- If nginx, Caddy or Traefik already serves other sites on this server, add `--behind-proxy`. The installer will print the settings for your proxy and leave its configuration alone.
+- If the server is only for your local network, give it a private name and add `--tls internal`.
+- If you would rather not use Docker, download the Linux archive for your processor from the release. Taskcup will run as a set of system services.
+
+[All options, backups and upgrades](docker/production/OPERATIONS.txt)
 
 ## Production
 
-Build the production images and follow [docker/production/OPERATIONS.txt](docker/production/OPERATIONS.txt) for HTTPS, replicas, upgrades, backup and recovery. Before opening access, create the first administrator from the command line or configure a private one-time setup code. A Helm chart is in [docker/helm/taskcup](docker/helm/taskcup), and an AWS Terraform module is in [docker/cloud/aws](docker/cloud/aws).
+Production Compose pulls Taskcup images from `ghcr.io/cupnap` for Linux on x86-64 and ARM64. Set `TASKCUP_VERSION` to choose a release. Enable the `backup` profile for encrypted site archives and `extract` for secret detection in PDF and Office files.
 
-The production Compose file and the Helm chart run the main services only. Encrypted site archives and secret detection inside PDF and Office files need additional services, which are defined in [compose.yaml](compose.yaml).
+The production instructions cover HTTPS, administrator setup, upgrades, recovery and building your own images. Deployments can also use the Helm chart and the AWS Terraform module. [Production instructions](docker/production/OPERATIONS.txt) · [Helm chart](docker/helm/taskcup) · [AWS Terraform module](docker/cloud/aws)
 
 ### Server size
 
 | | CPU threads | Memory | Disk |
 | --- | --- | --- | --- |
-| A first look with `make up` | 4 | 8 GB | 20 GB |
+| A first look with `taskcup-local.yaml` | 2 | 4 GB | 10 GB |
 | 50 people at the same time, 20,000 issues | 2 | 4 GB | 20 GB |
 | 100 people at the same time, 100,000 issues | 4 | 8 GB | 40 GB |
 
@@ -60,7 +76,7 @@ The last two rows come from a load test of the production build: two copies of t
 
 ## Status
 
-1.0.0 is the first public release. Automated tests cover permissions, upgrades and query plans on installations with 200,000 issues. It does not have a long production history yet, so keep backups and try your own workflow on a copy first.
+Taskcup is still young: the first public release came out in December 2026. Automated tests cover permissions, upgrades and query plans on installations with 200,000 issues. It does not have a long production history yet, so keep backups and try your own workflow on a copy first.
 
 The interface and the website come in the [15 languages used by the most websites](https://cupnap.github.io/taskcup/development/), according to W3Techs. English is the source text. AI made the translations, so corrections are welcome. Website texts are in `website/text`, one file per language; `node website/build.mjs` rebuilds the pages.
 
@@ -69,6 +85,18 @@ The interface and the website come in the [15 languages used by the most website
 Taskcup will stay free and open. There will never be a paid edition, paid features or ads, and your data will never be sold. The author maintains and develops the project, together with everyone who wants to help. There is no support desk, so an answer may take a while.
 
 ## Development
+
+You need Docker with Compose, GNU Make and `jq`. Allow 8 GB of memory and 20 GB of disk space for the first build.
+
+```sh
+git clone https://github.com/cupnap/taskcup.git
+cd taskcup
+make up
+```
+
+The first run writes `.env` with checkout-specific ports, a random database password, an encryption key and a one-time setup code. Open the private link printed by `make up` to create the first administrator. The browser address comes from `APP_ORIGIN`. If a port is busy, adjust `WEB_PORT` and `APP_ORIGIN` together, or change `API_PORT` and `POSTGRES_PORT` for the API and database.
+
+For sample data, run `make seed` before creating an account. It creates four demo accounts and two empty projects. Sign in with an address printed by the command and its password from `seed.env.example`. Use these public passwords on your own computer only. Run `make down` to stop the stack and keep its data.
 
 Taskcup was designed by a person who has worked in commercial software development for more than 20 years and who set the architecture, the rules for the code and the way everything is tested. AI was the tool: agents wrote the code, the tests and the translations to those requirements. The page [How Taskcup is built](https://cupnap.github.io/taskcup/development/) shows who did what, which models worked on it and what the tests check.
 

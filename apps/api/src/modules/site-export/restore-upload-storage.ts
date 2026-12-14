@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { siteRestoreUploadChunkBytes } from '@taskcup/shared';
+import { archiveDirectoryMode, archiveFileMode } from '../../core/archive-file-permissions';
 
 export const restoreUploadName = /^restore-upload-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 export const restoreUploadDirectory = (root:string,id:string) => join(root,'restore-upload-'+id);
@@ -21,9 +22,9 @@ async function readChunk(path:string,bytes:number) {
 
 export async function saveRestoreUploadChunk(directory:string,offset:number,bytes:Buffer) {
   const path = restoreUploadChunkPath(directory,offset);
-  await mkdir(directory,{recursive:true,mode:0o700});
+  await mkdir(directory,{recursive:true,mode:archiveDirectoryMode()});
   const temporary = join(directory,'.'+randomUUID());
-  const file = await open(temporary,'wx',0o600);
+  const file = await open(temporary,'wx',archiveFileMode());
   try {
     try {
       await file.writeFile(bytes);

@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+command=$1
+release=${2:-}
+if [[ $command == upgrade ]]; then
+  target=${2:?Usage: taskcup upgrade VERSION or taskcup upgrade /path/to/install.sh}
+  shift 2
+  if [[ -f $target ]]; then exec bash -- "$target" "$@"; fi
+  "$TC_ROOT/taskcup" check-version "$target"
+  temporary=$(mktemp -d)
+  trap 'rm -rf -- "$temporary"' EXIT
+  origin=https://github.com/cupnap/taskcup/releases/download/v$target
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "$origin/SHA256SUMS" -o "$temporary/SHA256SUMS"
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "$origin/install.sh" -o "$temporary/install.sh"
+  checksum=$(awk '$2 == "install.sh" || $2 == "*install.sh" { print $1 }' "$temporary/SHA256SUMS")
+  [[ $checksum =~ ^[0-9a-f]{64}$ ]] || { echo 'Missing installer checksum in SHA256SUMS.' >&2; exit 1; }
+  if ! printf '%s  %s\n' "$checksum" "$temporary/install.sh" | sha256sum --status -c; then
+    echo 'The SHA-256 of install.sh does not match SHA256SUMS. Download both files from the same Taskcup release and retry.' >&2
+    exit 1
+  fi
+  bash "$temporary/install.sh" "$@"
+  exit
+fi
+shift 2
+release=${release:-$(cat "$TC_ROOT/.staged")}
+export TASKCUP_RELEASE=$release
+unset TASKCUP_IMAGE_PULL
+profile=()
+if grep -qx 'TASKCUP_SITE_SERVICES=enabled' "$TC_CONFIG/install.env"; then profile=(--profile site); fi
+proxy_port=$(sed -n 's/^TASKCUP_PROXY_PORT=//p' "$TC_CONFIG/edge.env")
+proxy_network=$(sed -n 's/^TASKCUP_PROXY_NETWORK=//p' "$TC_CONFIG/edge.env")
+compose_files=(-f "$TC_ROOT/$release/compose.yaml")
+if [[ -n $proxy_port ]]; then
+  compose_files+=(-f "$TC_CONFIG/edge/compose.proxy.yaml")
+  if [[ -n $proxy_network && -f $TC_CONFIG/edge/proxy-labels.yaml ]]; then
+    compose_files+=(-f "$TC_CONFIG/edge/proxy-labels.yaml")
+  fi
+else
+  compose_files+=(-f "$TC_ROOT/$release/compose.direct.yaml")
+fi
+
+compose() {
+  docker compose --project-name taskcup --env-file "$TC_CONFIG/install.env" \
+    "${compose_files[@]}" "${profile[@]}" "$@"
+}
+db() {
+  compose exec -T postgres "$@"
+}
+psql() {
+  db psql -X -v ON_ERROR_STOP=1 -U postgres "$@"
+}
+start_database() {
+  compose up -d --wait --wait-timeout 90 postgres
+}
+plugin_roles() {
+  db env PGUSER=postgres PGDATABASE=taskcup PLUGIN_SQL_APP_ROLE=taskcup taskcup-plugin-sql-roles
+}
+remove_migration() {
+  local owner
+  owner=$(docker container inspect --format '{{index .Config.Labels "com.docker.compose.project"}}/{{index .Config.Labels "com.docker.compose.service"}}/{{index .Config.Labels "com.docker.compose.oneoff"}}' taskcup-migrate 2>/dev/null) || return 0
+  if [[ $owner != taskcup/api/True ]]; then
+    echo 'The name taskcup-migrate is occupied by a different container.' >&2
+    return 1
+  fi
+  docker rm -f taskcup-migrate >/dev/null
+}
+stage_database() {
+  local dump=$1
+  psql -d postgres -c 'DROP DATABASE IF EXISTS taskcup_installer_restore WITH (FORCE)' &&
+    psql -d postgres -c 'CREATE DATABASE taskcup_installer_restore OWNER taskcup TEMPLATE template0' &&
+    db pg_restore -U postgres --no-password --exit-on-error --single-transaction \
+      --dbname=taskcup_installer_restore < "$dump" &&
+    psql -d taskcup_installer_restore -c 'SELECT 1 FROM taskcup_migrations LIMIT 1' >/dev/null
+}
+drop_staged_database() {
+  psql -d postgres -c 'DROP DATABASE IF EXISTS taskcup_installer_restore WITH (FORCE)'
+}
+recover_database() {
+  start_database || return 75
+  if ! stage_database "$1"; then
+    drop_staged_database || true
+    return 75
+  fi
+  psql -d postgres -c 'DROP DATABASE IF EXISTS taskcup_installer_previous WITH (FORCE)' || return 75
+  psql -d postgres <<'SQL' || return
+BEGIN;
+ALTER DATABASE taskcup ALLOW_CONNECTIONS false;
+SELECT pg_terminate_backend(pid, 3000) FROM pg_stat_activity WHERE datname = 'taskcup';
+ALTER DATABASE taskcup RENAME TO taskcup_installer_previous;
+ALTER DATABASE taskcup_installer_restore RENAME TO taskcup;
+COMMIT;
+SQL
+  psql -d postgres -c 'DROP DATABASE taskcup_installer_previous WITH (FORCE)' && plugin_roles
+}
+edge_probe() {
+  local host=$1 path=$2
+  if [[ -n $proxy_port ]]; then
+    curl -fSs --noproxy '*' -H "Host: $host" --max-time 2 \
+      "http://127.0.0.1:$proxy_port$path" >/dev/null 2>&1
+  else
+    # This is a local readiness probe. Clients must trust a custom or private issuer.
+    curl -fkSs --noproxy '*' --resolve "$host:443:127.0.0.1" --max-time 2 \
+      "https://$host$path" >/dev/null 2>&1
+  fi
+}
+
+case "$command" in
+  prepare)
+    if grep -qx TASKCUP_IMAGE_PULL=never "$TC_CONFIG/install.env"; then
+      images=$(compose config --images)
+      while IFS= read -r image; do
+        docker image inspect "$image" >/dev/null 2>&1 || { printf 'Missing local image %s\n' "$image" >&2; exit 1; }
+      done <<< "$images"
+    else
+      compose pull --policy missing
+    fi ;;
+  stop)
+    compose stop edge
+    compose --profile site stop api web extract backup
+    remove_migration ;;
+  snapshot)
+    start_database
+    db pg_dump -U postgres --no-password --format=custom --create --dbname=taskcup > "$1" ;;
+  snapshot-size)
+    start_database
+    psql -At -d postgres -c "SELECT pg_database_size('taskcup')" ;;
+  verify-restore)
+    start_database
+    if stage_database "$1"; then
+      drop_staged_database
+    else
+      drop_staged_database || true
+      exit 1
+    fi ;;
+  recover)
+    recover_database "$1" ;;
+  migrate)
+    start_database
+    remove_migration
+    compose run --rm --no-deps -T --name taskcup-migrate api node apps/api/dist/migrate.js --maintenance ;;
+  start)
+    if (( ${#profile[@]} )); then
+      compose up -d --wait --wait-timeout 120 postgres backup-db extract api web backup
+    else
+      compose up -d --wait --wait-timeout 120 postgres api web
+    fi ;;
+  publish)
+    compose up -d edge
+    domain=$(sed -n 's/^TASKCUP_PUBLIC_HOST=//p' "$TC_CONFIG/edge.env")
+    for ((attempt=0; attempt<60; attempt++)); do
+      if edge_probe "$domain" /api/health/ready && edge_probe "$domain" /healthz; then
+        exit
+      fi
+      sleep 1
+    done
+    if [[ -n $proxy_port ]]; then
+      echo "Taskcup did not answer on loopback HTTP port $proxy_port. Check Docker logs for the edge and API." >&2
+    else
+      echo 'Taskcup did not answer over local HTTPS. Check Docker logs for the edge and API.' >&2
+    fi
+    exit 1 ;;
+  status) compose ps --all "$@" ;;
+  logs) compose logs "$@" ;;
+  setup-required)
+    compose exec -T api node -e '
+      fetch("http://127.0.0.1:3000/api/auth/setup", {signal: AbortSignal.timeout(3000)})
+        .then(async r => {process.exitCode = r.ok && (await r.json()).webSetupEnabled ? 0 : 1;})
+        .catch(() => {process.exitCode = 1;});
+    ' ;;
+  uninstall)
+    boot_service=/etc/systemd/system/taskcup-recover.service
+    if [[ -d /run/systemd/system && -f $boot_service ]]; then
+      systemctl disable taskcup-recover.service
+    fi
+    remove_migration
+    if [[ ${1:-} == --purge ]]; then
+      compose --profile site down --volumes
+      if [[ -d /run/systemd/system && -f $boot_service ]]; then
+        rm -- "$boot_service"
+        systemctl daemon-reload
+      fi
+    else
+      compose --profile site down
+    fi ;;
+  *) exit 2 ;;
+esac

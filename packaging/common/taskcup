@@ -1,0 +1,486 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+export TC_ROOT=${TC_ROOT:-/opt/taskcup}
+export TC_CONFIG=${TC_CONFIG:-/etc/taskcup}
+export TC_DATA=${TC_DATA:-/var/lib/taskcup}
+lock=${TC_LOCK:-/run/taskcup-admin/operation.lock}
+transaction=$TC_DATA/.transaction
+scratch=
+site_started=0
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+driver() { "$TC_ROOT/driver" "$@"; }
+valid_version() { [[ $1 =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; }
+current() {
+  local version
+  version=$(readlink "$TC_ROOT/current") || return 1
+  valid_version "$version" || return 1
+  printf '%s\n' "$version"
+}
+check_version() {
+  valid_version "$1" || die 'Expected a version in X.Y.Z format.'
+  local installed first
+  installed=$(current) || return 0
+  first=$(printf '%s\n' "$installed" "$1" | LC_ALL=C sort -V | head -n 1)
+  [[ $first == "$installed" ]] || die "Downgrade from $installed to $1 was refused."
+}
+set_current() {
+  rm -f -- "$TC_ROOT/.current" &&
+    ln -s -- "$1" "$TC_ROOT/.current" &&
+    mv -Tf -- "$TC_ROOT/.current" "$TC_ROOT/current" &&
+    sync -f "$TC_ROOT"
+}
+new_transaction() {
+  local pending=$TC_DATA/.transaction-new
+  rm -rf -- "$pending" &&
+    mkdir -- "$pending" &&
+    printf '%s\n' "$1" "$2" "$3" > "$pending/operation" &&
+    sync -f "$pending" &&
+    mv -T -- "$pending" "$transaction" &&
+    sync -f "$TC_DATA"
+}
+finish_transaction() {
+  # Rename first. An interruption while deleting the old journal cannot
+  # replay a completed operation or leave a partial journal to interpret.
+  local complete=$TC_DATA/.transaction-complete
+  remove_backup_work &&
+    rm -rf -- "$complete" &&
+    mv -T -- "$transaction" "$complete" &&
+    sync -f "$TC_DATA" &&
+    rm -rf -- "$complete"
+}
+snapshot() {
+  local version=$1 destination=$2
+  mkdir -- "$destination" &&
+    printf '%s\n' "$version" > "$destination/version" &&
+    driver snapshot "$version" "$destination/database" &&
+    tar --numeric-owner -C "$TC_DATA" -cf "$destination/attachments.tar" attachments &&
+    tar --numeric-owner -C "$TC_CONFIG" -cf "$destination/settings.tar" . &&
+    sync -f "$destination"
+}
+snapshot_fits() {
+  local version=$1 output_dir=${2:-} database files config needed available
+  database=$(driver snapshot-size "$version") || return 1
+  files=$(du -sb -- "$TC_DATA/attachments") && config=$(du -sb -- "$TC_CONFIG") || return 1
+  needed=$((database + ${files%%[[:space:]]*} + ${config%%[[:space:]]*} + 16 * 1024 * 1024))
+  available=$(df -B1 --output=avail -- "$TC_DATA" | tail -n 1) || return 1
+  if [[ -n $output_dir ]]; then
+    if [[ $(stat -c %d -- "$TC_DATA") == "$(stat -c %d -- "$output_dir")" ]]; then
+      needed=$((needed * 2))
+    else
+      local output_space
+      output_space=$(df -B1 --output=avail -- "$output_dir" | tail -n 1) || return 1
+      if ((output_space < needed)); then
+        printf 'Not enough free space for the encrypted archive in %s.\n' "$output_dir" >&2
+        return 1
+      fi
+    fi
+  fi
+  if ((available < needed)); then
+    printf 'Not enough free space for a Taskcup snapshot in %s.\n' "$TC_DATA" >&2
+    return 1
+  fi
+}
+replace_config() {
+  mv -T -- "$TC_CONFIG" "$TC_CONFIG.taskcup-previous" &&
+    mv -T -- "$1" "$TC_CONFIG" &&
+    sync -f "$(dirname -- "$TC_CONFIG")" &&
+    rm -rf -- "$TC_CONFIG.taskcup-previous"
+}
+staged_config=$TC_CONFIG.taskcup-restore
+staged_files=$TC_DATA/.restore-files
+stage_snapshot() {
+  local source=$1
+  rm -rf -- "$staged_config" "$staged_files" &&
+    mkdir -- "$staged_config" "$staged_files" &&
+    tar --numeric-owner -xf "$source/settings.tar" -C "$staged_config" &&
+    tar --numeric-owner -xf "$source/attachments.tar" -C "$staged_files" &&
+    [[ -d $staged_files/attachments ]]
+}
+restore_server_settings() {
+  local restored_env=$staged_config/api.env keys=$scratch/keys
+  grep -E '^TASKCUP_SECRET_(KEYS|ACTIVE_KEY)=' "$restored_env" > "$keys" || return 1
+  [[ $(wc -l < "$keys") == 2 ]] &&
+    grep -q '^TASKCUP_SECRET_KEYS=.' "$keys" &&
+    grep -q '^TASKCUP_SECRET_ACTIVE_KEY=.' "$keys" &&
+    rm -rf -- "$staged_config" &&
+    cp -a -- "$TC_CONFIG" "$staged_config" &&
+    sed -E '/^TASKCUP_SECRET_(KEYS|ACTIVE_KEY)=/d' "$restored_env" > "$scratch/api.env" &&
+    cat "$scratch/api.env" "$keys" > "$restored_env" &&
+    chown -R --reference="$TC_DATA/attachments" -- "$staged_files/attachments"
+}
+apply_files() {
+  rm -rf -- "$TC_DATA/attachments" &&
+    mv -T -- "$staged_files/attachments" "$TC_DATA/attachments" &&
+    replace_config "$staged_config" &&
+    rmdir -- "$staged_files" &&
+    sync -f "$TC_DATA"
+}
+repair_config_path() {
+  local previous=$TC_CONFIG.taskcup-previous
+  [[ -d $previous ]] || return 0
+  if [[ -d $TC_CONFIG ]]; then
+    rm -rf -- "$previous"
+  else
+    mv -T -- "$previous" "$TC_CONFIG"
+  fi
+}
+mark() {
+  touch "$transaction/$1" && sync -f "$transaction"
+}
+publish_release() {
+  local kind=$1 target=$2
+  # Record the version before the first attempt to open ingress. A failed
+  # public check can no longer make it safe to replace the live database.
+  if [[ $kind == deploy ]]; then set_current "$target" || return 1; fi
+  if ! driver publish "$target"; then
+    finish_transaction || return 1
+    publication_error
+  fi
+  finish_transaction && site_started=1
+}
+resume() {
+  [[ -f $transaction/operation ]] || return 0
+  repair_config_path || return 1
+  local -a operation
+  mapfile -t operation < "$transaction/operation" || return 1
+  local kind=${operation[0]} old=${operation[1]} target=${operation[2]}
+
+  if [[ -f $transaction/ready ]]; then
+    driver start "$target" && publish_release "$kind" "$target"
+    return
+  fi
+
+  if [[ -f $transaction/changing ]]; then
+    driver stop "$target" || return 1
+    if [[ -n $old ]]; then
+      stage_snapshot "$transaction/snapshot" &&
+        driver recover "$old" "$transaction/snapshot/database" &&
+        apply_files || return 1
+    fi
+  fi
+
+  if [[ -n $old && ( $kind == deploy || -f $transaction/paused ) ]]; then
+    driver start "$old" && driver publish "$old" || return 1
+    site_started=1
+  fi
+  finish_transaction
+}
+run_deploy() {
+  local old=$1 target=$2 settings=$3
+  driver prepare "$target" || return 1
+  if [[ -n $old ]]; then snapshot_fits "$old" || return 1; fi
+  new_transaction deploy "$old" "$target" || return 1
+  if [[ -n $old ]]; then
+    driver stop "$old" && snapshot "$old" "$transaction/snapshot" || return 1
+  fi
+  mark changing || return 1
+  if [[ -n $settings ]]; then
+    rm -rf -- "$staged_config" &&
+      cp -a -- "$settings" "$staged_config" &&
+      sync -f "$staged_config" &&
+      replace_config "$staged_config" || return 1
+  fi
+  if [[ $old != "$target" ]]; then driver migrate "$target" || return 1; fi
+  driver start "$target" &&
+    mark ready &&
+    publish_release deploy "$target"
+}
+run_backup() {
+  local version=$1 destination=$2 output_dir=$3
+  local work=$output_dir/.taskcup-backup.${scratch##*.}
+  snapshot_fits "$version" "$output_dir" &&
+  new_transaction backup "$version" "$version" &&
+    printf '%s\0' "$work" > "$transaction/backup-work" &&
+    sync -f "$transaction" &&
+    mkdir -- "$work" &&
+    mark paused &&
+    driver stop "$version" &&
+    snapshot "$version" "$transaction/snapshot" || return 1
+  finish_backup "$destination" "$work/archive" || return 1
+  printf 'Backup saved to %s\nKeep a separate copy of %s. The archive is unusable without this key.\n' \
+    "$destination" "$TC_CONFIG/backup.key"
+  driver start "$version" && driver publish "$version" && finish_transaction
+}
+gpg_archive() {
+  local key=$1
+  shift
+  gpg --homedir "$scratch/gnupg" --quiet --batch --yes --no-tty --pinentry-mode loopback \
+    --passphrase-fd 3 "$@" 3< "$key"
+}
+finish_backup() {
+  local destination=$1 archive=$2
+  tar -C "$transaction/snapshot" -cf - . |
+    gpg_archive "$TC_CONFIG/backup.key" --symmetric --cipher-algo AES256 --compress-algo none \
+      --output "$archive" &&
+    sync -f "$archive" &&
+    ln -T -- "$archive" "$destination" &&
+    sync -f "$(dirname -- "$destination")"
+}
+remove_backup_work() {
+  local work
+  if [[ -f $transaction/backup-work ]] && IFS= read -r -d '' work < "$transaction/backup-work" &&
+      [[ ${work##*/} =~ ^[.]taskcup-backup[.][[:alnum:]]{8}$ && -d $work && ! -L $work && -O $work ]]; then
+    rm -f -- "$work/archive" && rmdir -- "$work"
+  fi
+}
+run_restore() {
+  local version=$1 source=$2 key=$3 archived_version result=0
+  mkdir -- "$scratch/restore" &&
+    gpg_archive "$key" --decrypt --output - -- "$source" |
+    tar -xf - -C "$scratch/restore" || return 1
+  archived_version=$(cat "$scratch/restore/version") || return 1
+  if [[ $archived_version != "$version" ]]; then
+    printf 'Archive version %s differs from installed version %s. Use a matching release.\n' \
+      "$archived_version" "$version" >&2
+    return 1
+  fi
+  stage_snapshot "$scratch/restore" &&
+    restore_server_settings &&
+    snapshot_fits "$version" &&
+    driver verify-restore "$version" "$scratch/restore/database" &&
+    new_transaction restore "$version" "$version" &&
+    mark paused &&
+    driver stop "$version" &&
+    snapshot "$version" "$transaction/snapshot" &&
+    mark changing || return 1
+  driver recover "$version" "$scratch/restore/database" portable || result=$?
+  if ((result == 75)); then
+    rm -f -- "$transaction/changing" && sync -f "$transaction" || return 1
+  fi
+  ((result == 0)) &&
+    apply_files &&
+    driver start "$version" &&
+    mark ready &&
+    publish_release restore "$version"
+}
+cleanup() {
+  if [[ -n $scratch ]]; then rm -rf -- "$scratch"; fi
+  if [[ ! -d $transaction ]]; then rm -rf -- "$staged_config" "$staged_files"; fi
+}
+failed() {
+  if [[ -f $transaction/ready ]]; then publication_error; fi
+  resume || die 'Recovery could not complete. Run taskcup again after correcting the reported error.'
+  die "$1"
+}
+publication_error() {
+  die 'The release passed its private checks, but opening or checking the site failed. The new data is retained. Check taskcup logs and the proxy or TLS settings, then run taskcup recover --start.'
+}
+ingress_settings() {
+  case $(cat "$TC_ROOT/backend" 2>/dev/null) in
+    docker) printf '%s/edge.env\n' "$TC_CONFIG" ;;
+    linux) printf '%s/caddy.env\n' "$TC_CONFIG" ;;
+    *) die 'Taskcup has no installed release.' ;;
+  esac
+}
+setting() { sed -n "s/^$1=//p" "$2"; }
+proxy_nginx() {
+  cat <<EOF
+# Put the map in the nginx http block.
+map \$http_upgrade \$taskcup_connection_upgrade {
+    default upgrade;
+    '' close;
+}
+
+# Put the location in the HTTPS server block for $host.
+location / {
+    client_max_body_size 0;
+    proxy_request_buffering off;
+    proxy_intercept_errors off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade \$http_upgrade;
+    proxy_set_header Connection \$taskcup_connection_upgrade;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host $host;
+EOF
+  if [[ $upstream == taskcup-edge:8080 ]]; then
+    cat <<'EOF'
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    set $taskcup_upstream taskcup-edge:8080;
+    proxy_pass http://$taskcup_upstream;
+EOF
+  else
+    printf '    proxy_pass http://%s;\n' "$upstream"
+  fi
+  printf '}\n'
+}
+proxy_caddy() {
+  cat <<EOF
+$host {
+    reverse_proxy $upstream {
+        header_up Host $host
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-Host $host
+    }
+}
+EOF
+}
+proxy_traefik() {
+  local router=taskcup-${host//./-}
+  cat <<EOF
+services:
+  edge:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "$network"
+      traefik.http.routers.$router.rule: "Host(\`$host\`)"
+      traefik.http.routers.$router.entrypoints: websecure
+      traefik.http.routers.$router.tls: "true"
+      traefik.http.routers.$router.service: $router
+      traefik.http.services.$router.loadbalancer.server.port: "8080"
+EOF
+}
+proxy_config() {
+  local choice=${1:-all} target=${2:-} file host port network upstream
+  [[ $# -le 2 && $choice =~ ^(all|nginx|caddy|traefik)$ && $target =~ ^(host|docker)?$ ]] ||
+    die 'Usage: taskcup proxy-config [nginx|caddy|traefik] [host|docker]'
+  file=$(ingress_settings)
+  [[ $(setting TASKCUP_PROXY_MODE "$file") == 1 ]] || die 'Taskcup is not installed with --behind-proxy.'
+  host=$(setting TASKCUP_PUBLIC_HOST "$file")
+  port=$(setting TASKCUP_PROXY_PORT "$file")
+  network=$(setting TASKCUP_PROXY_NETWORK "$file")
+  if [[ $target == host && -n $network ]]; then
+    die 'This installation trusts the proxy address on its shared Docker network.'
+  fi
+  if [[ ${target:-${network:+docker}} == docker || $choice == traefik ]]; then
+    [[ -n $network ]] || die 'This configuration requires --proxy-network.'
+    upstream=taskcup-edge:8080
+  else
+    upstream=127.0.0.1:$port
+  fi
+  case $choice in
+    nginx) proxy_nginx ;;
+    caddy) proxy_caddy ;;
+    traefik) proxy_traefik ;;
+    all)
+      printf '\n# nginx\n'; proxy_nginx
+      printf '\n# Caddy\n'; proxy_caddy
+      if [[ -n $network ]]; then
+        printf '\n# Traefik (Compose labels)\n'; proxy_traefik
+      fi ;;
+  esac
+}
+ca_cert() {
+  local file tls backend
+  file=$(ingress_settings)
+  backend=$(<"$TC_ROOT/backend")
+  if [[ $backend == docker ]]; then tls=$TC_CONFIG/edge/tls.caddy; else tls=$TC_CONFIG/tls.caddy; fi
+  if [[ $(setting TASKCUP_PROXY_MODE "$file") == 1 ]] || ! grep -Fxq 'tls internal' "$tls"; then
+    die 'This installation does not use the internal CA.'
+  fi
+  if [[ $backend == docker ]]; then
+    docker exec taskcup-edge-1 cat /data/caddy/pki/authorities/local/root.crt
+  else
+    cat "$TC_DATA/caddy/caddy/pki/authorities/local/root.crt"
+  fi | openssl x509 -outform PEM || die 'Could not read the public root. Check that the Taskcup edge is running.'
+}
+
+(( EUID == 0 )) || [[ ${TC_TEST_UNPRIVILEGED:-} == 1 ]] || die 'Run taskcup as root.'
+command=${1:-}
+if (( $# )); then shift; fi
+case "$command" in
+  proxy-config) proxy_config "$@"; exit ;;
+  ca-cert)
+    [[ $# == 0 ]] || die 'Usage: taskcup ca-cert'
+    ca_cert
+    exit ;;
+  status|logs)
+    installed=$(current) || die 'Taskcup has no installed release.'
+    driver "$command" "$installed" "$@"
+    exit ;;
+  check-version)
+    [[ $# == 1 ]] || die 'Usage: taskcup check-version VERSION'
+    check_version "$1"
+    exit ;;
+  upgrade)
+    exec "$TC_ROOT/driver" upgrade "$@" ;;
+  boot)
+    [[ $# == 0 ]] || die 'Usage: taskcup boot' ;;
+  recover)
+    [[ $# == 0 || ( $# == 1 && $1 == --start ) ]] || die 'Usage: taskcup recover [--start]'
+    if [[ ${1:-} == --start ]]; then command=boot; fi ;;
+  deploy|backup|restore|uninstall) ;;
+  *) die 'Usage: taskcup status | logs | backup [FILE] | restore [--key FILE] ARCHIVE | upgrade RELEASE | uninstall [--purge] | proxy-config | ca-cert' ;;
+esac
+[[ -x $TC_ROOT/driver ]] || die 'The Taskcup installation driver is missing.'
+if [[ -z ${TC_LOCK:-} ]]; then install -d -m 0700 /run/taskcup-admin; fi
+exec 9>"$lock"
+flock 9
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -p -- "$TC_DATA"
+rm -rf -- "$TC_DATA/.transaction-new" "$TC_DATA/.transaction-complete"
+find "$TC_DATA" -maxdepth 1 -name '.transfer.*' -type d -exec rm -rf -- {} +
+if ! resume; then
+  if [[ -f $transaction/ready ]]; then publication_error; fi
+  die 'An interrupted operation could not be recovered. Check the error and retry.'
+fi
+installed=$(current) || installed=
+
+case "$command" in
+  boot)
+    if [[ -n $installed && $site_started == 0 && ! -f $TC_ROOT/.purged-services ]]; then
+      driver start "$installed" && driver publish "$installed"
+    fi ;;
+  recover) ;;
+  deploy)
+    [[ $# == 1 || $# == 2 ]] || die 'Usage: taskcup deploy VERSION [SETTINGS_DIRECTORY]'
+    check_version "$1"
+    [[ -d $TC_ROOT/$1 ]] || die "Release $1 was not staged."
+    settings=${2:-}
+    if [[ -n $settings ]]; then
+      [[ -d $TC_CONFIG && -d $settings && ! -L $settings ]] || die 'Expected staged settings for an initialized installation.'
+    fi
+    if [[ $installed == "$1" && -z $settings ]]; then
+      driver start "$1" && driver publish "$1"
+    else
+      if ! run_deploy "$installed" "$1" "$settings"; then
+        if [[ -n $installed ]]; then
+          failed "Deployment failed. Taskcup $installed is active."
+        else
+          failed 'Deployment failed. Run the installer again to retry.'
+        fi
+      fi
+    fi ;;
+  backup)
+    [[ -n $installed && $# -le 1 ]] || die 'Usage on an installed site: taskcup backup [FILE]'
+    destination=${1:-$PWD/taskcup-$installed-$(date -u +%Y%m%dT%H%M%SZ).tar.gpg}
+    output_dir=$(realpath -e -- "$(dirname -- "$destination")") || die 'The backup output directory does not exist.'
+    destination=$output_dir/$(basename -- "$destination")
+    [[ ! -e $destination && ! -L $destination ]] || die 'Backup output already exists.'
+    scratch=$(mktemp -d "$TC_DATA/.transfer.XXXXXXXX")
+    mkdir -- "$scratch/gnupg"
+    run_backup "$installed" "$destination" "$output_dir" ||
+      failed 'Backup did not finish normally. Check the reported error and the site status.' ;;
+  restore)
+    key=$TC_CONFIG/backup.key
+    if [[ ${1:-} == --key && $# == 3 ]]; then key=$2; shift 2; fi
+    [[ -n $installed && $# == 1 && -f $1 ]] ||
+      die 'Usage on an installed site: taskcup restore [--key FILE] ARCHIVE'
+    [[ -f $key && -r $key ]] || die 'The backup key cannot be read.'
+    scratch=$(mktemp -d "$TC_DATA/.transfer.XXXXXXXX")
+    mkdir -- "$scratch/gnupg"
+    run_restore "$installed" "$1" "$key" || failed 'Restore failed. Check the archive, backup key and installed version.'
+    printf 'Restore complete. The site keeps its configured address.\n' ;;
+  uninstall)
+    [[ $# == 0 || ( $# == 1 && $1 == --purge ) ]] || die 'Usage: taskcup uninstall [--purge]'
+    if [[ ${1:-} == --purge ]]; then
+      if [[ ! -f $TC_ROOT/.purged-services ]]; then
+        driver uninstall "$installed" --purge
+        touch "$TC_ROOT/.purged-services"
+        sync -f "$TC_ROOT"
+      fi
+      rm -rf -- "$TC_CONFIG" "$TC_DATA" "$TC_ROOT"
+      if [[ $(readlink /usr/local/bin/taskcup) == "$TC_ROOT/taskcup" ]]; then rm -- /usr/local/bin/taskcup; fi
+    else
+      driver uninstall "$installed"
+    fi ;;
+esac

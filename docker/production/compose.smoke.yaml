@@ -1,69 +1,53 @@
 services:
-  database:
-    image: taskcup-postgres:17-alpine-vector
-    build:
-      context: ..
-      dockerfile: postgres-vector.Dockerfile
-    environment:
-      POSTGRES_USER: taskcup
-      POSTGRES_PASSWORD: smoke-only
-      POSTGRES_DB: taskcup
-    entrypoint:
-      - sh
-      - -ec
-      - |
-        install -m 0644 -o postgres -g postgres /pki/database.crt /var/lib/postgresql/server.crt
-        install -m 0600 -o postgres -g postgres /pki/database.key /var/lib/postgresql/server.key
-        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key
-    volumes:
-      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
-      - ${TASKCUP_TEST_DIR}/database.key:/pki/database.key:ro
-      - ../plugin-sql-roles.sh:/usr/local/bin/taskcup-plugin-sql-roles:ro
-    tmpfs: [/var/lib/postgresql/data]
+  migrate:
+    pull_policy: never
+
+  api-a:
+    pull_policy: never
+
+  api-b:
+    pull_policy: never
+
+  postgres:
+    pull_policy: never
     networks:
       backend:
         aliases: [wrong-database]
-    healthcheck:
-      test: [CMD, pg_isready, -h, 127.0.0.1, -U, taskcup, -d, taskcup]
-      interval: 1s
-      timeout: 2s
-      retries: 30
 
-  api-a:
+  site-backup:
+    pull_policy: never
     volumes:
-      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
-      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
-
-  api-b:
-    volumes:
-      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
-      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
-
-  migrate:
-    volumes:
-      - ${TASKCUP_TEST_DIR}/database.crt:/pki/database.crt:ro
-      - ${TASKCUP_TEST_DIR}/attachments:/var/lib/taskcup/attachments
+      - ${TASKCUP_TEST_DIR}/monitor:/monitor:ro
 
   web-a:
+    pull_policy: never
     volumes:
       - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
 
   web-b:
+    pull_policy: never
     volumes:
       - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
 
   edge:
     ports: !reset []
 
+  extract:
+    pull_policy: never
+
+  backup-db:
+    pull_policy: never
+
   smoke:
     profiles: [testing]
-    image: node:22-bookworm-slim
+    image: node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
     user: "${TASKCUP_EDGE_UID}:${TASKCUP_EDGE_GID}"
     command: [node, /work/smoke.mjs]
     environment:
       NODE_EXTRA_CA_CERTS: /pki/edge.crt
       APP_ORIGIN: ${APP_ORIGIN}
       TASKCUP_SETUP_CODE: ${TASKCUP_SETUP_CODE:-}
+      TASKCUP_SMOKE_RELEASE: ${TASKCUP_SMOKE_RELEASE:-smoke-a}
     volumes:
       - ./smoke.mjs:/work/smoke.mjs:ro
       - ${TASKCUP_TEST_DIR}/edge.crt:/pki/edge.crt:ro

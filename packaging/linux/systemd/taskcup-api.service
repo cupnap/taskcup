@@ -1,0 +1,45 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+ConditionPathExists=/opt/taskcup/.running
+ConditionPathExists=/run/taskcup-deployment
+Description=Taskcup API
+After=network-online.target taskcup-extract.service
+Wants=network-online.target taskcup-extract.service
+
+[Service]
+User=taskcup
+Group=taskcup
+WorkingDirectory=/opt/taskcup/.running/app
+EnvironmentFile=/etc/taskcup/api.env
+Environment=NODE_ENV=production
+Environment=TASKCUP_SHARED_ARCHIVE_FILES=1
+Environment=PORT=3000
+Environment=TASKCUP_BIND_HOST=127.0.0.1
+Environment=TRUSTED_PROXY_HOST=127.0.0.1
+Environment=COOKIE_SECURE=true
+Environment=ATTACHMENTS_DIR=/var/lib/taskcup/attachments
+Environment=SECURITY_DETECT_EXTRACT_SOCKET=/run/taskcup-extract/extract.sock
+Environment=SITE_BACKUP_DIR=/var/lib/taskcup/site-backups
+Environment=SITE_RESTORE_UPLOAD_DIR=/var/lib/taskcup/restore-uploads
+ExecStart=/opt/taskcup/.running/runtime/bin/node apps/api/dist/main.js
+Restart=always
+RestartSec=2s
+TimeoutStopSec=90s
+UMask=0007
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/taskcup/attachments /var/lib/taskcup/restore-uploads
+
+[Install]
+WantedBy=multi-user.target

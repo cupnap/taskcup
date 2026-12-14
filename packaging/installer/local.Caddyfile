@@ -1,0 +1,61 @@
+{
+	admin off
+	persist_config off
+}
+
+(forward) {
+	header_up -Forwarded
+	header_up -X-Forwarded-Host
+	header_up -X-Forwarded-Port
+	header_up -X-Taskcup-Network-Probe
+	header_up -X-Taskcup-Directory-Principal
+	header_up -X-Taskcup-Directory-Time
+	header_up -X-Taskcup-Directory-Nonce
+	header_up -X-Taskcup-Directory-Proof
+	header_up X-Forwarded-For {remote_host}
+	header_up X-Forwarded-Proto http
+}
+
+http://localhost:8080 {
+	@admission path_regexp (?i)^/api/policies/admission/?$
+	@api path_regexp (?i)^/(api|rest|mcp|metrics|socket[.]io|[.]well-known)(/|$)
+	route {
+		respond @admission 403
+		reverse_proxy @api api:3000 {
+			import forward
+		}
+		reverse_proxy web:8080 {
+			import forward
+			header_down -Strict-Transport-Security
+			header_down Content-Security-Policy wss://localhost ws://localhost:{$TASKCUP_LOCAL_PORT}
+		}
+	}
+	handle_errors {
+		header Content-Type application/json
+		header Cache-Control no-store
+		header Retry-After 1
+		respond `{"error":{"code":"SERVICE_UNAVAILABLE","message":"Service unavailable"}}` 503
+	}
+}
+
+http://127.0.0.1:8080 {
+	redir http://localhost:{$TASKCUP_LOCAL_PORT}{uri} 308
+}
+
+# Keep arbitrary Host values from reaching the local app after DNS rebinding.
+http://:8080 {
+	respond 421
+}
+
+http://:8081 {
+	@private {
+		method GET HEAD
+		path_regexp (?i)^/api/(status|policies/admission)/?$
+	}
+	route {
+		reverse_proxy @private api:3000 {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		}
+		respond 403
+	}
+}

@@ -1,5 +1,194 @@
 Taskcup production topology
 
+Installation choices
+
+- Try Taskcup on your computer with taskcup-local.yaml and Docker Compose.
+- Install on a Debian or Ubuntu server with the release's install.sh.
+- Keep your server's nginx, Caddy or Traefik by using --behind-proxy.
+- Use --tls internal with a private DNS name for an internal network.
+- Install without Docker using the Linux archive for your CPU.
+
+Try it on your computer
+
+Download taskcup-local.yaml from the release and read it. Use Docker with the
+Compose plugin and Docker Engine 28 or newer on Linux, or current Docker
+Desktop on Windows or macOS. Run these
+commands in the directory that holds the file.
+
+  docker compose -f taskcup-local.yaml up -d
+  docker compose -f taskcup-local.yaml exec api setup-link
+
+Open the private link to set up the first administrator. Retry the second
+command if the API is still starting. Taskcup listens on 127.0.0.1, and its
+browser address defaults to http://localhost:8080. To change it, set
+TASKCUP_LOCAL_PORT=8180 in a .env file next to taskcup-local.yaml and run up -d.
+Docker needs internet access to download the images it does not already have.
+
+For an update, replace the YAML with a newer release file in the same directory
+and run up -d again. Keep the same Compose project name. The database,
+attachments and locally generated credentials live in named volumes.
+The down command keeps them. Use down -v when you want to delete that data.
+The server's taskcup backup and restore commands do not import the local Compose
+volumes. There is no supported full-site move from this local file to a server
+using those commands.
+
+Install on a server
+
+Both server installers support Debian 12/13 and Ubuntu 22.04/24.04 on x86-64
+and ARM64. For public HTTPS managed by Taskcup, point a DNS name at the server,
+allow inbound TCP 80/443 and provide a contact email. Taskcup's Caddy obtains
+and renews the certificate. Allow internet access for the release, dependencies,
+Docker images where applicable, and the public certificate issuer. To use your
+own certificate, pass --tls file --certificate FILE --private-key FILE.
+Use a separate hostname such as tasks.example.com. A URL under a path such as
+site.example.com/tasks is unsupported.
+
+Download the Docker installer and read it before running it. It asks for
+permission before installing Docker. Pass --install-docker to grant that
+permission for an unattended installation. The script verifies its bundle.
+
+  release=https://github.com/cupnap/taskcup/releases/download/v1.1.0
+  curl -fLO "$release/install.sh" &&
+  less install.sh &&
+  sudo bash ./install.sh
+
+To install without Docker, choose x64 or arm64, verify the archive, and read
+its installer before running it. Pass --yes to allow dependency installation
+in an unattended run. If APT needs to upgrade existing OS packages to satisfy
+the dependencies, apply those OS updates separately and rerun the installer.
+Both installers list their options with --help.
+
+  arch=x64
+  release=https://github.com/cupnap/taskcup/releases/download/v1.1.0
+  bundle=taskcup-1.1.0-linux-$arch
+  curl -fLO "$release/$bundle.tar.gz" &&
+  curl -fLO "$release/SHA256SUMS" &&
+  grep -F "  $bundle.tar.gz" SHA256SUMS | sha256sum --check &&
+  tar -xzf "$bundle.tar.gz" &&
+  less "$bundle/install.sh" &&
+  sudo bash "$bundle/install.sh"
+
+Use the private link printed by the installer to create the first administrator.
+
+Use an existing reverse proxy
+
+Run either installer with --behind-proxy --domain tasks.example.com. The
+Docker installer requires Engine 28 or newer in this mode. Taskcup
+serves HTTP on 127.0.0.1:8080. Choose another free port with --proxy-port.
+The existing proxy handles certificates and public HTTPS. The installer leaves
+its configuration alone. Retrieve the printed configuration at any time with
+sudo taskcup proxy-config nginx or sudo taskcup proxy-config caddy. Put the
+configuration on the existing proxy and reload it using your normal procedure.
+If you use Nginx Proxy Manager, set the scheme to http, enable WebSockets,
+and use the generated nginx settings for forwarded headers and upload sizes.
+
+For a Docker proxy, connect it to an existing user-defined bridge with a fixed
+IPv4 address. Pass --proxy-network NETWORK --proxy-trusted-ip ADDRESS to the
+Docker installer. Only Taskcup's HTTP entry is attached to that bridge, at
+http://taskcup-edge:8080. Pick a bridge dedicated to this Taskcup entry if you
+have other services using that name. The loopback port remains available.
+For host proxies Taskcup trusts the local host as the source of forwarding
+headers. In shared network mode only the specified proxy IPv4 can supply a
+visitor address. The proxy must have exclusive use of that IP. Use a bridge
+with controlled membership if other containers could impersonate that address.
+Taskcup selects the rightmost untrusted forwarded IP, fixes the scheme and
+host to the installed public origin, and keeps admission on a private listener.
+Keep Traefik's forwardedHeaders.insecure disabled and trust only your own
+upstream proxies. The nginx and Caddy examples use the connecting visitor IP.
+
+For Traefik with the Docker provider, save the labels to the Taskcup Compose
+overlay and rerun the same installer to apply them. The example uses Traefik's
+websecure entry point. Set the entry point and certificate resolver in the
+labels to match your Traefik installation if needed.
+
+  sudo sh -c 'taskcup proxy-config traefik > /etc/taskcup/edge/proxy-labels.yaml'
+
+To switch modes, rerun the installer for the installed or a newer release
+with --behind-proxy or --direct and keep the same hostname. Prepare the public
+proxy separately and free ports 80/443 before switching to --direct. Taskcup
+reuses its earlier TLS settings when available. For a first direct install,
+select TLS options as usual. On Docker, pass --proxy-network none to return
+from a shared bridge to a host proxy. Plan for a short interruption while
+Taskcup switches listeners. Data and credentials carry over.
+
+Use an internal name and certificate
+
+1. Assign the server a stable LAN address. In the router's local DNS, point an
+   internal name such as tasks.home.arpa to that address. Alternatively add
+   `192.168.1.20 tasks.home.arpa` with your own IP to each desktop's hosts file
+   (/etc/hosts on macOS and Linux, Windows/System32/drivers/etc/hosts on Windows).
+   Use local DNS for phones and tablets.
+2. Install with --domain tasks.home.arpa --tls internal. Use --install-docker
+   or --yes if needed for unattended dependencies. No public certificate or
+   external DNS entry is required. Downloading the release, packages and any
+   missing images still requires internet access. Once installed, the local
+   site, name resolution and certificate renewal can work without internet.
+3. Run `sudo taskcup ca-cert > taskcup-root.crt` and copy that public root to the
+   devices you administer. Verify the file's fingerprint over a trusted channel
+   before trusting it. Keep the CA private key on the server.
+4. Install the root on each client, then open https://tasks.home.arpa.
+   - On Windows, import it into Trusted Root Certification Authorities in the
+     current user's certificate store. `certutil -user -addstore Root taskcup-root.crt`
+     does this from a terminal.
+   - On macOS, import it into the System keychain in Keychain Access. Open the
+     certificate and set its trust for SSL to Always Trust.
+   - On Debian or Ubuntu, copy it to /usr/local/share/ca-certificates/ and run
+     `sudo update-ca-certificates`. On Fedora use /etc/pki/ca-trust/source/anchors/
+     and run `sudo update-ca-trust`.
+   - On iOS or iPadOS, open the certificate, install the downloaded profile in
+     Settings, then enable full trust for it under Settings > General > About >
+     Certificate Trust Settings.
+   - On Android, search Settings for Install a certificate, choose CA certificate,
+     and select the file. The menu name and availability depend on the device
+     and its management policy.
+   If your browser has its own certificate store, import the public root there too.
+
+For the Linux archive, use --database-url-file with a mode 0600 file
+to supply a dedicated PostgreSQL 17 database. Enable pgvector and
+give its owner CREATEDB and CONNECT on the postgres maintenance database
+so Taskcup can verify and replace its dedicated database during restore.
+Use new Taskcup Linux releases to update the bundled Node.js and Caddy.
+
+The Docker installer uses taskcup-extract for PDF and Office text via
+a Unix socket without network access, and taskcup-backup for encrypted
+site archives. Their image tags match the installed Taskcup release.
+
+Run sudo taskcup status or sudo taskcup logs to inspect the site.
+sudo taskcup backup FILE writes an encrypted copy of the database,
+attachments and settings. The site pauses while the copy is made. Keep an
+off-server copy of the key separately from the archive. For example, copy
+it to a directory on your secure backup drive with:
+
+  sudo install -m 0600 /etc/taskcup/backup.key /mnt/backup-keys/taskcup.key
+
+The archive is unusable without its key. Restore on the same release with
+sudo taskcup restore FILE. To move a site, install that release on the new
+server and run sudo taskcup restore --key SOURCE_KEY FILE there. This imports
+site data and its application encryption keys. The new server keeps its
+configured site address, ports, proxy mode, certificates, database credentials
+and backup key.
+
+sudo taskcup upgrade VERSION takes a snapshot before migration. Taskcup
+checks the new services privately before opening ingress and rolls back if
+those checks or migration fail. If opening or checking the public site fails
+after private readiness, the new release and data stay in place. Check
+sudo taskcup logs, correct the ingress or TLS problem, and run sudo taskcup
+recover --start. An interrupted migration recovers automatically at boot
+before Taskcup opens ingress. Schedule time for upgrades, backups and restores.
+
+On Linux, Taskcup upgrades refresh PostgreSQL and Caddy, and rerunning the same installer refreshes both without changing the Taskcup version or its data.
+
+sudo taskcup uninstall stops and removes the services and keeps the data.
+--purge also erases managed data and settings and removes dedicated Taskcup
+accounts on Linux. Required OS packages remain. Docker Engine and its packages remain
+on Docker hosts. APT sources and key files installed for dependencies can remain.
+An external PostgreSQL database stays under its administrator's control.
+
+SHA256SUMS detects damaged downloads. To verify the publisher as well, run
+gh attestation verify FILE --repo cupnap/taskcup on the downloaded release asset.
+
+Replicated topology
+
 Use PostgreSQL 17 with a read-write endpoint and a dedicated Taskcup database.
 Use a role that owns that database and can create schemas and extensions for
 migrations. Have the PostgreSQL administrator install the vector extension if
@@ -44,20 +233,33 @@ private links spanning hosts are encrypted by the infrastructure.
 
 First deployment with Compose
 
-Run the following from the repository root with Docker BuildKit and the
-Docker Compose plugin. Keep the public firewall or load balancer closed during setup.
+Run the following from the repository root with the Docker Compose plugin
+and jq.
+Taskcup release images are available under ghcr.io/cupnap for linux/amd64
+and linux/arm64. Keep the public firewall or load balancer closed during setup.
 The edge binds to loopback by default.
-
-Build release images from the repository root. Use a unique tag and immutable
-digest for each promoted image. The release label also appears in Administration.
-
-  docker build -f docker/production/Dockerfile --target api --build-arg TASKCUP_RELEASE_VERSION=1.0.0 -t taskcup-api:1.0.0 .
-  docker build -f docker/production/Dockerfile --target web --build-arg TASKCUP_RELEASE_VERSION=1.0.0 -t taskcup-web:1.0.0 .
 
 Copy the example settings to a private file outside the repository.
 
   install -m 600 docker/production/operator.env.example "$HOME/taskcup-operator.env"
-  taskcup() { docker compose --env-file "$HOME/taskcup-operator.env" -f docker/production/compose.yaml "$@"; }
+  taskcup() { docker/production/compose.sh "$HOME/taskcup-operator.env" "$@"; }
+
+Set TASKCUP_VERSION to a full release version such as 1.1.0 or 1.1.0-rc.1.
+An unset or empty value selects 1.1.0. The wrapper validates the version and
+the effective Taskcup images before running Compose. Use the wrapper for
+deployment and upgrades. The published X.Y and latest aliases move after
+release publication. Use full version tags or digest overrides for deployment.
+
+Image overrides apply ahead of TASKCUP_VERSION. Clear TASKCUP_API_IMAGE,
+TASKCUP_WEB_IMAGE, TASKCUP_POSTGRES_IMAGE, TASKCUP_EXTRACT_IMAGE and
+TASKCUP_BACKUP_IMAGE in the environment file and shell to return to the
+published release. Clear any per-replica TASKCUP_API_A_IMAGE,
+TASKCUP_API_B_IMAGE, TASKCUP_WEB_A_IMAGE and TASKCUP_WEB_B_IMAGE as well.
+To keep overrides, update each image and set TASKCUP_IMAGE_OVERRIDE_VERSION
+to the new TASKCUP_VERSION. The wrapper rejects overrides left against an
+earlier release. In Helm, set releaseVersion. Clear images.api and images.web
+or update their references and set images.overrideVersion to releaseVersion,
+including when reusing Helm values.
 
 Set APP_ORIGIN to the HTTPS origin with no trailing slash. Include the port
 when using a nonstandard HTTPS port. Set TASKCUP_TLS_PEM to the absolute path
@@ -69,7 +271,8 @@ Set DATABASE_URL to the Taskcup role's PostgreSQL URL with a percent-encoded
 password and sslmode=verify-full. With a private database CA, set
 TASKCUP_POSTGRES_CA_PEM to the absolute path of its readable public PEM and
 append &sslrootcert=/run/taskcup/postgres-ca.pem to the URL. The stack mounts
-it on both API replicas and the migration service.
+it on both API replicas and the migration service. To run PostgreSQL on this
+host, follow the postgres profile instructions below before running migrations.
 
 Supply TASKCUP_SECRET_ACTIVE_KEY and TASKCUP_SECRET_KEYS from your secret store.
 For a new key ring, set the active ID to v1 and the ring to v1:<key>, where
@@ -83,8 +286,9 @@ fresh code with openssl rand -hex 32 and store it as TASKCUP_SETUP_CODE in
 the private environment file before starting the edge. For CLI setup, leave
 TASKCUP_SETUP_CODE empty. The setup page then directs you to the CLI.
 
-Run migrations first.
+Pull the release images and run migrations before starting the API.
 
+  taskcup pull
   taskcup run --rm migrate
 
 To create the administrator from the CLI, run this from a private terminal
@@ -129,17 +333,111 @@ default workload uses 200 users and 200,000 issues for five minutes per sample.
 
 Optional services
 
-This stack and the Helm chart run the API, web and edge. They do not include the
-site-backup service with its encrypted site archives or the document extractor
-that lets secret detection read PDF and Office files. Both are defined in the
-root compose.yaml. Back up a production database as described below.
+For a bundled PostgreSQL 17 with pgvector, use the postgres Compose profile.
+In the environment file set TASKCUP_POSTGRES_PASSWORD and
+TASKCUP_POSTGRES_APP_PASSWORD to separate passwords. Set
+TASKCUP_POSTGRES_CERT_PEM and TASKCUP_POSTGRES_KEY_PEM to the server's
+certificate and key. The certificate must be valid for postgres. Set
+TASKCUP_POSTGRES_CA_PEM to its CA certificate, and use this DATABASE_URL
+with the percent-encoded app password.
+
+  postgresql://taskcup:<app-password>@postgres/taskcup?sslmode=verify-full&sslrootcert=/run/taskcup/postgres-ca.pem
+
+  taskcup --profile postgres up -d --wait postgres
+
+On startup the bundled database applies TASKCUP_POSTGRES_APP_PASSWORD to the
+application login. For password changes, update the URL and the password
+together, then recreate the postgres service and the database clients.
+
+A legacy volume created with taskcup as the PostgreSQL superuser needs an
+explicit migration. Keep the original volume and its configuration for
+rollback. With the old image and settings, stop application writes and
+make a custom-format pg_dump of the taskcup database. Save the matching
+attachments and key ring. Start this release against a fresh PostgreSQL 17
+volume (for example, in a separate Compose project). Restore the dump into
+the initialized taskcup database as the new administrator using
+pg_restore --exit-on-error --no-acl. This preserves application object
+ownership with the taskcup role now unprivileged. Restore the attachments,
+keep the same key ring, and restart postgres to reapply the
+plugin SQL grants. Run migrations and verify the restored data and access
+before switching traffic. Keep the old image and volume available until
+the migration is accepted.
+
+For secret detection in PDF and Office attachments, set
+SECURITY_DETECT_EXTRACT_SOCKET=/run/taskcup-extract/extract.sock in the
+environment file and start the extract profile. The extractor runs without
+network access and receives documents through the shared Unix socket.
+
+  taskcup --profile extract up -d --wait
+
+For encrypted site archives, generate a separate verification password with
+openssl rand -hex 32 and store it as TASKCUP_BACKUP_VERIFY_PASSWORD. Start the
+backup profile to create and download archives in Site administration. The
+worker verifies them in an isolated database and reports the status there.
+
+  taskcup --profile backup up -d --wait
+
+To verify a downloaded archive, set archive to its absolute path. The file
+must be readable by the backup container's user (UID 1000).
+
+  archive="$PWD/taskcup-backup.tar.gz"
+  taskcup --profile backup run --rm --no-deps -v "$archive:/verify/archive:ro" site-backup verify /verify/archive
+
+Site restore also needs database creation and cutover privileges on the live
+PostgreSQL server. For that operation, supply a suitable connection URL as
+TASKCUP_BACKUP_DATABASE_URL for the worker. Keep the API on its own database role.
+Put worker-only settings in TASKCUP_BACKUP_ENV_FILE. TASKCUP_API_ENV_FILE applies
+to the API replicas. Run ad hoc migration and administrator overrides with
+Compose run -e.
+
+Set COMPOSE_PROFILES in the private environment file to keep enabled profiles
+active during updates, for example postgres,extract,backup. Helm deployments
+use the external PostgreSQL and infrastructure backup procedures on this page.
+
+Build your own images
+
+From the repository root, set TASKCUP_VERSION in the environment file and build
+for the current host architecture. The build records the version and revision.
+
+  export TASKCUP_RELEASE_REVISION=$(git rev-parse HEAD)
+  docker compose --env-file "$HOME/taskcup-operator.env" -f docker/production/compose.build.yaml build
+
+The build always produces the five taskcup-*:local tags. Clear the
+per-replica overrides and select the local images with the settings below.
+Set TASKCUP_IMAGE_OVERRIDE_VERSION to the value of TASKCUP_VERSION in the
+private environment file.
+
+  export TASKCUP_API_IMAGE=taskcup-api:local TASKCUP_WEB_IMAGE=taskcup-web:local
+  export TASKCUP_POSTGRES_IMAGE=taskcup-postgres:local TASKCUP_EXTRACT_IMAGE=taskcup-extract:local TASKCUP_BACKUP_IMAGE=taskcup-backup:local
+
+Use the local Taskcup images for migrations and startup. Start the bundled
+database first if enabled, and follow the administrator setup above.
+
+  taskcup pull edge
+  taskcup run --rm --pull never migrate
+  taskcup up -d --wait --pull never
+
+Pin promoted images by digest.
+
+Publish a release
+
+A Git tag on a commit in main that matches the version in package.json starts
+the release workflow. The tagged commit also needs the four Linux and
+installer build and test commands. On the first release, set all five GHCR
+packages to Public before publishing the draft.
+
+Publish the draft when its title is Taskcup vX.Y.Z and the workflow summary
+confirms all six SHA-256 digests. The release includes the attested image
+digests. Publication triggers a separate workflow to move X.Y and, for the
+newest stable published release, latest. If promotion fails, rerun that
+workflow to reconcile the five aliases.
 
 Static assets on a CDN
 
 Build the web image with --build-arg TASKCUP_CDN_ORIGIN=https://static.example.org.
 Export only the versioned assets directory from that exact image.
 
-  docker run --rm --entrypoint tar taskcup-web:1.0.0 -C /app/dist -cf - assets > taskcup-assets.tar
+  docker run --rm --entrypoint tar taskcup-web:local -C /app/dist -cf - assets > taskcup-assets.tar
 
 Publish its files under /assets/ before releasing the web image. Deliver the
 correct MIME types and Access-Control-Allow-Origin for APP_ORIGIN. Use immutable,
@@ -161,9 +459,11 @@ snapshot. Preserve the deployment settings and key ring in the secret store.
 Rehearse restore against an isolated PostgreSQL 17 instance and a separate
 copy of the attachment volume. Retain and record the old image digests.
 
-Set TASKCUP_API_IMAGE and TASKCUP_WEB_IMAGE to the new digests in the private
-environment file, then run the migration and start the new services.
+For published images, set TASKCUP_VERSION to the target release in the private
+environment file. Clear the image overrides or update their image references
+and TASKCUP_IMAGE_OVERRIDE_VERSION before pulling or running the migration.
 
+  taskcup pull
   taskcup stop api-a api-b
   taskcup run --rm migrate
   taskcup up -d --wait
@@ -197,11 +497,10 @@ an issue, and an attachment. If an incompatible migration fails or rollback is
 needed, restore the database and attachment snapshots as a pair into isolated
 storage. pg_dump does not carry settings stored on the database itself, such as
 jit=off and the transaction timeouts, and a restored database has no planner
-statistics. In the private environment file, set TASKCUP_API_IMAGE and
-TASKCUP_WEB_IMAGE back to the recorded digests and point DATABASE_URL at the
-restored database. The migrate service uses TASKCUP_API_IMAGE, so a digest of
-the new release would upgrade the restored copy again. Then run the recorded
-image's migration and ANALYZE:
+statistics. In the private environment file, restore TASKCUP_VERSION and any
+image overrides to the recorded release and digests. Point DATABASE_URL at
+the restored database. The migrate service uses TASKCUP_API_IMAGE when set.
+Run the recorded image's migration and ANALYZE.
 
   taskcup run --rm migrate
   psql -d <restored database> -c 'ANALYZE'
@@ -218,7 +517,8 @@ before proceeding. Keep the edge and at least one healthy API and web node
 serving throughout the change. Server and client reconnects can occur when an
 existing WebSocket's node drains. New connections use the surviving replica.
 
-Apply only allowlisted expand migrations with the new API image. The migrator
+Set TASKCUP_VERSION to the target release and pull the images before applying
+allowlisted expand migrations with the new API image. The migrator
 uses a session-level advisory lock. Give the migration container a direct
 database connection or a session-pooling endpoint. Under the lock, the
 migrator identifies the current family from the migration ledger, checks
@@ -227,6 +527,7 @@ migration before applying any. Image labels shown on the Cluster page identify
 the individual build. A migration requiring a contract step is maintenance-only.
 Initialize a fresh database in regular migration mode.
 
+  taskcup pull
   taskcup run --rm migrate node apps/api/dist/migrate.js --rolling
   taskcup up -d --no-deps --wait api-a
   taskcup up -d --no-deps --wait api-b

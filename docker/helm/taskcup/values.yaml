@@ -1,10 +1,11 @@
-# Merge environment-specific values for each immutable release.
-releaseVersion: ""
+# Published API and web images use this version unless overridden below.
+releaseVersion: "1.1.0"
 replicas: 2
 images:
   api: ""
   web: ""
-  proxy: "haproxy:3.0-alpine"
+  overrideVersion: ""
+  proxy: "haproxy:3.0-alpine@sha256:f57d0d97e37be7c1bcf031663f64afab16dbb1dcd55f76085451c3904d8e5bc4"
   pullSecrets: []
 ingress:
   enabled: false

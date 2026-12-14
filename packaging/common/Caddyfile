@@ -1,0 +1,177 @@
+{
+	admin off
+	servers {
+		protocols h1 h2
+		trusted_proxies static {$TASKCUP_CADDY_TRUSTED_PROXIES:0.0.0.0/32}
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+		timeouts {
+			read_header 10s
+			read_body_idle {$TASKCUP_EDGE_IO_TIMEOUT:120s}
+			write_idle {$TASKCUP_EDGE_IO_TIMEOUT:120s}
+			idle 10s
+		}
+	}
+}
+
+(proxy_transport) {
+	lb_retries 2
+	lb_try_duration {$TASKCUP_EDGE_QUEUE_TIMEOUT:5s}
+	transport http {
+		dial_timeout 1s
+		response_header_timeout {$TASKCUP_EDGE_HTTP_TIMEOUT:120s}
+	}
+}
+
+(api_ready) {
+	health_uri /api/health/ready
+	health_status 200
+	health_interval 1s
+	health_timeout 4s
+	health_fails 3
+	health_passes 2
+	health_headers {
+		Host internal
+	}
+}
+
+(api_live) {
+	health_uri /api/health/live
+	health_status 200
+	health_interval 1s
+	health_timeout 4s
+	health_headers {
+		Host internal
+	}
+}
+
+(public_forwarding) {
+	header_up -Forwarded
+	header_up -X-Taskcup-Network-Probe
+	header_up -X-Forwarded-Host
+	header_up -X-Forwarded-Port
+	header_up -X-Taskcup-Directory-Principal
+	header_up -X-Taskcup-Directory-Time
+	header_up -X-Taskcup-Directory-Nonce
+	header_up -X-Taskcup-Directory-Proof
+	header_up Host {$TASKCUP_PUBLIC_HOST}
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Forwarded-Proto https
+}
+
+(unavailable) {
+	header Cache-Control no-store
+	header Retry-After 1
+	respond `{"error":{"code":"SERVICE_UNAVAILABLE","message":"Service unavailable"}}` 503 {
+		close
+	}
+}
+
+(direct_redirect) {
+	http:// {
+		redir https://{$TASKCUP_PUBLIC_HOST}{uri} 308
+	}
+}
+(proxy_redirect) {
+}
+(proxy_tls) {
+}
+(public_bind) {
+}
+(loopback_bind) {
+	bind 127.0.0.1
+}
+
+import {$TASKCUP_CADDY_REDIRECT:direct_redirect}
+
+{$TASKCUP_CADDY_SCHEME:https://}{$TASKCUP_PUBLIC_HOST}{$TASKCUP_CADDY_SITE_PORT:} {
+	import {$TASKCUP_CADDY_BIND:public_bind}
+	import {$TASKCUP_CADDY_TLS}
+	header >Strict-Transport-Security max-age=31536000
+
+	@admission path_regexp (?i)^/api/policies/admission/?$
+	@status path_regexp (?i)^/api/(status|health/live)/?$
+	@realtime path_regexp (?i)^/socket[.]io(/|$)
+	@api path_regexp (?i)^/(api|rest|mcp|metrics|[.]well-known)(/|$)
+	@new_affinity {
+		path_regexp (?i)^/socket[.]io(/|$)
+		not header_regexp Cookie (?:^|;\s*)taskcup_affinity=single(?:;|$)
+	}
+
+	route {
+		respond @admission 403
+		reverse_proxy @status {$TASKCUP_API_UPSTREAM:127.0.0.1:3000} {
+			import api_live
+			import proxy_transport
+			import public_forwarding
+		}
+		header @new_affinity {
+			+Set-Cookie "taskcup_affinity=single; Path=/; Secure; HttpOnly; SameSite=Lax"
+			Cache-Control private
+			defer
+		}
+		# A distinct dial address keeps the realtime limit independent of HTTP requests.
+		reverse_proxy @realtime tcp4/{$TASKCUP_API_UPSTREAM:127.0.0.1:3000} {
+			import api_ready
+			import proxy_transport
+			import public_forwarding
+			header_up Cookie "(^|;[[:space:]]*)taskcup_affinity=single;[[:space:]]*" "$1"
+			header_up Cookie "(^|;[[:space:]]*)taskcup_affinity=single$" ""
+			unhealthy_request_count {$TASKCUP_WS_CONNECTIONS_PER_REPLICA:512}
+			stream_timeout {$TASKCUP_EDGE_TUNNEL_TIMEOUT:1h}
+		}
+		reverse_proxy @api {$TASKCUP_API_UPSTREAM:127.0.0.1:3000} {
+			import api_ready
+			import proxy_transport
+			import public_forwarding
+			unhealthy_request_count {$TASKCUP_API_CONNECTIONS_PER_REPLICA:128}
+		}
+		reverse_proxy {$TASKCUP_WEB_UPSTREAM:127.0.0.1:8080} {
+			import proxy_transport
+			import public_forwarding
+			health_uri /healthz
+			health_status 204
+			health_interval 1s
+			health_timeout 4s
+			health_headers {
+				Host internal
+			}
+		}
+	}
+	handle_errors {
+		header Content-Type application/json
+		header Strict-Transport-Security max-age=31536000
+		import unavailable
+	}
+}
+
+http://:{$TASKCUP_ADMISSION_PORT:8081} {
+	bind {$TASKCUP_ADMISSION_BIND:127.0.0.1}
+	@status {
+		method GET HEAD
+		remote_ip {$TASKCUP_ADMISSION_TRUSTED_IP:127.0.0.1/32 ::1/128}
+		path_regexp (?i)^/api/status/?$
+	}
+	@admission {
+		method GET HEAD
+		remote_ip {$TASKCUP_ADMISSION_TRUSTED_IP:127.0.0.1/32 ::1/128}
+		path_regexp (?i)^/api/policies/admission/?$
+	}
+	route {
+		reverse_proxy @status {$TASKCUP_API_UPSTREAM:127.0.0.1:3000} {
+			import api_live
+			import proxy_transport
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		}
+		reverse_proxy @admission {$TASKCUP_API_UPSTREAM:127.0.0.1:3000} {
+			import api_ready
+			import proxy_transport
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		}
+		respond 403
+	}
+	handle_errors {
+		header Content-Type application/json
+		import unavailable
+	}
+}

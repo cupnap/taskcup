@@ -1,0 +1,622 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+units=(taskcup-extract.service taskcup-api.service taskcup-web.service taskcup-backup.service taskcup-caddy.service)
+boot_unit=taskcup-boot.service
+postgres_unit=taskcup-postgres@.service
+accounts=(taskcup taskcup-web taskcup-edge taskcup-extract taskcup-backup taskcup-db)
+unit_marker='# Managed by the Taskcup Linux installer'
+deployment=/run/taskcup-deployment
+bin=$TC_ROOT/postgres/bin
+postgres_socket=/run/taskcup-postgresql
+die() { printf '%s\n' "$*" >&2; exit 1; }
+inspect_installation() {
+  local directory pending=$TC_ROOT/.backend-new settings=$TC_CONFIG
+  for directory in "$TC_ROOT" "$TC_DATA" "$TC_CONFIG" "$TC_CONFIG.taskcup-previous" "$TC_CONFIG.taskcup-restore"; do
+    [[ ! -L $directory && ( ! -e $directory || -d $directory ) ]] ||
+      die "$directory belongs to a different installation."
+  done
+  if [[ -e $TC_ROOT/backend || -L $TC_ROOT/backend ]]; then
+    [[ ! -L $TC_ROOT/backend && -f $TC_ROOT/backend && $(<"$TC_ROOT/backend") == linux ]] ||
+      die '/opt/taskcup belongs to a different installation.'
+  else
+    [[ ! -e $TC_DATA ]] || die '/var/lib/taskcup belongs to a different installation.'
+    [[ ! -e $TC_CONFIG && ! -e $TC_CONFIG.taskcup-previous && ! -e $TC_CONFIG.taskcup-restore ]] ||
+      die '/etc/taskcup belongs to a different installation.'
+    if [[ -e $pending || -L $pending ]]; then
+      [[ ! -L $pending && -f $pending && ( ! -s $pending || $(<"$pending") == linux ) ]] ||
+        die '/opt/taskcup belongs to a different installation.'
+    fi
+    if [[ -d $TC_ROOT && -n $(find "$TC_ROOT" -mindepth 1 -maxdepth 1 ! -name '.backend-new' -print -quit) ]]; then
+      die '/opt/taskcup belongs to a different installation.'
+    fi
+  fi
+  if [[ ! -d $settings && -d $settings.taskcup-previous ]]; then settings=$settings.taskcup-previous; fi
+  if [[ -d $settings ]]; then
+    [[ -f $settings/api.env && -f $settings/caddy.env && -f $settings/database.mode && -f $settings/backup.key ]] ||
+      die '/etc/taskcup belongs to a different installation.'
+  fi
+}
+setting() { sed -n "s/^$1=//p" "$TC_CONFIG/$2"; }
+database_mode() { cat "$TC_CONFIG/database.mode"; }
+account_identity() {
+  getent passwd "$1" | awk -F: '$6 == "/nonexistent" && $7 == "/usr/sbin/nologin" { print $3 ":" $4 }'
+}
+check_accounts() {
+  local account marker identity
+  for account in "${accounts[@]}"; do
+    marker=$TC_ROOT/.accounts/$account
+    if getent passwd "$account" >/dev/null; then
+      identity=$(account_identity "$account")
+      [[ -n $identity && -f $marker && ( $(<"$marker") == "$identity" || $(<"$marker") == pending ) ]] ||
+        die "The system account $account belongs to another installation."
+    elif getent group "$account" >/dev/null; then
+      die "The system group $account belongs to another installation."
+    fi
+  done
+}
+create_accounts() {
+  check_accounts
+  local account marker
+  install -d -m 0700 "$TC_ROOT/.accounts"
+  for account in "${accounts[@]}"; do
+    marker=$TC_ROOT/.accounts/$account
+    if ! getent passwd "$account" >/dev/null; then
+      printf 'pending\n' > "$marker"
+      sync -f "$marker"
+      useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin "$account"
+    fi
+    printf '%s\n' "$(account_identity "$account")" > "$marker.new"
+    mv -fT -- "$marker.new" "$marker"
+    sync -f "$marker"
+  done
+}
+edge_port_available() {
+  local port=$1 interface=$2
+  shift 2
+  local listeners address processes pid unit
+  local -a pids=()
+  if [[ -f $TC_CONFIG/caddy.env ]]; then
+    for unit; do
+      pid=$(systemctl show -p MainPID --value "taskcup-$unit.service" 2>/dev/null || true)
+      if [[ -n $pid && $pid != 0 ]]; then pids+=("$pid"); fi
+    done
+  fi
+  listeners=$(ss -H -ltnp "sport = :$port") || die 'Cannot check listening TCP ports.'
+  while read -r _ _ _ address _ processes; do
+    [[ -n $address ]] || continue
+    if [[ $interface == loopback ]]; then
+      case ${address%:*} in
+        127.0.0.1|0.0.0.0|'*'|'[::]'|'[::ffff:127.0.0.1]') ;;
+        *) continue ;;
+      esac
+    fi
+    for pid in "${pids[@]}"; do
+      if [[ $processes == *"pid=$pid,"* ]]; then continue 2; fi
+    done
+    return 1
+  done <<< "$listeners"
+}
+check_edge_ports() {
+  if [[ $1 == proxy ]]; then
+    edge_port_available "$2" loopback caddy web api || die "Taskcup proxy port $2 is already in use on loopback. Choose another --proxy-port."
+  elif ! edge_port_available 80 all caddy || ! edge_port_available 443 all caddy; then
+    die 'TCP port 80 or 443 is already in use. If you already have a reverse proxy, use --behind-proxy.'
+  fi
+}
+choose_web_port() {
+  local public_port=$1 preferred=$2 api=$3 admission=$4 port
+  for port in "$preferred" {8082..8089}; do
+    if [[ $port != "$public_port" && $port != "$api" && $port != "$admission" ]] &&
+      edge_port_available "$port" loopback caddy api web; then
+      printf '%s\n' "$port"
+      return
+    fi
+  done
+  die 'Taskcup could not find a loopback port for its private web service.'
+}
+check_private_ports() {
+  local mode=$1 api=$2 web=$3 admission=$4 postgres=$5 verify=$6
+  edge_port_available "$api" loopback api web caddy || die "Taskcup API port $api is already in use. Choose another --api-port."
+  edge_port_available "$web" loopback api web caddy || die "Taskcup web port $web is already in use. Choose another --web-port."
+  edge_port_available "$admission" loopback api web caddy || die "Taskcup admission port $admission is already in use. Choose another --admission-port."
+  [[ $mode != local ]] || check_postgres_port "$postgres" postgres
+  check_postgres_port "$verify" postgres-verify
+}
+check_postgres_port() {
+  local port=$1 cluster=$2 file=$postgres_socket/.s.PGSQL.$1.lock pid
+  if [[ -e $file ]]; then
+    local -a fields
+    mapfile -t fields < "$file"
+    pid=${fields[0]:-0}
+    if [[ $pid =~ ^[1-9][0-9]*$ && -d /proc/$pid && ${fields[1]:-} != "$TC_DATA/$cluster" ]]; then
+      die "PostgreSQL port $port belongs to another cluster. Choose another Taskcup PostgreSQL port."
+    fi
+  fi
+  edge_port_available "$port" loopback ||
+    die "PostgreSQL port $port has a TCP listener. Choose another Taskcup PostgreSQL port."
+}
+postgres_unit() { printf 'taskcup-postgres@%s.service\n' "$1"; }
+local_port() {
+  local port
+  port=$(setting TASKCUP_POSTGRES_PORT database.env 2>/dev/null || true)
+  printf '%s\n' "${port:-55432}"
+}
+verify_port() {
+  local port
+  port=$(setting TASKCUP_VERIFY_PORT database.env 2>/dev/null || true)
+  printf '%s\n' "${port:-55433}"
+}
+database_units() {
+  postgres_unit postgres-verify
+  if [[ $(database_mode) == local ]]; then postgres_unit postgres; fi
+}
+set_postgres_runtime() {
+  ln -sfn -- "$1" "$TC_ROOT/.postgres-new" &&
+    mv -Tf -- "$TC_ROOT/.postgres-new" "$TC_ROOT/postgres" &&
+    sync -f "$TC_ROOT"
+}
+start_postgres_runtime() {
+  systemctl start "$@" &&
+    db_psql "$(verify_port)" -d postgres -Atc 'SELECT 1' >/dev/null || return 1
+  if [[ $(database_mode) == local ]]; then
+    local_psql -d postgres -Atc 'SELECT 1' >/dev/null
+  fi
+}
+restore_postgres_runtime() {
+  local marker=$TC_ROOT/.postgres-previous previous
+  [[ -L $marker ]] || return 0
+  previous=$(readlink -- "$marker") || return 1
+  local -a databases
+  mapfile -t databases < <(database_units)
+  stop_units "${databases[@]}" && set_postgres_runtime "$previous" &&
+    start_postgres_runtime "${databases[@]}" && rm -- "$marker" && sync -f "$TC_ROOT"
+}
+switch_postgres_runtime() {
+  local target=$1 previous
+  [[ $target =~ ^postgres-17\.[0-9]+[-+.~a-zA-Z0-9]*$ && -x $TC_ROOT/$target/bin/postgres ]] || return 1
+  if [[ ! -L $TC_ROOT/postgres ]]; then
+    set_postgres_runtime "$target"
+    return
+  fi
+  previous=$(readlink -- "$TC_ROOT/postgres") || return 1
+  [[ $previous != "$target" ]] || return 0
+  local -a databases
+  mapfile -t databases < <(database_units)
+  ln -s -- "$previous" "$TC_ROOT/.postgres-previous" && sync -f "$TC_ROOT" || return 1
+  if stop_units "${databases[@]}" && set_postgres_runtime "$target" && start_postgres_runtime "${databases[@]}"; then
+    rm -- "$TC_ROOT/.postgres-previous" && sync -f "$TC_ROOT"
+  else
+    if restore_postgres_runtime; then
+      printf 'PostgreSQL %s failed to start. Restored %s.\n' "${target#postgres-}" "${previous#postgres-}" >&2
+    else
+      printf 'Could not restart PostgreSQL %s after rollback. Check the PostgreSQL service logs.\n' "${previous#postgres-}" >&2
+    fi
+    return 1
+  fi
+}
+external() {
+  DATABASE_URL=$(setting DATABASE_URL api.env) TASKCUP_PG_BIN="$bin" "$release/runtime/bin/node" "$release/pg-external.mjs" "$@"
+}
+db_exec() {
+  local port=$1 command=$2
+  shift 2
+  runuser -u taskcup-db -- "$bin/$command" -h "$postgres_socket" -p "$port" -U postgres "$@"
+}
+db_psql() {
+  local port=$1
+  shift
+  db_exec "$port" psql -X -q -w -v ON_ERROR_STOP=1 "$@"
+}
+local_psql() { db_psql "$(local_port)" "$@"; }
+
+configure_database_access() {
+  local cluster=$1 directory=$2
+  {
+    printf 'local all postgres peer map=taskcup-admin\n'
+    if [[ $cluster == postgres-verify ]]; then
+      printf 'local template0 all reject\n'
+      printf 'local all taskcup_backup peer map=taskcup-verifier\n'
+    else
+      printf 'local all taskcup peer map=taskcup-workers\n'
+    fi
+    printf 'local all all reject\n'
+  } > "$directory/.taskcup-hba.new"
+  {
+    printf 'taskcup-admin taskcup-db postgres\n'
+    printf 'taskcup-verifier taskcup-backup taskcup_backup\n'
+    printf 'taskcup-workers taskcup taskcup\n'
+    printf 'taskcup-workers taskcup-backup taskcup\n'
+  } > "$directory/.taskcup-ident.new"
+  chmod 0644 "$directory"/.taskcup-{hba,ident}.new
+  mv -fT -- "$directory/.taskcup-hba.new" "$directory/taskcup-hba.conf"
+  mv -fT -- "$directory/.taskcup-ident.new" "$directory/taskcup-ident.conf"
+}
+start_database() {
+  local cluster=$1 port=$2 directory=$TC_DATA/$1 marker=$TC_ROOT/.$1-initializing
+  if [[ -f $marker ]]; then rm -rf -- "$directory"; fi
+  if [[ ! -e $directory ]]; then
+    touch "$marker"
+    sync -f "$TC_ROOT"
+    install -d -m 0700 -o taskcup-db -g taskcup-db "$directory"
+    runuser -u taskcup-db -- "$bin/initdb" -D "$directory" -U postgres --auth=peer --locale=C.UTF-8 --encoding=UTF8
+    configure_database_access "$cluster" "$directory"
+    cat >> "$directory/postgresql.conf" <<CONF
+port = $port
+listen_addresses = ''
+unix_socket_directories = '/run/taskcup-postgresql'
+hba_file = '$directory/taskcup-hba.conf'
+ident_file = '$directory/taskcup-ident.conf'
+CONF
+    sync -f "$directory"
+    rm -- "$marker"
+    sync -f "$TC_ROOT"
+  elif [[ ! -f $directory/taskcup-hba.conf ]]; then
+    die "The PostgreSQL data directory $directory belongs to another installation."
+  fi
+  systemctl start "$(postgres_unit "$cluster")"
+  db_psql "$port" -d postgres -Atc 'SELECT 1' >/dev/null
+}
+prepare_verifier() {
+  local port=$1
+  db_psql "$port" -d postgres <<'SQL'
+SELECT 'CREATE ROLE taskcup_backup LOGIN CREATEDB' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='taskcup_backup') \gexec
+ALTER ROLE taskcup_backup LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+SELECT 'ALTER ROLE taskcup NOLOGIN NOSUPERUSER' WHERE EXISTS (SELECT FROM pg_roles WHERE rolname='taskcup') \gexec
+ALTER DATABASE template0 ALLOW_CONNECTIONS true;
+SQL
+  local result=0
+  db_psql "$port" -d template0 <<'SQL' || result=$?
+BEGIN;
+ALTER ROLE taskcup_backup SUPERUSER;
+SET ROLE taskcup_backup;
+CREATE EXTENSION IF NOT EXISTS vector;
+RESET ROLE;
+ALTER ROLE taskcup_backup NOSUPERUSER;
+COMMIT;
+SQL
+  db_psql "$port" -d postgres -c 'ALTER DATABASE template0 ALLOW_CONNECTIONS false'
+  return "$result"
+}
+prepare() {
+  check_units
+  install_one_unit "$postgres_unit"
+  install_one_unit "$boot_unit"
+  systemctl daemon-reload
+  systemctl enable "$boot_unit"
+  restore_postgres_runtime
+  if [[ -n ${TASKCUP_POSTGRES_CANDIDATE:-} ]]; then switch_postgres_runtime "$TASKCUP_POSTGRES_CANDIDATE"; fi
+  local port
+  port=$(verify_port)
+  start_database postgres-verify "$port"
+  prepare_verifier "$port"
+  if [[ $(database_mode) == local ]]; then
+    start_database postgres "$(local_port)"
+    local_psql -d postgres <<'SQL'
+SELECT 'CREATE ROLE taskcup LOGIN NOSUPERUSER' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='taskcup') \gexec
+ALTER ROLE taskcup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+SELECT 'CREATE DATABASE taskcup OWNER taskcup' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname='taskcup') \gexec
+SQL
+    local_psql -d taskcup -c 'CREATE EXTENSION IF NOT EXISTS vector'
+  else
+    [[ $(external psql -X -Aqt -w -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version_num')::integer / 10000" ) == 17 ]] ||
+      die 'The configured server must be running PostgreSQL 17.'
+    [[ $(external psql -X -Aqt -w -v ON_ERROR_STOP=1 -c "SELECT NOT rolsuper FROM pg_roles WHERE rolname=current_user") == t ]] ||
+      die 'The Taskcup application role must be a PostgreSQL non-superuser.'
+  fi
+}
+plugin_roles() {
+  runuser -u taskcup-db -- env PATH="$bin:/usr/bin:/bin" PGHOST="$postgres_socket" PGPORT="$(local_port)" \
+    PGUSER=postgres PGDATABASE=taskcup PLUGIN_SQL_APP_ROLE=taskcup sh "$release/app/plugin-sql-roles.sh"
+}
+migrate() {
+  if [[ $(<"$TC_CONFIG/database.mode") == local ]]; then plugin_roles; fi
+  export DATABASE_URL TASKCUP_SECRET_KEYS TASKCUP_SECRET_ACTIVE_KEY NODE_ENV
+  DATABASE_URL=$(setting DATABASE_URL api.env)
+  TASKCUP_SECRET_KEYS=$(setting TASKCUP_SECRET_KEYS api.env)
+  TASKCUP_SECRET_ACTIVE_KEY=$(setting TASKCUP_SECRET_ACTIVE_KEY api.env)
+  NODE_ENV=production
+  cd -- "$release/app"
+  runuser -u taskcup -- "$release/runtime/bin/node" apps/api/dist/migrate.js --maintenance
+}
+managed_file_or_absent() {
+  [[ ! -L $1 ]] && { [[ ! -e $1 ]] || { [[ -f $1 ]] && grep -Fxq -- "$unit_marker" "$1"; }; }
+}
+check_units() {
+  local unit path installed service template=/etc/systemd/system/$postgres_unit
+  for unit in "${units[@]}" "$boot_unit"; do
+    path=$(systemctl show -p FragmentPath --value "$unit")
+    installed=/etc/systemd/system/$unit
+    if ! managed_file_or_absent "$installed" || [[ -n $path && $path != "$installed" ]]; then
+      die "The systemd unit $unit belongs to another installation."
+    fi
+  done
+  if ! managed_file_or_absent "$template"; then
+    die "The systemd unit $postgres_unit belongs to another installation."
+  fi
+  for unit in "$(postgres_unit postgres)" "$(postgres_unit postgres-verify)"; do
+    path=$(systemctl show -p FragmentPath --value "$unit")
+    installed=/etc/systemd/system/$unit
+    if [[ -e $installed || -L $installed || ( -n $path && $path != "$template" ) ]]; then
+      die "The systemd unit $unit belongs to another installation."
+    fi
+  done
+  for service in taskcup-api taskcup-backup; do
+    path=/etc/systemd/system/$service.service.d/taskcup-local.conf
+    if ! managed_file_or_absent "$path"; then
+      die "The systemd configuration for $service belongs to another installation."
+    fi
+  done
+}
+install_one_unit() {
+  local unit=$1 temporary=/etc/systemd/system/.$1.taskcup-new
+  install -m 0644 "$release/systemd/$unit" "$temporary"
+  mv -fT -- "$temporary" "/etc/systemd/system/$unit"
+}
+install_units() {
+  check_units
+  local unit temporary extract_root
+  extract_root=$(realpath -e -- "$release/extract-root")
+  for unit in "${units[@]}"; do
+    temporary=/etc/systemd/system/.$unit.taskcup-new
+    if [[ $unit == taskcup-extract.service ]]; then
+      # Older systemd versions cannot move the sandbox mount onto a symlink.
+      awk -v root="$extract_root" '/^RootDirectory=/ {$0="RootDirectory=" root} {print}' \
+        "$release/systemd/$unit" > "$temporary"
+      chmod 0644 "$temporary"
+    else
+      install -m 0644 "$release/systemd/$unit" "$temporary"
+    fi
+    mv -fT -- "$temporary" "/etc/systemd/system/$unit"
+  done
+  local service
+  local -a databases
+  mapfile -t databases < <(database_units)
+  for service in taskcup-api taskcup-backup; do
+    install -d -m 0755 "/etc/systemd/system/$service.service.d"
+    temporary=/etc/systemd/system/$service.service.d/.taskcup-local.new
+    {
+      printf '%s\n' "$unit_marker"
+      printf '[Unit]\n'
+      printf 'Wants=%s\n' "${databases[@]}"
+      printf 'After=%s\n' "${databases[@]}"
+      printf '\n[Service]\nEnvironment=TASKCUP_RELEASE_VERSION=%s\n' "$version"
+    } > "$temporary"
+    chmod 0644 "$temporary"
+    mv -fT -- "$temporary" "/etc/systemd/system/$service.service.d/taskcup-local.conf"
+  done
+  ln -sfn -- "$version" "$TC_ROOT/.running.new"
+  mv -fT -- "$TC_ROOT/.running.new" "$TC_ROOT/.running"
+  sync -f "$TC_ROOT"
+  systemctl daemon-reload
+  systemctl disable "${units[@]}"
+}
+wait_for() {
+  local i
+  for ((i=0;i<120;i++)); do
+    if curl --silent --fail --max-time 2 --noproxy '*' "$@" >/dev/null; then return; fi
+    sleep 1
+  done
+  die 'Taskcup did not become ready. See taskcup logs.'
+}
+start() {
+  local web_port api_port databases
+  install_units
+  restore_postgres_runtime
+  touch "$deployment"
+  databases=$(database_units)
+  # shellcheck disable=SC2086
+  systemctl start $databases
+  systemctl start taskcup-extract.service taskcup-api.service taskcup-web.service
+  wait_for --unix-socket /run/taskcup-extract/extract.sock http://localhost/health
+  api_port=$(setting PORT api.env)
+  wait_for "http://127.0.0.1:${api_port:-3000}/api/health/ready"
+  web_port=$(setting PORT web.env)
+  wait_for "http://127.0.0.1:${web_port:-8080}/healthz"
+  systemctl start taskcup-backup.service
+  local key value
+  local -a settings=()
+  while IFS='=' read -r key value; do
+    case "$key" in TASKCUP_*) settings+=("$key=$value") ;; esac
+  done < "$TC_CONFIG/caddy.env"
+  runuser -u taskcup-edge -- env "${settings[@]}" \
+    XDG_DATA_HOME="$TC_DATA/caddy" XDG_CONFIG_HOME="$TC_DATA/caddy" HOME="$TC_DATA/caddy" \
+    "$release/runtime/bin/caddy" validate --config "$release/common/Caddyfile" --adapter caddyfile
+}
+publish() {
+  local domain proxy_mode port
+  if [[ ! -e $deployment ]]; then start; fi
+  domain=$(setting TASKCUP_PUBLIC_HOST caddy.env)
+  proxy_mode=$(setting TASKCUP_PROXY_MODE caddy.env)
+  systemctl start taskcup-caddy.service
+  if [[ $proxy_mode == 1 ]]; then
+    port=$(setting TASKCUP_PROXY_PORT caddy.env)
+    wait_for --header "Host: $domain" "http://127.0.0.1:$port/api/health/ready"
+  else
+    wait_for --insecure --resolve "$domain:443:127.0.0.1" "https://$domain/api/health/ready"
+  fi
+}
+stop_units() {
+  # 'stop' accepts unknown units on a first install before a unit was copied.
+  local name state
+  local -a loaded=()
+  for name; do
+    state=$(systemctl show -p LoadState --value "$name" 2>/dev/null || true)
+    if [[ -n $state && $state != not-found ]]; then loaded+=("$name"); fi
+  done
+  if (( ${#loaded[@]} )); then systemctl stop "${loaded[@]}"; fi
+}
+stop() {
+  check_units
+  stop_units taskcup-caddy.service
+  stop_units "${units[@]:0:4}"
+  rm -f -- "$deployment"
+  if [[ ! -L $TC_ROOT/current ]]; then rm -f -- "$TC_ROOT/.running"; fi
+}
+check_external_restore() {
+  local permitted
+  permitted=$(external psql -X -Aqt -w -v ON_ERROR_STOP=1 -c     "SELECT rolcreatedb AND pg_has_role(current_user, datdba, 'USAGE') FROM pg_roles, pg_database WHERE rolname=current_user AND datname=current_database()") ||
+    die 'Cannot check permissions on the external Taskcup database.'
+  [[ $permitted == t ]] || die 'The external PostgreSQL role must own the database and be allowed to recreate it.'
+  external psql -X -Aqt -w -v ON_ERROR_STOP=1 -d postgres -c 'SELECT 1' >/dev/null ||
+    die 'The external PostgreSQL role must be allowed to connect to the postgres database.'
+}
+snapshot_size() {
+  if [[ $(database_mode) == local ]]; then
+    local_psql -d taskcup -Atc 'SELECT pg_database_size(current_database())'
+  else
+    check_external_restore
+    external psql -X -Aqt -w -v ON_ERROR_STOP=1 -c 'SELECT pg_database_size(current_database())'
+  fi
+}
+snapshot() {
+  if [[ $(database_mode) == local ]]; then
+    db_exec "$(local_port)" pg_dump -w -d taskcup -Fc --create > "$1"
+  else
+    check_external_restore
+    mkdir -- "$1"
+    external database-identity > "$1/target"
+    external pg_dump -w -Fc --create --no-owner --no-acl > "$1/dump"
+  fi
+}
+external_control() {
+  external psql -X -q -w -v ON_ERROR_STOP=1 -d postgres "$@"
+}
+verify_restore() (
+  local database path=$1 verify
+  database=taskcup_verify_cli_$(openssl rand -hex 8)
+  if [[ $(database_mode) == local ]]; then
+    trap 'local_psql -d postgres -c "DROP DATABASE IF EXISTS $database WITH (FORCE)"' EXIT
+    local_psql -d postgres -c "CREATE DATABASE $database TEMPLATE template0"
+    db_exec "$(local_port)" pg_restore -w -d "$database" --no-owner --no-acl --exit-on-error --single-transaction < "$path"
+    local_psql -d "$database" -Atc 'SELECT 1 FROM taskcup_migrations LIMIT 1' >/dev/null
+  else
+    check_external_restore
+    [[ -f $path/dump ]] || die 'The archive does not contain an external PostgreSQL dump.'
+    verify=$(external database-name)
+    # The worker's own API connections terminate before cutover. Report sessions
+    # the configured role will not be able to terminate while the site is still up.
+    [[ $(external_control -At -v db="$verify" <<'SQL'
+SELECT NOT EXISTS (
+  SELECT FROM pg_stat_activity s JOIN pg_roles r ON r.oid = s.usesysid
+  WHERE s.datname = :'db' AND (r.rolsuper OR NOT (pg_has_role(current_user, r.oid, 'MEMBER')
+    OR pg_has_role(current_user, 'pg_signal_backend', 'MEMBER')))
+);
+SQL
+) == t ]] || die 'Close other PostgreSQL sessions on the external Taskcup database before restore.'
+    trap 'external_control -c "DROP DATABASE IF EXISTS $database WITH (FORCE)"' EXIT
+    external_control -c "CREATE DATABASE $database TEMPLATE template1"
+    external pg_restore -w -d "$database" --no-owner --no-acl --exit-on-error --single-transaction < "$path/dump"
+    external psql -X -q -w -v ON_ERROR_STOP=1 -d "$database" -c 'SELECT 1 FROM taskcup_migrations LIMIT 1' >/dev/null
+  fi
+)
+recover() {
+  local source=$1 portable=${2:-} database
+  if [[ $(database_mode) == local ]]; then
+    systemctl start "$(postgres_unit postgres)" || return 75
+    local_psql -d postgres -c 'DROP DATABASE IF EXISTS taskcup WITH (FORCE)' || return 75
+    local_psql -d postgres -c 'CREATE DATABASE taskcup OWNER taskcup'
+    db_exec "$(local_port)" pg_restore -w -d taskcup --exit-on-error --single-transaction < "$source"
+    plugin_roles
+  else
+    [[ -f $source/target && -f $source/dump ]] || die 'Invalid external PostgreSQL snapshot.'
+    if [[ $portable != portable && $(<"$source/target") != "$(external database-identity)" ]]; then
+      die 'The snapshot belongs to another database.'
+    fi
+    database=$(external database-name)
+    external_control -v db="$database" <<'SQL' || return 75
+DROP DATABASE IF EXISTS :"db" WITH (FORCE);
+SQL
+    external_control -v db="$database" <<'SQL'
+CREATE DATABASE :"db" TEMPLATE template1;
+SQL
+    external pg_restore -w --no-owner --no-acl --exit-on-error --single-transaction < "$source/dump"
+  fi
+}
+uninstall() {
+  inspect_installation
+  stop
+  local unit service cluster
+  for unit in "${units[@]}" "$boot_unit"; do
+    if [[ -f /etc/systemd/system/$unit ]]; then
+      systemctl disable "$unit"
+      rm -f -- "/etc/systemd/system/$unit"
+    fi
+  done
+  for service in taskcup-api taskcup-backup; do
+    rm -f -- "/etc/systemd/system/$service.service.d/taskcup-local.conf"
+    rmdir --ignore-fail-on-non-empty "/etc/systemd/system/$service.service.d" 2>/dev/null || true
+  done
+  for cluster in postgres postgres-verify; do
+    if [[ ! -d $TC_DATA/$cluster ]]; then continue; fi
+    stop_units "$(postgres_unit "$cluster")"
+  done
+  rm -f -- "/etc/systemd/system/$postgres_unit"
+  systemctl daemon-reload
+  if [[ ${1:-} == --purge ]]; then
+    for service in "${accounts[@]}"; do
+      if [[ -f $TC_ROOT/.accounts/$service && $(<"$TC_ROOT/.accounts/$service") == "$(account_identity "$service")" ]]; then
+        userdel "$service"
+      fi
+    done
+  fi
+}
+upgrade() {
+  [[ $# -ge 1 ]] || die 'Usage: taskcup upgrade VERSION|ARCHIVE [installer options]'
+  local requested=$1 archive work arch base candidate
+  shift
+  work=$(mktemp -d)
+  trap 'rm -rf -- "${upgrade_work:?}"' EXIT
+  upgrade_work=$work
+  if [[ -f $requested ]]; then
+    archive=$(realpath -- "$requested")
+  else
+    [[ $requested =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || die 'Provide a release version or a local archive.'
+    "$TC_ROOT/taskcup" check-version "$requested"
+    case $(uname -m) in x86_64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) die 'Unsupported architecture.' ;; esac
+    local name=taskcup-$requested-linux-$arch.tar.gz
+    base=https://github.com/cupnap/taskcup/releases/download/v$requested
+    curl -fsSLo "$work/$name" "$base/$name"
+    curl -fsSLo "$work/SHA256SUMS" "$base/SHA256SUMS"
+    (
+      cd -- "$work"
+      awk -v file="$name" '$2 == file || $2 == "*" file { print; found++ } END { exit !(found == 1) }' SHA256SUMS > archive.sha256
+      sha256sum --strict -c archive.sha256
+    )
+    archive=$work/$name
+  fi
+  mkdir "$work/release"
+  tar -xzf "$archive" -C "$work/release"
+  shopt -s nullglob
+  local -a candidates=("$work"/release/taskcup-*-linux-*)
+  [[ ${#candidates[@]} == 1 ]] || die 'Invalid Taskcup archive.'
+  candidate=${candidates[0]}
+  [[ -x $candidate/install.sh && -f $candidate/VERSION ]] || die 'Invalid Taskcup archive.'
+  "$candidate/install.sh" "$@"
+}
+
+action=$1
+shift
+if [[ $action == upgrade ]]; then upgrade "$@"; exit; fi
+version=$1
+shift
+release=$TC_ROOT/$version
+case "$action" in
+  prepare|migrate|start|publish|stop|snapshot|recover|uninstall) "$action" "$@" ;;
+  snapshot-size) snapshot_size ;;
+  verify-restore) verify_restore "$@" ;;
+  check-accounts) check_accounts ;;
+  create-accounts) create_accounts ;;
+  check-private-ports) check_private_ports "$@" ;;
+  check-units) check_units ;;
+  check-edge-ports) check_edge_ports "$@" ;;
+  choose-web-port) choose_web_port "$@" ;;
+  inspect-installation) inspect_installation ;;
+  status)
+    databases=$(database_units)
+    # shellcheck disable=SC2086
+    systemctl --no-pager status "${units[@]}" $databases "$@" ;;
+  logs) journalctl -u taskcup-caddy -u taskcup-api -u taskcup-web -u taskcup-extract -u taskcup-backup "$@" ;;
+  *) die "Unknown operation $action." ;;
+esac

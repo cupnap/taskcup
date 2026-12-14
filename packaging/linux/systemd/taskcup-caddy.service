@@ -1,0 +1,40 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+ConditionPathExists=/opt/taskcup/.running
+ConditionPathExists=/run/taskcup-deployment
+Description=Taskcup HTTPS edge
+After=network-online.target taskcup-api.service taskcup-web.service
+Wants=network-online.target
+
+[Service]
+User=taskcup-edge
+Group=taskcup-edge
+EnvironmentFile=/etc/taskcup/caddy.env
+Environment=HOME=/var/lib/taskcup/caddy
+Environment=XDG_DATA_HOME=/var/lib/taskcup/caddy
+Environment=XDG_CONFIG_HOME=/var/lib/taskcup/caddy
+ExecStart=/opt/taskcup/.running/runtime/bin/caddy run --config /opt/taskcup/.running/common/Caddyfile --adapter caddyfile
+Restart=always
+RestartSec=2s
+LimitNOFILE=8192
+MemoryMax=512M
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ReadWritePaths=/var/lib/taskcup/caddy
+
+[Install]
+WantedBy=multi-user.target

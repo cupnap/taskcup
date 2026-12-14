@@ -12,7 +12,7 @@ async function serve(signal: AbortSignal, replaced: AbortSignal, drainDelay: num
   const cluster = app.get(ClusterMembership);
   let watchdog: NodeJS.Timeout | undefined;
   try {
-    await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
+    await app.listen(Number(process.env.PORT ?? 3000), process.env.TASKCUP_BIND_HOST ?? '0.0.0.0');
     if (process.env.NODE_ENV === 'production') {
       // The watchdog replaces a stuck worker independently of HTTP liveness.
       watchdog = setInterval(() => {

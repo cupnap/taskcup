@@ -2,7 +2,7 @@ x-load-cpus: &load-cpus
   cpuset: "${LOAD_CPUS:?Set LOAD_CPUS to the CPU list reserved for the load stand}"
 
 services:
-  database:
+  postgres:
     <<: *load-cpus
   migrate:
     <<: *load-cpus

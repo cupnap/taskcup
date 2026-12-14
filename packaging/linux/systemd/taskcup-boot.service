@@ -1,0 +1,14 @@
+# Managed by the Taskcup Linux installer
+[Unit]
+Description=Recover and start Taskcup before opening its site
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/opt/taskcup/taskcup
+
+[Service]
+Type=oneshot
+ExecStart=/opt/taskcup/taskcup boot
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

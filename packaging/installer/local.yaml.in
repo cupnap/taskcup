@@ -1,0 +1,221 @@
+# Save as taskcup-local.yaml and run: docker compose -f taskcup-local.yaml up -d
+# First administrator: docker compose -f taskcup-local.yaml exec api setup-link
+# Open http://localhost:8080. Set TASKCUP_LOCAL_PORT in .env to change the port.
+# To upgrade, use the newer release file in this directory with the same project name.
+
+x-restricted: &restricted
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:mode=1777]
+
+x-api: &api
+  <<: *restricted
+  image: ghcr.io/cupnap/taskcup-api:@RELEASE_VERSION@
+  entrypoint:
+    - sh
+    - -ec
+    - |
+      set -a
+      . /run/taskcup/config/api/settings
+      if [ "$$APP_ORIGIN" = http://localhost:80 ]; then APP_ORIGIN=http://localhost; fi
+      set +a
+      exec /bin/sh /app/api-entrypoint.sh "$$@"
+    - taskcup
+  volumes:
+    - config:/run/taskcup:ro
+  environment: &api-environment
+    APP_ORIGIN: "http://localhost:${TASKCUP_LOCAL_PORT:-8080}"
+    COOKIE_SECURE: "false"
+    TRUSTED_PROXY_HOST: edge
+    PATH: /usr/local/bin:/usr/bin:/bin:/run/taskcup/config/api
+  networks: [database, backend]
+
+services:
+  secrets:
+    <<: *restricted
+    image: alpine/openssl:3.5.6@sha256:87adbe7a8c904b825b9068d5a4060799b1e8280c67a64684f72cef376f627a46
+    network_mode: none
+    user: "0:0"
+    cap_add: [CHOWN]
+    volumes:
+      - config:/run/taskcup
+      - backup-config:/run/taskcup-backup
+    entrypoint:
+      - sh
+      - -ec
+      - |
+@SECRETS_SCRIPT@
+    command: []
+
+  postgres:
+    init: true
+    image: ghcr.io/cupnap/taskcup-postgres:@RELEASE_VERSION@
+    restart: unless-stopped
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+    entrypoint: [taskcup-postgres-tls]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: taskcup
+      POSTGRES_PASSWORD_FILE: /run/taskcup/config/db/postgres.password
+      TASKCUP_POSTGRES_APP_PASSWORD_FILE: /run/taskcup/config/db/api.password
+      TASKCUP_POSTGRES_CERT_FILE: /run/taskcup/config/server.crt
+      TASKCUP_POSTGRES_KEY_FILE: /run/taskcup/config/db/server.key
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+    volumes:
+      - database:/var/lib/postgresql/data
+      - config:/run/taskcup:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, taskcup-postgres-health]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  migrate:
+    <<: *api
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [node, apps/api/dist/migrate.js, --maintenance]
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      extract: {condition: service_healthy}
+    environment:
+      <<: *api-environment
+      SECURITY_DETECT_EXTRACT_SOCKET: /run/taskcup-extract/extract.sock
+      SITE_BACKUP_DIR: /var/lib/taskcup/backups
+      SITE_RESTORE_UPLOAD_DIR: /var/lib/taskcup/restore-uploads
+    volumes:
+      - config:/run/taskcup:ro
+      - attachments:/var/lib/taskcup/attachments
+      - extract-socket:/run/taskcup-extract:ro
+      - site-backups:/var/lib/taskcup/backups:ro
+      - site-restore-uploads:/var/lib/taskcup/restore-uploads
+    command: [node, apps/api/dist/main.js]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  web:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-web:@RELEASE_VERSION@
+    restart: unless-stopped
+    environment:
+      # The release web image requires HTTPS. The local edge adjusts its response headers for HTTP.
+      APP_ORIGIN: https://localhost
+      TASKCUP_ADMISSION_ORIGIN: http://edge:8081
+    volumes:
+      - assets:/var/lib/taskcup/assets
+    networks: [frontend]
+
+  edge:
+    <<: *restricted
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 512m
+    pids_limit: 128
+    ulimits:
+      nofile: 4096
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_started}
+    environment:
+      TASKCUP_LOCAL_PORT: ${TASKCUP_LOCAL_PORT:-8080}
+    ports:
+      - "127.0.0.1:${TASKCUP_LOCAL_PORT:-8080}:8080"
+    networks: [backend, frontend]
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        cat >/tmp/Caddyfile <<'CADDY'
+@EDGE_CONFIG@
+        CADDY
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    command: []
+
+  extract:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-extract:@RELEASE_VERSION@
+    restart: unless-stopped
+    network_mode: none
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 64
+    volumes:
+      - extract-socket:/run/taskcup-extract
+    healthcheck:
+      test: [CMD, node, -e, "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backup-db:
+    init: true
+    image: ghcr.io/cupnap/taskcup-postgres:@RELEASE_VERSION@
+    restart: unless-stopped
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_USER: taskcup_verify
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/taskcup-backup/password
+    volumes:
+      - backup-verification:/var/lib/postgresql/data
+      - backup-config:/run/taskcup-backup:ro
+    networks: [verification]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, taskcup_verify, -d, postgres]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backup:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-backup:@RELEASE_VERSION@
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+      backup-db: {condition: service_healthy}
+    networks: [database, verification]
+    volumes:
+      - config:/run/taskcup:ro
+      - backup-config:/run/taskcup-backup:ro
+      - attachments:/var/lib/taskcup/attachments
+      - site-backups:/var/lib/taskcup/backups
+      - site-restore-uploads:/var/lib/taskcup/restore-uploads
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        set -a
+        . /run/taskcup/config/api/settings
+        SITE_BACKUP_VERIFY_DATABASE_URL="postgresql://taskcup_verify:$$(cat /run/taskcup-backup/password)@backup-db:5432/postgres"
+        set +a
+        exec node apps/api/tools/site-backup/archive-cli.js worker
+
+networks:
+  database: {internal: true}
+  backend: {}
+  frontend: {internal: true}
+  verification: {internal: true}
+
+volumes:
+  config:
+  database:
+  attachments:
+  assets:
+  backup-config:
+  backup-verification:
+  extract-socket:
+  site-backups:
+  site-restore-uploads:

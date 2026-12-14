@@ -21,7 +21,7 @@ spec:
       {{- include "taskcup.pullSecrets" . | trim | nindent 6 }}
       containers:
         - name: migrate
-          image: {{ .Values.images.api | quote }}
+          image: {{ include "taskcup.releaseImage" (dict "images" .Values.images "component" "api" "version" .Values.releaseVersion) | quote }}
           args: ["node", "apps/api/dist/migrate.js"{{ if .Release.IsUpgrade }}, "--rolling"{{ end }}]
           env:
             {{- include "taskcup.databaseEnv" (dict "secret" (default .Values.database.secretName .Values.database.migrationSecretName) "ca" .Values.database.caConfigMap) | nindent 12 }}

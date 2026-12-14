@@ -49,7 +49,7 @@ spec:
               {{- include "taskcup.selector" . | nindent 14 }}
       containers:
         - name: api
-          image: {{ .Values.images.api | quote }}
+          image: {{ include "taskcup.releaseImage" (dict "images" .Values.images "component" "api" "version" .Values.releaseVersion) | quote }}
           securityContext:
             {{- include "taskcup.containerSecurity" . | nindent 12 }}
           envFrom:
@@ -103,7 +103,7 @@ spec:
             {{- include "taskcup.databaseMount" . | nindent 12 }}
             {{- end }}
         - name: web
-          image: {{ .Values.images.web | quote }}
+          image: {{ include "taskcup.releaseImage" (dict "images" .Values.images "component" "web" "version" .Values.releaseVersion) | quote }}
           securityContext:
             {{- include "taskcup.containerSecurity" . | nindent 12 }}
           env:

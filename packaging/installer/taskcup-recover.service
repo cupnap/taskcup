@@ -1,0 +1,12 @@
+[Unit]
+Description=Recover Taskcup before opening its Docker ingress
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/taskcup/backend
+
+[Service]
+Type=oneshot
+ExecStart=/opt/taskcup/taskcup boot
+
+[Install]
+WantedBy=docker.service

@@ -1,0 +1,209 @@
+x-restricted: &restricted
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:mode=1777]
+  restart: unless-stopped
+
+x-database: &database
+  init: true
+  image: ghcr.io/cupnap/taskcup-postgres:${TASKCUP_RELEASE:?}
+  pull_policy: ${TASKCUP_IMAGE_PULL:?}
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *database
+    entrypoint: [taskcup-postgres-tls]
+    command:
+      - -c
+      - tcp_keepalives_idle=10
+      - -c
+      - tcp_keepalives_interval=5
+      - -c
+      - tcp_keepalives_count=3
+      - -c
+      - tcp_user_timeout=15000
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: taskcup
+      POSTGRES_PASSWORD_FILE: /pki/postgres.password
+      TASKCUP_POSTGRES_APP_PASSWORD_FILE: /pki/api.password
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+    volumes:
+      - database:/var/lib/postgresql/data
+      # The installer replaces the settings directory atomically. Individual
+      # mounts keep these unchanged inputs readable while PostgreSQL is running.
+      - ${TC_CONFIG:?}/postgres/postgres.password:/pki/postgres.password:ro
+      - ${TC_CONFIG:?}/postgres/api.password:/pki/api.password:ro
+      - ${TC_CONFIG:?}/postgres/server.crt:/pki/server.crt:ro
+      - ${TC_CONFIG:?}/postgres/server.key:/pki/server.key:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, taskcup-postgres-health]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  api:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-api:${TASKCUP_RELEASE:?}
+    pull_policy: ${TASKCUP_IMAGE_PULL:?}
+    env_file: ["${TC_CONFIG:?}/api.env"]
+    environment:
+      COOKIE_SECURE: "true"
+      TRUSTED_PROXY_HOST: edge
+      SITE_BACKUP_DIR: /var/lib/taskcup/backups
+      SITE_RESTORE_UPLOAD_DIR: /var/lib/taskcup/restore-uploads
+    volumes:
+      - ${TC_CONFIG:?}/postgres/server.crt:/run/taskcup/postgres-ca.pem:ro
+      - ${TC_DATA:?}/attachments:/var/lib/taskcup/attachments
+      - ${TC_DATA:?}/backups:/var/lib/taskcup/backups
+      - ${TC_DATA:?}/restore-uploads:/var/lib/taskcup/restore-uploads
+      - extract-socket:/run/taskcup-extract:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks: [backend, database]
+    stop_grace_period: 90s
+
+  web:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-web:${TASKCUP_RELEASE:?}
+    pull_policy: ${TASKCUP_IMAGE_PULL:?}
+    env_file: ["${TC_CONFIG:?}/web.env"]
+    environment:
+      TASKCUP_ADMISSION_ORIGIN: http://taskcup-edge-admission:8081
+    volumes:
+      - assets:/var/lib/taskcup/assets
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [frontend]
+
+  edge:
+    <<: *restricted
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    pull_policy: ${TASKCUP_IMAGE_PULL:?}
+    # The boot recovery service opens ingress after replaying the journal.
+    restart: on-failure
+    mem_limit: 512m
+    pids_limit: 128
+    ulimits:
+      nofile: 4096
+    cap_add: [NET_BIND_SERVICE]
+    env_file: ["${TC_CONFIG:?}/edge.env"]
+    environment:
+      TASKCUP_API_UPSTREAM: api:3000
+      TASKCUP_WEB_UPSTREAM: web:8080
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export TASKCUP_CADDY_TLS="$${TASKCUP_CADDY_TLS:-/run/taskcup/tls/tls.caddy}"
+        # Bind admission to the private frontend, never to the shared proxy network.
+        private_cidr=''
+        for address in $$(getent ahostsv4 taskcup-edge-admission | awk '$$2 == "STREAM" {print $$1}'); do
+          private_cidr=$$(ip -o -4 addr show | awk -v ip="$$address" 'index($$4,ip "/") == 1 {print $$4; exit}')
+          if [ -n "$$private_cidr" ]; then break; fi
+        done
+        test -n "$$private_cidr" || { echo 'Cannot find Taskcup private frontend address.' >&2; exit 1; }
+        export TASKCUP_ADMISSION_BIND="$${private_cidr%/*}"
+        export TASKCUP_ADMISSION_TRUSTED_IP="$$private_cidr"
+        if [ "$${TASKCUP_PROXY_MODE:-}" = 1 ]; then
+          if [ -n "$${TASKCUP_PROXY_NETWORK:-}" ]; then
+            trust="$${TASKCUP_PROXY_TRUSTED_IP:?Missing fixed IP of the shared Docker proxy}"
+          else
+            # Docker preserves the host proxy as the local bridge gateway.
+            trust=$$(ip -4 route show default | awk '$$1 == "default" {print $$3; exit}')
+            test -n "$$trust" || { echo 'Cannot find the Taskcup host proxy gateway.' >&2; exit 1; }
+          fi
+          export TASKCUP_CADDY_TRUSTED_PROXIES="$$trust"
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${TC_CONFIG:?}/edge:/run/taskcup/tls:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      backend: {}
+      frontend:
+        aliases: [taskcup-edge-admission]
+
+  extract:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-extract:${TASKCUP_RELEASE:?}
+    pull_policy: ${TASKCUP_IMAGE_PULL:?}
+    profiles: [site]
+    network_mode: none
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 64
+    volumes:
+      - extract-socket:/run/taskcup-extract
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backup-db:
+    <<: *database
+    profiles: [site]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/taskcup/backup.password
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+    volumes:
+      - ${TC_CONFIG:?}/backup-db.password:/run/taskcup/backup.password:ro
+      - backup-verification:/var/lib/postgresql/data
+    networks: [verification]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  backup:
+    <<: *restricted
+    image: ghcr.io/cupnap/taskcup-backup:${TASKCUP_RELEASE:?}
+    pull_policy: ${TASKCUP_IMAGE_PULL:?}
+    profiles: [site]
+    user: "1000:1000"
+    env_file:
+      - ${TC_CONFIG:?}/api.env
+      - ${TC_CONFIG:?}/backup.env
+    environment:
+      ATTACHMENTS_DIR: /var/lib/taskcup/attachments
+      SITE_BACKUP_DIR: /var/lib/taskcup/backups
+      SITE_RESTORE_UPLOAD_DIR: /var/lib/taskcup/restore-uploads
+    volumes:
+      - ${TC_CONFIG:?}/postgres/server.crt:/run/taskcup/postgres-ca.pem:ro
+      - ${TC_DATA:?}/attachments:/var/lib/taskcup/attachments
+      - ${TC_DATA:?}/backups:/var/lib/taskcup/backups
+      - ${TC_DATA:?}/restore-uploads:/var/lib/taskcup/restore-uploads
+    networks: [database, verification]
+    command: [worker]
+    depends_on:
+      postgres: {condition: service_healthy}
+      backup-db: {condition: service_healthy}
+    stop_grace_period: 30s
+
+networks:
+  backend: {enable_ipv6: true}
+  frontend: {internal: true, enable_ipv6: true}
+  database: {internal: true}
+  verification: {internal: true}
+
+volumes:
+  database:
+  backup-verification:
+  assets:
+  caddy-data:
+  caddy-config:
+  extract-socket:

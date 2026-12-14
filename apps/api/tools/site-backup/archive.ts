@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { copyFile, link, lstat, mkdir, mkdtemp, opendir, readdir, rm, stat } from 'node:fs/promises';
+import { chmod, copyFile, link, lstat, mkdir, mkdtemp, opendir, readdir, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Pool, PoolClient } from 'pg';
 import { appendAudit } from '../../src/core/audit';
 import { appendEvents } from '../../src/core/outbox';
+import { archiveDirectoryMode, archiveFileMode } from '../../src/core/archive-file-permissions';
 import { SecretKeys } from '../../src/modules/secrets';
 import { activeAttachmentDirectory, activeAttachmentGeneration, generationDirectory } from '../../src/modules/site-export/archive-storage';
 import { sanitizeSandbox } from './sandbox';
@@ -213,11 +214,12 @@ async function commitRestoreMetadata(client:PoolClient,generation:string,sandbox
 }
 
 async function installGeneration(root:string,destination:string,attachmentFiles?:string,signal?:AbortSignal) {
-  await mkdir(destination,{mode:0o700});
+  await mkdir(destination,{mode:archiveDirectoryMode()});
   if(attachmentFiles) for await(const entry of await opendir(attachmentFiles)) {
     signal?.throwIfAborted();
     const path=join(destination,entry.name);
     await copyFile(join(attachmentFiles,entry.name),path,constants.COPYFILE_EXCL|constants.COPYFILE_FICLONE);
+    await chmod(path,archiveFileMode());
     await syncPath(path);
   }
   await syncPath(destination);

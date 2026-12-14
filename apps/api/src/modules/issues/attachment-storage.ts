@@ -5,6 +5,7 @@ import { link, mkdir, open, opendir, rename, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { archiveDirectoryMode, archiveFileMode } from '../../core/archive-file-permissions';
 import { SecretKeys } from '../secrets';
 import { attachmentKeyVersion, fileByteSource, sealAttachment, streamAttachment, unsealAttachment, type AttachmentByteSource } from './attachment-cipher';
 
@@ -51,8 +52,8 @@ export class AttachmentStorage {
   private async prepareSource(id: string, source: AttachmentByteSource, rotation?: AbortSignal) {
     const path = join(this.directory, (rotation ? '.rotation-' : '.staged-') + randomUUID());
     try {
-      await mkdir(this.directory, {recursive: true, mode: 0o700});
-      await pipeline(sealAttachment(source, this.keys, id), createWriteStream(path, {flags: 'wx', mode: 0o600}), {signal: rotation});
+      await mkdir(this.directory, {recursive: true, mode: archiveDirectoryMode()});
+      await pipeline(sealAttachment(source, this.keys, id), createWriteStream(path, {flags: 'wx', mode: archiveFileMode()}), {signal: rotation});
       const target = await open(path, 'r');
       try {
         await target.sync();
