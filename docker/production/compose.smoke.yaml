@@ -21,11 +21,13 @@ services:
 
   web-a:
     pull_policy: never
+    user: "${TASKCUP_EDGE_UID}:${TASKCUP_EDGE_GID}"
     volumes:
       - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
 
   web-b:
     pull_policy: never
+    user: "${TASKCUP_EDGE_UID}:${TASKCUP_EDGE_GID}"
     volumes:
       - ${TASKCUP_TEST_DIR}/assets:/var/lib/taskcup/assets
 
