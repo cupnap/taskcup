@@ -1,5 +1,5 @@
 import {existsSync, readFileSync} from 'node:fs';
-import {blob, escape, fill, folder, languages, layout, mark, numbers, repo, site} from './layout.mjs';
+import {blob, demo, escape, fill, folder, languages, layout, mark, numbers, repo, site} from './layout.mjs';
 
 const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -67,7 +67,7 @@ export function homePage(language, t) {
     <h1>${t.h1}</h1>
     <div>
       <p>${t.lead}</p>
-      <div class="go"><a class="btn main" href="#install">${t.cta}</a><a class="btn alt" href="${repo}">${t.cta2}</a></div>
+      <div class="go"><a class="btn main" href="#install">${t.cta}</a><a class="btn alt" href="${demo}">${t.ctaDemo}</a></div>
     </div>
   </div>
   ${shot('board', t.boardAria, true)}`;

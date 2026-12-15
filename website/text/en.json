@@ -12,7 +12,7 @@
   "h1": "A full-size issue tracker your team never pays for",
   "lead": "Taskcup puts boards, sprints, workflows, automation, search and time tracking into one open-source product. It runs on your server, for as many people as you have.",
   "cta": "Install Taskcup",
-  "cta2": "Read the source",
+  "ctaDemo": "Try the demo",
   "boardAria": "Sprint board in Taskcup with three columns of issues",
   "askH": "Ask for exactly the issues you need",
   "askP": "TQL is the query language behind search, boards, dashboards, subscriptions and automation rules. If you prefer clicking, the simple filter covers everyday searches.",

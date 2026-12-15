@@ -1,5 +1,6 @@
 export const site = 'https://cupnap.github.io/taskcup/';
 export const repo = 'https://github.com/cupnap/taskcup';
+export const demo = 'https://demo.cupnap.com/';
 const email = 'hello@cupnap.com';
 export const blob = repo + '/blob/main/';
 

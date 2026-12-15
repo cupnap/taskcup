@@ -4,6 +4,8 @@ Self-hosted issue tracking for software, business and support teams. One install
 
 [Русская версия](README.ru.md)
 
+Try it in your browser: the [live demo](https://demo.cupnap.com/) opens a sample project of your own, with no sign-up. The project is temporary and is deleted automatically.
+
 ![Sprint board](docs/images/board.webp)
 
 ## What is inside

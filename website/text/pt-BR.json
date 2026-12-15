@@ -12,7 +12,7 @@
   "h1": "Gerenciador de itens completo, sempre grátis para sua equipe",
   "lead": "O Taskcup reúne quadros, sprints, fluxos de trabalho, automação, busca e controle de tempo em um só produto de código aberto. Roda no seu servidor e dá para usar com a equipe toda, não importa o tamanho dela.",
   "cta": "Instalar o Taskcup",
-  "cta2": "Ver o código-fonte",
+  "ctaDemo": "Experimentar a demo",
   "boardAria": "Quadro de sprint no Taskcup com três colunas de itens",
   "askH": "Encontre exatamente os itens que procura",
   "askP": "A busca, os quadros, os painéis, as assinaturas e as regras de automação usam TQL como linguagem de consulta. Se preferir clicar para selecionar as condições, o filtro simples dá conta das buscas do dia a dia.",

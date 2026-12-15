@@ -12,7 +12,7 @@
   "h1": "Un gestionnaire de tickets complet qui reste gratuit pour votre équipe",
   "lead": "Taskcup réunit tableaux, sprints, workflows, automatisation, recherche et suivi du temps dans un seul outil open source. Il tourne sur votre serveur, quel que soit le nombre d’utilisateurs.",
   "cta": "Installer Taskcup",
-  "cta2": "Voir le code source",
+  "ctaDemo": "Essayer la démo",
   "boardAria": "Tableau de sprint dans Taskcup avec trois colonnes de tickets",
   "askH": "Trouvez exactement les tickets qu’il vous faut",
   "askP": "La recherche, les tableaux, les tableaux de bord, les abonnements et les règles d’automatisation utilisent le langage de requête TQL. Si vous préférez cliquer, le filtre simple suffit pour les recherches courantes.",

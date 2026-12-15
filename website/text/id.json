@@ -12,7 +12,7 @@
   "h1": "Pelacak tugas lengkap yang selalu gratis untuk tim Anda",
   "lead": "Taskcup menyatukan papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu dalam satu aplikasi dengan kode sumber terbuka. Taskcup berjalan di server Anda sendiri, berapa pun jumlah penggunanya.",
   "cta": "Pasang Taskcup",
-  "cta2": "Lihat kode sumber",
+  "ctaDemo": "Coba demo",
   "boardAria": "Papan sprint di Taskcup dengan tiga kolom tugas",
   "askH": "Temukan tugas yang Anda cari",
   "askP": "Pencarian, papan, dasbor, langganan, dan aturan otomatisasi menggunakan bahasa kueri TQL. Kalau lebih suka tinggal klik, filter sederhana cukup untuk pencarian sehari-hari.",

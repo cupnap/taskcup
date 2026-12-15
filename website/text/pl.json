@@ -12,7 +12,7 @@
   "h1": "Kompletny system zgłoszeń, za który twój zespół nie musi płacić",
   "lead": "W Taskcupie masz tablice, sprinty, przepływy pracy, automatyzację, wyszukiwanie i ewidencję czasu. To jedno narzędzie z otwartym kodem. Działa na twoim serwerze, niezależnie od tego, ile osób z niego korzysta.",
   "cta": "Zainstaluj Taskcup",
-  "cta2": "Zobacz kod źródłowy",
+  "ctaDemo": "Wypróbuj demo",
   "boardAria": "Tablica sprintu w Taskcupie z trzema kolumnami zgłoszeń",
   "askH": "Znajdź dokładnie te zgłoszenia, których potrzebujesz",
   "askP": "TQL to język zapytań używany w wyszukiwaniu, na tablicach i pulpitach oraz w subskrypcjach i regułach automatyzacji. Jeśli wolisz klikać, do codziennego wyszukiwania wystarczy ci prosty filtr.",

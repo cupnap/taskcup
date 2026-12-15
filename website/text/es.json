@@ -12,7 +12,7 @@
   "h1": "Gestor de incidencias completo para tu equipo, siempre gratis",
   "lead": "Taskcup reúne tableros, sprints, flujos de trabajo, automatización, búsqueda y seguimiento del tiempo en un solo producto de código abierto. Funciona en tu servidor y puedes usarlo con tanta gente como necesites.",
   "cta": "Instalar Taskcup",
-  "cta2": "Ver el código",
+  "ctaDemo": "Probar la demo",
   "boardAria": "Tablero de sprint en Taskcup con tres columnas de incidencias",
   "askH": "Encuentra justo las incidencias que buscas",
   "askP": "La búsqueda, los tableros, los paneles, las suscripciones y las reglas de automatización usan TQL como lenguaje de consulta. Si prefieres hacer clic, para las búsquedas del día a día te basta con el filtro simple.",

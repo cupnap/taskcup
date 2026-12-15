@@ -12,7 +12,7 @@
   "h1": "Gestore di attività completo per il tuo team, sempre gratuito",
   "lead": "Taskcup riunisce bacheche, sprint, flussi di lavoro, automazione, ricerca e registrazione del tempo in un solo prodotto open source. Gira sul tuo server, a prescindere da quante persone lo usano.",
   "cta": "Installa Taskcup",
-  "cta2": "Leggi il codice",
+  "ctaDemo": "Prova la demo",
   "boardAria": "Bacheca di uno sprint in Taskcup con tre colonne di attività",
   "askH": "Trova proprio le attività che ti servono",
   "askP": "La ricerca, le bacheche, le dashboard, le iscrizioni e le regole di automazione usano TQL come linguaggio di query. Se preferisci fare clic, il filtro semplice basta per le ricerche di tutti i giorni.",

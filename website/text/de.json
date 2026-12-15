@@ -12,7 +12,7 @@
   "h1": "Ein vollwertiger Vorgangstracker, für den Ihr Team nichts bezahlt",
   "lead": "Taskcup vereint Boards, Sprints, Workflows, Automatisierung, Suche und Zeiterfassung in einem Open-Source-Produkt. Es läuft auf Ihrem Server, egal wie viele Personen damit arbeiten.",
   "cta": "Taskcup installieren",
-  "cta2": "Quellcode ansehen",
+  "ctaDemo": "Demo ausprobieren",
   "boardAria": "Sprint-Board in Taskcup mit Vorgängen in drei Spalten",
   "askH": "Finden Sie genau die Vorgänge, die Sie brauchen",
   "askP": "TQL ist die Abfragesprache für Suche, Boards, Dashboards, Abonnements und Automatisierungsregeln. Wenn Sie lieber klicken, reicht der einfache Filter für alltägliche Suchen aus.",
