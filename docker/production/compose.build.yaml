@@ -2,7 +2,7 @@ x-build: &build
   context: ../..
   dockerfile: docker/production/Dockerfile
   args:
-    TASKCUP_RELEASE_VERSION: ${TASKCUP_VERSION:-1.1.0}
+    TASKCUP_RELEASE_VERSION: ${TASKCUP_VERSION:-1.2.0}
     TASKCUP_RELEASE_REVISION: ${TASKCUP_RELEASE_REVISION:-unknown}
 
 services:

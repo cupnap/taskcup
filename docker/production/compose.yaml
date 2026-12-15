@@ -1,5 +1,5 @@
 x-taskcup-release:
-  version: ${TASKCUP_VERSION:-1.1.0}
+  version: ${TASKCUP_VERSION:-1.2.0}
   overrideVersion: ${TASKCUP_IMAGE_OVERRIDE_VERSION:-}
 
 x-api: &api
@@ -78,7 +78,7 @@ x-web: &web
 
 services:
   migrate:
-    image: ${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}
+    image: ${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.2.0}}
     profiles: [maintenance]
     init: true
     read_only: true
@@ -95,23 +95,23 @@ services:
 
   api-a:
     <<: *api
-    image: ${TASKCUP_API_A_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}}
+    image: ${TASKCUP_API_A_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.2.0}}}
 
   api-b:
     <<: *api
-    image: ${TASKCUP_API_B_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.1.0}}}
+    image: ${TASKCUP_API_B_IMAGE:-${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:-1.2.0}}}
 
   web-a:
     <<: *web
-    image: ${TASKCUP_WEB_A_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.1.0}}}
+    image: ${TASKCUP_WEB_A_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.2.0}}}
 
   web-b:
     <<: *web
-    image: ${TASKCUP_WEB_B_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.1.0}}}
+    image: ${TASKCUP_WEB_B_IMAGE:-${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:-1.2.0}}}
 
   postgres:
     profiles: [postgres]
-    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.1.0}}
+    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.2.0}}
     restart: unless-stopped
     entrypoint: [taskcup-postgres-tls]
     command:
@@ -150,7 +150,7 @@ services:
   extract:
     init: true
     profiles: [extract]
-    image: ${TASKCUP_EXTRACT_IMAGE:-ghcr.io/cupnap/taskcup-extract:${TASKCUP_VERSION:-1.1.0}}
+    image: ${TASKCUP_EXTRACT_IMAGE:-ghcr.io/cupnap/taskcup-extract:${TASKCUP_VERSION:-1.2.0}}
     restart: unless-stopped
     network_mode: none
     read_only: true
@@ -172,7 +172,7 @@ services:
 
   backup-db:
     profiles: [backup]
-    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.1.0}}
+    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:-1.2.0}}
     restart: unless-stopped
     environment:
       POSTGRES_USER: taskcup_verify
@@ -190,7 +190,7 @@ services:
   site-backup:
     init: true
     profiles: [backup]
-    image: ${TASKCUP_BACKUP_IMAGE:-ghcr.io/cupnap/taskcup-backup:${TASKCUP_VERSION:-1.1.0}}
+    image: ${TASKCUP_BACKUP_IMAGE:-ghcr.io/cupnap/taskcup-backup:${TASKCUP_VERSION:-1.2.0}}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

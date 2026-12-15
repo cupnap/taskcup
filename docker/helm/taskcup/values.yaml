@@ -1,5 +1,5 @@
 # Published API and web images use this version unless overridden below.
-releaseVersion: "1.1.0"
+releaseVersion: "1.2.0"
 replicas: 2
 images:
   api: ""
