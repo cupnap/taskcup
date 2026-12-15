@@ -34,6 +34,7 @@ export type BacklogProps = {
   overview?: BoardOverview;
   project: BoardProject;
   canBulk?: boolean;
+  readOnly?: boolean;
   revision: number;
   refresh: () => void;
 };
@@ -53,7 +54,7 @@ function rankOrder(issues: BoardIssue[]) {
   return [...issues].sort(compareBoardRank);
 }
 
-export function Backlog({board, overview, project, canBulk = false, revision, refresh}: BacklogProps) {
+export function Backlog({board, overview, project, canBulk = false, readOnly = false, revision, refresh}: BacklogProps) {
   const {t, number} = useText();
   const scrum = board.kind === 'scrum';
   const metric = useBoardEstimate(board.presentation?.estimation);
@@ -67,14 +68,14 @@ export function Backlog({board, overview, project, canBulk = false, revision, re
   const completed = useBoardSprints(scrum && showCompleted ? board.id : undefined, revision, 'completed');
   const active = current.items[0];
   const hasActive = !!active || !!overview?.activeSprintId;
-  const canSprint = scrum && projectFeatureEnabled(project,'sprints') && project.actions.includes('sprint.manage');
-  const cardScope = useBoardCardScope(board, project, revision);
+  const canSprint = !readOnly && scrum && projectFeatureEnabled(project,'sprints') && project.actions.includes('sprint.manage');
+  const cardScope = useBoardCardScope(board, project, revision, readOnly);
   const canRank = cardScope.any('board.rank');
   const canEditIssues = cardScope.any('issue.edit');
-  const canManageVersions = releases && project.actions.includes('releases.manage');
+  const canManageVersions = !readOnly && releases && project.actions.includes('releases.manage');
   const maxSelection = canBulk ? bulkSelectionLimit : placementLimit;
   const canSelect = canRank || canEditIssues || canBulk;
-  const canEditVersions = releases && project.actions.includes('issue.edit');
+  const canEditVersions = !readOnly && releases && project.actions.includes('issue.edit');
   const allAllow = (action: 'board.rank' | 'issue.edit', issues: BoardIssue[]) =>
     issues.length > 0 && issues.length <= placementLimit && issues.every(issue => cardScope.allows(action, issue));
 
@@ -315,7 +316,7 @@ export function Backlog({board, overview, project, canBulk = false, revision, re
     onMoveDialog: openMove,
     onEpicDialog: openEpic,
     onVersionDialog: canEditVersions ? openVersion : undefined,
-    inlineCreate: !project.archived && !!project.id && project.id === board.projectId && project.actions.includes('issue.create')
+    inlineCreate: !readOnly && !project.archived && !!project.id && project.id === board.projectId && project.actions.includes('issue.create')
       ? (section: BacklogSection, updateCards: () => void) => {
         const sprintId = section.kind === 'sprint' ? section.id ?? undefined : undefined;
         const columnId = section.kind === 'column' ? section.id ?? undefined : undefined;

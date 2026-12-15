@@ -3,6 +3,7 @@ import {categoryOptionSchema, type CategoryOption, type IssueSummary, type Proje
 import {useText} from '../../i18n';
 import {Field, Notice} from '../../ui/components';
 import {usePages} from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 import {Editor} from '../issues/Fields';
 import {issueFormText, patchIssue, projectPath} from '../issues/api';
 import type {IssueWebExtensions} from '../issues/extensions';
@@ -24,7 +25,9 @@ export function useCategoryOptions(projectId: string | null, version = 0) {
 
 function CategoryPicker({projectId, initial, inline}: {projectId: string; initial?: CategoryOption; inline?: boolean}) {
   const {t} = useText();
-  const choices = useCategoryOptions(projectId);
+  const demo = useDemoMode();
+  const choices = useCategoryOptions(demo ? null : projectId);
+  if (demo) return null;
   const label = t('categories.field');
   const select = <select name="category" className={inline ? 'category-inline-select' : undefined}
     defaultValue={initial?.id ?? ''} aria-label={inline ? label : undefined}>
@@ -41,8 +44,10 @@ function CategoryPicker({projectId, initial, inline}: {projectId: string; initia
 
 export function CategoryEditor({issue, editable, saved}: {issue: IssueSummary; editable: boolean; saved: () => void}) {
   const {t} = useText();
+  const demo = useDemoMode();
   const current = issueCategory(issue);
   const [initial, setInitial] = useState(current);
+  if (demo) return null;
   return <Editor message="categories.field" editable={editable} onOpen={() => setInitial(current)}
     value={current ? <CategoryPill item={current} /> : t('categories.uncategorized')}
     save={async form => {

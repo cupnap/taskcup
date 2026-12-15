@@ -9,6 +9,8 @@ import {apiRoutePatterns} from './route-patterns';
 
 const standardBytes = 100 * 1024;
 const formBody = urlencoded({limit: standardBytes, extended: true});
+export const demoEntryBody = json({limit:'1kb', inflate:false});
+export const demoActionBody = json({limit:'24kb', inflate:false});
 
 // Providers sign the original bytes. These existing callback limits apply to
 // raw bytes only and the callbacks verify the signatures before decoding them.

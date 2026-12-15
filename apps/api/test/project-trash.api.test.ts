@@ -31,6 +31,8 @@ test('schema verifies the deletion action of every FK transitively referencing p
     fk.confdeltype AS action FROM pg_constraint fk JOIN related parent ON parent.id=fk.confrelid
     WHERE fk.contype='f' AND fk.confdeltype NOT IN ('c','n') ORDER BY edge`);
   const explicitCleanup: Record<string,string> = {
+    'demo_visits.demo_visits_project_id_fkey -> projects':
+      'Demo cleanup deletes the visit before its project; visitors cannot trash projects, so any other deletion of a live demo project must fail.',
     'automation_rotation.automation_rotation_rule_id_fkey -> automation_rules':
       'purge_project_automation deletes round-robin state before project rules cascade.',
     'automation_runs.automation_runs_rule_id_fkey -> automation_rules':

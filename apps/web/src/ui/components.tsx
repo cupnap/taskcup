@@ -12,13 +12,13 @@ import { initials } from './identity';
 import { BrandMark } from './BrandMark';
 import {usePageTitle, useSitePresentation} from '../modules/admin-settings/presentation';
 
-export function Logo() {
+export function Logo({to = '/'}: {to?: string}) {
   const { t } = useText();
   const {settings} = useSitePresentation();
   const name = settings?.name ?? t('workspace.brand');
   const logo = settings?.appearance.logo;
   return (
-    <Link className="brand" to="/" aria-label={t('workspace.brandHome', {name})} title={name}>
+    <Link className="brand" to={to} aria-label={t('workspace.brandHome', {name})} title={name}>
       {logo ? <img className="site-brand-image" alt="" src={logo} /> : <BrandMark />}
       <span className="site-brand-name">{name}</span>
     </Link>

@@ -8,6 +8,7 @@ import { useSession } from '../../session';
 import { Icon } from '../../ui/icon';
 import { Loading, Notice } from '../../ui/components';
 import { codeOf, usePages, useResource, useTask } from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 import { deliverQueuedExport } from '../export/download';
 import { exportsPage, safeExportDownloadPath } from '../export/job-paths';
 import { issuePage, projectPath } from '../issues/api';
@@ -88,6 +89,7 @@ function NotificationPanel({id, count, countError, version, refresh, close}: {
   refresh: () => void; close: () => void;
 }) {
   const {t} = useText();
+  const demo = useDemoMode();
   const [unread, setUnread] = useState(false);
   const [unavailableExports, setUnavailableExports] = useState<ReadonlySet<string>>(() => new Set());
   const list = usePages<Notification>(unread ? '/notifications?unread=true' : '/notifications', version);
@@ -95,7 +97,7 @@ function NotificationPanel({id, count, countError, version, refresh, close}: {
   const hasUnread = count > 0 || list.items.some(({read}) => !read);
 
   function mark(item?: Notification) {
-    if (item?.read || task.busy) return;
+    if (demo || item?.read || task.busy) return;
     void task.run(async () => {
       const url = item ? '/notifications/' + encodeURIComponent(item.id) + '/read' : '/notifications/read-all';
       await command(url, 'PATCH');
@@ -106,9 +108,9 @@ function NotificationPanel({id, count, countError, version, refresh, close}: {
     <section className="notification-panel" id={id} aria-labelledby={id + '-heading'}>
       <div className="notification-panel-heading">
         <h2 id={id + '-heading'}>{t('notifications.title')}</h2>
-        <button type="button" className="text-btn" disabled={task.busy || !hasUnread} onClick={() => mark()}>
+        {!demo && <button type="button" className="text-btn" disabled={task.busy || !hasUnread} onClick={() => mark()}>
           {t('notifications.readAll')}
-        </button>
+        </button>}
       </div>
       <div className="notification-filters">
         <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>{t('notifications.all')}</button>
@@ -134,7 +136,7 @@ function NotificationPanel({id, count, countError, version, refresh, close}: {
                 key={item.id}
                 item={item}
                 open={() => { mark(item); close(); }}
-                mark={() => mark(item)}
+                mark={demo ? undefined : () => mark(item)}
                 busy={task.busy}
                 needsNewExport={unavailableExports.has(item.id)}
                 exportAccessChanged={() => setUnavailableExports(ids => ids.has(item.id) ? ids : new Set(ids).add(item.id))}
@@ -229,7 +231,7 @@ function ExportNotificationLink({downloadUrl, open, needsNewExport, exportAccess
 }
 
 function NotificationRow({item, open, mark, busy, needsNewExport, exportAccessChanged}: {
-  item: Notification; open: () => void; mark: () => void; busy: boolean;
+  item: Notification; open: () => void; mark?: () => void; busy: boolean;
   needsNewExport: boolean; exportAccessChanged: () => void;
 }) {
   const {t, date, locale, lookup, number} = useText();
@@ -296,7 +298,7 @@ function NotificationRow({item, open, mark, busy, needsNewExport, exportAccessCh
           </ul>
         )}
       </div>
-      {!item.read && <button type="button" className="icon-btn notification-mark"
+      {mark && !item.read && <button type="button" className="icon-btn notification-mark"
         aria-label={t('notifications.readOne')} title={t('notifications.readOne')} disabled={busy} onClick={mark}>
         <Icon name="checkSquare" />
       </button>}

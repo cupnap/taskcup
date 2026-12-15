@@ -3,6 +3,7 @@ import type {NavigationTarget, SidebarSection} from '@taskcup/shared';
 import {command, type MutationDetail} from '../../client';
 import {useSession} from '../../session';
 import {useResource} from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 
 type SidebarPreferences = {sections: SidebarSection[]};
 type NavigationState = {
@@ -37,8 +38,9 @@ const State = createContext<NavigationState>({
 
 export function NavigationStateProvider({children}: {children: ReactNode}) {
   const {user} = useSession();
-  return <NavigationSession key={user?.id ?? ''} read={!!user?.actions?.includes('views.personal.read')}
-    write={!!user?.actions?.includes('views.personal.write')}>
+  const demo = useDemoMode();
+  return <NavigationSession key={user?.id ?? ''} read={!demo && !!user?.actions?.includes('views.personal.read')}
+    write={!demo && !!user?.actions?.includes('views.personal.write')}>
     {children}
   </NavigationSession>;
 }

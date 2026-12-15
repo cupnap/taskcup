@@ -1,6 +1,7 @@
 import {lazy, Suspense, useLayoutEffect, useRef, useState} from 'react';
 import type {BulkSelection, BulkTask} from '@taskcup/shared';
 import {useText} from '../../i18n';
+import {useDemoMode} from '../demo/Demo';
 import {useSession} from '../../session';
 import {Loading} from '../../ui/components';
 import {Icon} from '../../ui/icon';
@@ -15,7 +16,7 @@ type Matching = {count:number;selection:BulkSelection};
 
 export function useCanBulk() {
   const {user} = useSession();
-  return !!user?.actions?.includes('bulk.change') && user.actions.includes('permission-directory.bulk.change');
+  return !useDemoMode() && !!user?.actions?.includes('bulk.change') && user.actions.includes('permission-directory.bulk.change');
 }
 
 export function useBulkSelection(scope:string, loaded:readonly Selectable[]) {

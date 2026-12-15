@@ -10,6 +10,7 @@ import {zonedDateTime} from '../../ui/DateTimeInput';
 import {Icon} from '../../ui/icon';
 import {codeOf, useTask} from '../../ui/hooks';
 import {useSiteFeature} from '../admin-settings/presentation';
+import {useDemoMode} from '../demo/Demo';
 import {useDelayed, useIssueOptions} from '../issues/api';
 import {useTimeline} from './api';
 import {defaultFilters, defaultView, TimelineFilterPanel, TimelinePeriod, TimelineScaleControl, TimelineViewMenu} from './TimelineControls';
@@ -52,8 +53,9 @@ function ProjectTimeline({project}: {project: Project}) {
   const task = useTask();
   const options = useIssueOptions(project.id);
   const linksEnabled = useSiteFeature('links');
-  const canCreate = !project.archived && project.actions.includes('issue.create');
-  const canManageLinks = !project.archived && project.actions.includes('link.manage');
+  const demo = useDemoMode();
+  const canCreate = !demo && !project.archived && project.actions.includes('issue.create');
+  const canManageLinks = !demo && !project.archived && project.actions.includes('link.manage');
   const canReadSprints = (project.readActions ?? project.actions).includes('board.view');
   const range = timelineWindow(anchor, scale);
   const label = useDelayed(filter.label.trim());
@@ -177,7 +179,7 @@ function ProjectTimeline({project}: {project: Project}) {
       <TimelineGantt {...layout}
         focusTodayToken={focusTodayToken}
         onToggle={toggle}
-        onEditDates={!project.archived ? editDates : undefined}
+        onEditDates={!demo && !project.archived ? editDates : undefined}
         onDependency={dependency => setDialog({kind: 'dependency', dependencies: [dependency]})}
         onCollapsedDependencies={(row, dependencies) => setDialog({kind: 'dependency', dependencies, parentKey: row.key})}
         onDependencyCreate={canManageLinks && linksEnabled ? (source, target) => setDialog({kind: 'addDependency', source, target}) : undefined}

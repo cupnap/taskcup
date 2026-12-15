@@ -39,6 +39,17 @@ test('protected writers cannot be called by a new entry point', async () => {
   }
 });
 
+test('demo bootstrap may insert fixture issues and components while runtime updates stay guarded', async () => {
+  for (const [file, table] of [['demo/seed-work.ts', 'issues'], ['demo/seed.ts', 'issue_components']]) {
+    const insert = `tx.client.query('INSERT INTO public."${table}" SELECT * FROM new_rows')`;
+    assert.deepEqual(await violations(file, insert), []);
+    assert.equal((await violations('demo/index.ts', insert)).length, 1);
+    for (const write of ['UPDATE ' + table + ' SET id=$1', 'DELETE FROM ' + table, 'COPY ' + table + ' FROM STDIN']) {
+      assert.equal((await violations(file, 'tx.client.query(' + JSON.stringify(write) + ')')).length, 1);
+    }
+  }
+});
+
 test('issue services, catalogue maintenance and reads retain their existing paths', async () => {
   const read = "tx.client.query('SELECT title FROM issues WHERE id=$1 FOR UPDATE OF issues')";
   assert.deepEqual(await violations('automation/interpreter.ts', read), []);

@@ -7,6 +7,7 @@ import {useText} from '../../i18n';
 import {useProjectEvents} from '../../realtime';
 import {Field, Loading, Notice} from '../../ui/components';
 import {codeOf, usePages, useTask} from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 import {PeoplePages, usePeople, type Person} from '../customfields/values';
 import {issuePage, issuePath} from '../issues/api';
 import {IssueDialog} from '../issues/common';
@@ -233,8 +234,9 @@ function ApprovalCard({round, projectId, refresh, showIssue, visible, revision}:
   const [pages, setPages] = useState(0);
   const manageButton = useRef<HTMLButtonElement>(null);
   const limitExceeded = round.state === 'pending' && round.approverLimitExceeded;
+  const canManage = !useDemoMode() && round.canManage;
   const managingVersion = managing?.version;
-  const canResume = !limitExceeded && round.canManage && managingVersion === round.version;
+  const canResume = !limitExceeded && canManage && managingVersion === round.version;
   useEffect(() => {
     if (visible && managingVersion !== undefined && !canResume) manage(undefined);
   }, [visible, managingVersion, canResume]);
@@ -266,13 +268,13 @@ function ApprovalCard({round, projectId, refresh, showIssue, visible, revision}:
     </p>}
     {limitExceeded ? <p className="muted">{t('workflow.approvalLimitResolution', {limit: number(maxApprovalPeople)})}</p>
       : <ApprovalParticipants round={round} stored={showIssue} revision={revision} pages={pages} requestPage={() => setPages(value => value + 1)}/>}
-    {!limitExceeded && round.needsApprovers && <p className="muted">{t(round.canManage ? 'workflow.approvalNoPeople' : 'workflow.approvalAwaitingPeople')}</p>}
-    {!limitExceeded && (round.canVote || round.canManage) && <div className="wf-actions">
+    {!limitExceeded && round.needsApprovers && <p className="muted">{t(canManage ? 'workflow.approvalNoPeople' : 'workflow.approvalAwaitingPeople')}</p>}
+    {!limitExceeded && (round.canVote || canManage) && <div className="wf-actions">
       {round.canVote && <>
         <button type="button" className="btn primary" onClick={() => vote('approve')} disabled={task.busy}>{t('workflow.approvalApprove')}</button>
         <button type="button" className="btn" onClick={() => vote('decline')} disabled={task.busy}>{t('workflow.approvalDecline')}</button>
       </>}
-      {round.canManage && <button type="button" className="text-btn" ref={manageButton} onClick={() => manage({version:round.version})}>
+      {canManage && <button type="button" className="text-btn" ref={manageButton} onClick={() => manage({version:round.version})}>
         {t(round.needsApprovers ? 'workflow.approvalAddPeople' : 'workflow.approvalManage')}
       </button>}
     </div>}

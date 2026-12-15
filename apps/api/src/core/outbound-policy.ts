@@ -4,9 +4,13 @@ import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ApiError } from './errors';
+import { demoMode } from './demo-mode';
 
 const addressError = () => new ApiError(400,'OUTBOUND_ADDRESS','Outbound destination is invalid or prohibited');
 const configError = () => new ApiError(503,'OUTBOUND_CONFIG','Invalid outbound HTTP configuration');
+function requireOutboundEnabled() {
+  if (demoMode()) throw new ApiError(403,'FORBIDDEN','Permission denied');
+}
 const dnsName = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 function validName(host: string) {
   return dnsName.test(host) && !host.split('.').some(label => label.startsWith('xn--'));
@@ -99,6 +103,7 @@ export async function requireOutgoingDomain(db:OutboundPolicyStore,url:URL) {
 }
 
 export async function pinnedAddress(url: URL, config: ReturnType<typeof outboundConfig>, resolve: DestinationResolver) {
+  requireOutboundEnabled();
   const host = destinationHost(url);
   const literal = isIP(host);
   const answers = literal ? [{address:host, family:literal}] : await resolve(host);
@@ -122,6 +127,7 @@ const lookupAll: DestinationResolver = host => lookup(host, {all: true, verbatim
 // Rejects a saved destination that no request could reach. A name that does not resolve in time is left to the
 // policy of each request.
 export async function requireSavedDestination(url: URL, resolve = lookupAll) {
+  requireOutboundEnabled();
   const host = destinationHost(url).toLowerCase();
   const config = outboundConfig();
   if (metadataHosts.has(host) || (/(?:^|\.)localhost$/.test(host) && !config.hosts.has(host))) throw addressError();

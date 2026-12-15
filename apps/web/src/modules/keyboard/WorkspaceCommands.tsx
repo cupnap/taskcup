@@ -6,6 +6,8 @@ import { projectNavigation, sidebarMenus } from '../../navigation';
 import { features } from '../../registry';
 import { useSession } from '../../session';
 import { Icon } from '../../ui/icon';
+import {useDemoMode} from '../demo/Demo';
+import {demoProjectPageVisible,demoWorkspacePaths} from '../demo/navigation';
 import { projectPageAvailable } from '../projects/project-configuration';
 import { useKeyboardCommand, useKeyboardCommands, useKeyboardPreferences } from './commands';
 import { CommandPalette, ShortcutHelp, type KeyboardDialog } from './Dialogs';
@@ -28,13 +30,14 @@ function NavigationCommand({to, label, keys}: Destination) {
 
 function WorkspaceNavigation({project}: {project?: Project}) {
   const {user} = useSession();
+  const demo = useDemoMode();
   const menus = sidebarMenus(features, user?.actions, project?.readActions ?? project?.actions);
   const items = [...menus.workspace, ...menus.administration.flatMap(({items}) => items)];
-  const entries: Destination[] = items.filter(({to}) => to !== '/boards' || user?.actions?.includes('board.read'))
+  const entries: Destination[] = items.filter(({to}) => demo ? demoWorkspacePaths.has(to) : to !== '/boards' || user?.actions?.includes('board.read'))
     .map(({to, label}) => ({to, label:to === '/search' ? 'keyboard.openIssueSearch' : label, keys:shortcuts[to]}));
-  if (user && !user.anonymous) entries.push({to:'/profile', label:'keyboard.settings', keys:'g u'});
+  if (!demo && user && !user.anonymous) entries.push({to:'/profile', label:'keyboard.settings', keys:'g u'});
   if (project) {
-    const available = features.flatMap(feature => feature.projectPages ?? []).filter(page => projectPageAvailable(project,page.path));
+    const available = features.flatMap(feature => feature.projectPages ?? []).filter(page => demoProjectPageVisible(page.path,demo) && projectPageAvailable(project,page.path));
     const pages = projectNavigation(available,user?.actions,project);
     const base = '/projects/' + encodeURIComponent(project.id);
     for (const page of [...pages.tabs, ...pages.settings]) {

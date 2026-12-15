@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import type { Project, ReleaseIssue, ReleaseVersion, VersionTransfer } from '@taskcup/shared';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { EmptyState, Loading, Notice } from '../../ui/components';
 import { usePages, useResource } from '../../ui/hooks';
@@ -41,8 +42,9 @@ function VersionDetail({project, versionId}: {project: Project; versionId: strin
   useReleaseUpdates(project.id, refresh);
   const issues = usePages<ReleaseIssue>(version.data ? endpoint + '/issues' : null, revision);
   const row = version.data;
-  const canManage = project.actions.includes('releases.manage');
-  const canReadTransfers = (project.readActions ?? project.actions).includes('releases.manage');
+  const demo = useDemoMode();
+  const canManage = !demo && project.actions.includes('releases.manage');
+  const canReadTransfers = !demo && (project.readActions ?? project.actions).includes('releases.manage');
   const trackedId = transfer?.job.transferId ?? row?.transferId;
   const inTransfer = trackedId && trackedId !== finishedTransfer;
   const removedAfterTransfer = !!finishedTransfer && version.error === 'NOT_FOUND';
@@ -94,7 +96,7 @@ function VersionDetail({project, versionId}: {project: Project; versionId: strin
             </div>
             <Approvals project={project} version={row} endpoint={endpoint} />
           </div>
-          <ReleaseReadiness project={project} versionId={versionId} revision={revision}/>
+          {!demo && <ReleaseReadiness project={project} versionId={versionId} revision={revision}/>}
           <section className="release-issues">
             <h2>{t('releases.releaseIssues')}</h2>
             <Notice error={issues.error} />

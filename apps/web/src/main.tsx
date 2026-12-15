@@ -5,8 +5,8 @@ import { AppRoutes } from './routes';
 import {SitePresentation} from './modules/admin-settings/presentation';
 import {NavigationStateProvider} from './modules/views/navigation-state';
 import { features } from './registry';
-import {registerAppWorker} from './pwa/browser';
 import {acceptLocalizedNumbers} from './ui/number-input';
+import {DemoGate} from './modules/demo/Demo';
 import '@fontsource-variable/noto-sans-arabic';
 import './style.css';
 
@@ -18,7 +18,6 @@ if (setupCode !== undefined) {
   window.history.replaceState(window.history.state, '', setupLocation);
 }
 
-void registerAppWorker();
 acceptLocalizedNumbers(document);
 function renderSessionError(code: string, retry: () => void) {
   return features.map(feature=>feature.sessionError?.(code,retry)).find(Boolean);
@@ -38,8 +37,10 @@ const root = document.getElementById('root');
 if (root)
   createRoot(root).render(
     <BrowserRouter>
-      <SitePresentation>
-        <Application/>
-      </SitePresentation>
+      <DemoGate>
+        <SitePresentation>
+          <Application/>
+        </SitePresentation>
+      </DemoGate>
     </BrowserRouter>,
   );

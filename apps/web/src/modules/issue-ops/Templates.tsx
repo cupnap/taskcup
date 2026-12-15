@@ -5,11 +5,12 @@ import {command} from '../../client';
 import {useText} from '../../i18n';
 import {Field, Loading, Notice} from '../../ui/components';
 import {useResource, useTask} from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 import {useIssueOptions} from '../issues/api';
 import {operationsPath, type DescriptionTemplate} from './api';
 
 export function useDescriptionTemplates(projectId: string) {
-  return useResource<DescriptionTemplate[]>(operationsPath(projectId) + '/templates');
+  return useResource<DescriptionTemplate[]>(useDemoMode() ? null : operationsPath(projectId) + '/templates');
 }
 
 export function DescriptionTemplatesPage() {

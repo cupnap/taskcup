@@ -113,7 +113,7 @@ function RulesPage({base,project}:{base:string;project?:Project}) {
       </section>)}
       {list.hasMore&&<More busy={list.busy} more={list.more}/>}
     </>}
-    {section==='templates'&&<Templates base={base} choose={input=>{focusAfter.current='templates';edit(input);}}/>}
+    {section==='templates'&&<Templates path={base+'/templates'} choose={input=>{focusAfter.current='templates';edit(input);}}/>}
     {section==='runs'&&<Journal key={base+(filter?.id??'')} base={base} rule={filter} version={version}/>}
     {section==='usage'&&<Usage base={base} editable={manage} siteSettings={!project}/>}
     {tools&&<RuleTools key={tools.id} base={base} rule={tools} close={()=>{

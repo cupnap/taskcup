@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {SetURLSearchParams} from 'react-router-dom';
 import {issueListGroupingSchema,listGroupingChangeSchema,type ListGroupingPreference} from '@taskcup/shared';
 import {get,send} from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import {useSession} from '../../session';
 import {codeOf,useResource,useTask} from '../../ui/hooks';
 import type {IssueListGrouping, IssueListItem} from '@taskcup/shared';
@@ -36,8 +37,9 @@ const preferencePath = '/views/list-grouping';
 
 export function useListGrouping(params:URLSearchParams,setParams:SetURLSearchParams) {
   const {user} = useSession();
-  const canReadGrouping = user?.actions?.includes('views.personal.read') ?? false;
-  const canSaveGrouping = user?.actions?.includes('views.personal.write') ?? false;
+  const demo = useDemoMode();
+  const canReadGrouping = !demo && !!user?.actions?.includes('views.personal.read');
+  const canSaveGrouping = !demo && !!user?.actions?.includes('views.personal.write');
   const savedGrouping = useResource<ListGroupingPreference>(canReadGrouping ? preferencePath : null);
   const [groupChoice, setGroupChoice] = useState<ListGroupingPreference>();
   const groupTask = useTask();

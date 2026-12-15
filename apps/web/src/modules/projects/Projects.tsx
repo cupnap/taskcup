@@ -14,6 +14,7 @@ import {Icon} from '../../ui/icon';
 import {usePages, useResource, useTask} from '../../ui/hooks';
 import {AccessMode, AvatarPicker, CategoryPicker, DefaultAssignee, ProjectModel, ProjectType} from './project-configuration';
 import {ProjectChoice, TemplatePicker} from './project-templates';
+import {useDemoMode} from '../demo/Demo';
 import './project-catalogue.css';
 
 const filterKeys = ['q','type','categoryId','starred'] as const;
@@ -21,13 +22,14 @@ const filterKeys = ['q','type','categoryId','starred'] as const;
 export function ProjectList({management = false}: {management?:boolean}) {
   const {t} = useText();
   const {projectVersion, user, refreshProjects} = useSession();
-  const create = user?.actions?.includes('project.create');
-  const star = !management && user?.actions?.includes('projects.star');
+  const demo = useDemoMode();
+  const create = !demo && user?.actions?.includes('project.create');
+  const star = !demo && !management && user?.actions?.includes('projects.star');
   const [search, setSearch] = useSearchParams();
   const query = new URLSearchParams();
   for (const key of filterKeys) {
     const value = search.get(key);
-    if (value && (key !== 'starred' || star)) query.set(key,value);
+    if (value && (key !== 'starred' || star) && (!demo || key !== 'categoryId')) query.set(key,value);
   }
   const path = management ? '/projects/settings' : '/projects';
   const result = usePages<Project>(path + (query.size ? '?' + query : ''), projectVersion);
@@ -54,7 +56,7 @@ export function ProjectList({management = false}: {management?:boolean}) {
           {projectTypeSchema.options.map(type => <option key={type} value={type}>{t(`projects.type.${type}`)}</option>)}
         </select>
       </Field>
-      <CategoryPicker filter selected={query.get('categoryId')} />
+      {!demo && <CategoryPicker filter selected={query.get('categoryId')} />}
       <div className="button-row project-filter-actions">
         {star && <label className="project-toggle"><input type="checkbox" name="starred" value="true" defaultChecked={query.get('starred') === 'true'} />{t('projects.onlyStarred')}</label>}
         <button className="btn" type="submit"><Icon name="search" />{t('projects.find')}</button>

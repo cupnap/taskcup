@@ -1,5 +1,7 @@
 import type { PoolClient } from 'pg';
 import {registeredPerson} from '../../core/selectable-people';
+import {demoMode} from '../../core/demo-mode';
+import {demoPeopleFilter} from '../../core/demo-access';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   Actor, BoardCardsQuery, BoardEpic, BoardFilters, BoardIssue, BoardLane, BoardOverview, Page,
@@ -832,7 +834,9 @@ export class BoardRead {
       if (!rowCount) throw new ApiError(404, 'NOT_FOUND', 'Version not found');
     }
     if (assigneeId && assigneeId !== 'unassigned') {
-      const {rowCount} = await this.db.pool.query(`SELECT 1 FROM users WHERE id=$1 AND ${registeredPerson('users')}`, [assigneeId]);
+      const demo = demoMode();
+      const {rowCount} = await this.db.pool.query(`SELECT 1 FROM users WHERE id=$1 AND ${registeredPerson('users')}
+        ${demo ? 'AND ' + demoPeopleFilter('$2', 'users.id') : ''}`, demo ? [assigneeId,actor.id] : [assigneeId]);
       if (!rowCount) throw new ApiError(404, 'NOT_FOUND', 'Assignee not found');
     }
     if (requestedEpic && requestedEpic !== 'none') {

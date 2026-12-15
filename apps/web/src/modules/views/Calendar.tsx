@@ -1,6 +1,7 @@
 import {
   useId, useRef, useState, type CSSProperties, type DragEvent,
 } from 'react';
+import {useDemoMode} from '../demo/Demo';
 import {Link, useOutletContext} from 'react-router-dom';
 import {calendarDateChangeSchema, type IssueCreation, type IssueOptions, type Project, type ScheduleDatePatch, type ScheduleEntry} from '@taskcup/shared';
 import {send} from '../../client';
@@ -25,10 +26,11 @@ type Filters = {q: string; statusId: string; priorityId: string; assigneeId: str
 
 export function CalendarView() {
   const {project, base} = useOutletContext<{project: Project; base: string}>();
-  return <Calendar key={project.id} project={project} base={base} />;
+  const readOnly = useDemoMode();
+  return <Calendar key={project.id} project={project} base={base} readOnly={readOnly} />;
 }
 
-function Calendar({project, base}: {project: Project; base: string}) {
+function Calendar({project, base, readOnly}: {project: Project; base: string; readOnly: boolean}) {
   const {locale, timeZone, t, number, firstDayOfWeek, direction} = useText();
   const {user} = useSession();
   const today = zonedDateTime(new Date().toISOString(), timeZone).day;
@@ -59,8 +61,8 @@ function Calendar({project, base}: {project: Project; base: string}) {
   monthQuery.set('to', weeks.at(-1)!.at(-1)!);
   const schedule = usePages<ScheduleEntry>(path + '?' + monthQuery, version);
   const unscheduled = usePages<ScheduleEntry>(showUnscheduled ? path + '/unscheduled?' + query : null, version);
-  const canEdit = !user?.anonymous && !project.archived && project.actions.includes('issue.edit');
-  const canCreate = !user?.anonymous && !project.archived && project.actions.includes('issue.create');
+  const canEdit = !readOnly && !user?.anonymous && !project.archived && project.actions.includes('issue.edit');
+  const canCreate = !readOnly && !user?.anonymous && !project.archived && project.actions.includes('issue.create');
   const agenda = schedule.items.filter(issue => coversDate(issue, selected));
 
   const refresh = () => setVersion(previous => previous + 1);

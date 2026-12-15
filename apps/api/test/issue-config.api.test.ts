@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {test} from 'node:test';
-import type {Issue, IssueConfigProject, IssueOptions, WorkflowState} from '@taskcup/shared';
+import {supportedLocales, type Issue, type IssueConfigProject, type IssueOptions, type WorkflowState} from '@taskcup/shared';
 import {waitForIssueConfigMigration} from './fixtures/issue-config-migration';
 import {issueFixture, rejected, response} from './issues-fixture';
 
@@ -293,4 +293,26 @@ test('replacing a handler issue type invalidates a leased mail snapshot and pres
   );
   assert.deepEqual(updated, {issue_type_id:target.id,inbox_version:handler!.inbox_version, uid_validity:'285',
     acknowledged_uid:'91', lease_id:null, lease_until:null});
+});
+
+
+test('stock Story and Bug icons are stable across all 15 languages in an ordinary project', async t => {
+  const f = await issueFixture(t);
+  const {rows: types} = await f.db.pool.query<{key:string;id:string}>(`
+    SELECT stock.key,t.id FROM issue_types t JOIN localization_stock_constants stock
+      ON stock.kind='type' AND stock.canonical_name=t.name
+    WHERE t.project_id=$1 AND stock.key IN ('story','bug') ORDER BY stock.key`,[f.main.id]);
+  assert.equal(types.length,2);
+  const keys = await Promise.all(types.map(async ({id,key}) => {
+    const issue = await response<Issue>(await f.request(f.member,f.list,'POST',{typeId:id,title:key}),201);
+    return issue.key;
+  }));
+  const names = new Set<string>();
+  for (const locale of supportedLocales) {
+    await f.db.pool.query('UPDATE users SET language_preference=$2,language_inherited=false WHERE id=$1',[f.member.id,locale]);
+    const issues = await Promise.all(keys.map(async key => response<Issue>(await f.request(f.member,'/issues/'+key),200)));
+    assert.deepEqual(issues.map(issue => issue.type.icon),['bug','bookmark'],locale);
+    names.add(issues[1]!.type.name);
+  }
+  assert.ok(names.size >= 10,[...names].join(', '));
 });

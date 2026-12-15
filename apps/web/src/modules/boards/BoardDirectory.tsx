@@ -1,6 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {boardKindSchema, type Board, type BoardKind, type BoardLocation, type BoardSummary, type Project} from '@taskcup/shared';
+import {useDemoMode} from '../demo/Demo';
 import {useText} from '../../i18n';
 import {useSession} from '../../session';
 import {Field, Input, Loading, Notice, Title} from '../../ui/components';
@@ -113,11 +114,12 @@ export function BoardDirectory({project, configure, revision = 0}: {
   const [params] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
-  const personal = !project && params.get('location') === 'personal';
+  const demo = useDemoMode();
+  const personal = !demo && !project && params.get('location') === 'personal';
   const path = project ? projectBoardsPath(project.id) : '/boards' + (personal ? '?location=personal' : '');
   const boards = useBoardPages<BoardSummary>(path, revision);
   const projects = usePages<Project>(project ? null : '/projects', projectVersion);
-  const canCreate = !project?.archived && !!user?.actions?.includes('board.configure');
+  const canCreate = !demo && !project?.archived && !!user?.actions?.includes('board.configure');
 
   return (
     <div className="board-directory stack">
@@ -127,7 +129,7 @@ export function BoardDirectory({project, configure, revision = 0}: {
           <Icon name="plus" />{t('boards.createBoard')}
         </button>}
       </Title>
-      {!project && <>
+      {!demo && !project && <>
         <p className="muted">{t('boards.composition.directoryHelp')}</p>
         <nav className="agile-view-toggle board-directory-tabs" aria-label={t('boards.tab')}>
           <Link to="/boards" aria-current={!personal ? 'page' : undefined}>{t('boards.composition.allBoards')}</Link>

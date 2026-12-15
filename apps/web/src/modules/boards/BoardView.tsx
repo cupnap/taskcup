@@ -7,6 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { Board, BoardColumn, BoardIssue, BoardMove, BoardOverview, BoardQuickFilter, Sprint, VersionTransfer, WorklogSettings } from '@taskcup/shared';
 import { boardGroupBySchema } from '@taskcup/shared';
 import { page } from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { useSession } from '../../session';
 import { Avatar, Field, Input, Loading, Notice } from '../../ui/components';
@@ -74,7 +75,8 @@ const rankSelectionLimit = 100;
 export function BoardView(props: BoardViewProps) {
   const {board, project, activeSprint, refresh, deleted, saved} = props;
   const [settings, setSettings] = useState(false);
-  const canManage = !project.archived && (board.canManage ?? project.actions.includes('board.manage'));
+  const demo = useDemoMode();
+  const canManage = !demo && !project.archived && (board.canManage ?? project.actions.includes('board.manage'));
   return <>
     <BoardContent key={activeSprint?.id} {...props} openSettings={canManage ? () => setSettings(true) : undefined} />
     {settings && canManage &&

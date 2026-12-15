@@ -37,6 +37,9 @@ import { DiagnosticTelemetry } from './core/diagnostics/telemetry';
 import {apiMessage} from './core/api-messages';
 import {errorLocale, publicRequestLocale, siteLanguage} from './core/request-locale';
 import { features } from './generated/features';
+import {demoMode} from './core/demo-mode';
+import {registerDemoHttp} from './modules/demo';
+import {DemoWrites} from './core/demo-writes';
 
 @Global()
 @Module({
@@ -73,6 +76,7 @@ export async function buildApplication(): Promise<INestApplication> {
     logger: new DiagnosticLogger(),
     bufferLogs: true,
   });
+  const demo = demoMode();
   const db=app.get(Database);
   const access = app.get(AccessService);
   const telemetry = app.get(DiagnosticTelemetry);
@@ -80,11 +84,11 @@ export async function buildApplication(): Promise<INestApplication> {
   app.useLogger(telemetry);
   app.use((req:Request,res:Response,next:NextFunction) => {
     let locale: Promise<AppLocale> | undefined;
-    res.locals.resolveSiteLocale = () => locale ??= siteLanguage(db.pool).catch(() => 'en' as const);
+    if (!demo) res.locals.resolveSiteLocale = () => locale ??= siteLanguage(db.pool).catch(() => 'en' as const);
     if (req.path === '/metrics') req.url = '/api' + req.url;
-    if (req.headers.cookie && !healthProbe(req.method,req.path)) res.locals.resolveSessionLocale = async () =>
+    if (!demo && req.headers.cookie && !healthProbe(req.method,req.path)) res.locals.resolveSessionLocale = async () =>
       (await access.authenticate(req.headers.cookie, false))?.language;
-    if (req.path.toLowerCase().startsWith(nativeRestPrefix + '/')) {
+    if (!demo && req.path.toLowerCase().startsWith(nativeRestPrefix + '/')) {
       const suffix = req.url.slice(nativeRestPrefix.length);
       const path = '/api' + req.path.slice(nativeRestPrefix.length);
       const method = req.method === 'OPTIONS' ? req.get('Access-Control-Request-Method') ?? '' : req.method;
@@ -95,6 +99,10 @@ export async function buildApplication(): Promise<INestApplication> {
     }
     telemetry.trackRequest(req,res,next);
   });
+  if (demo) {
+    registerDemoHttp(app);
+    app.useGlobalInterceptors(new DemoWrites(db));
+  }
   if (ipAllowlistBypassed()) Logger.warn('IP_ALLOWLIST_BYPASS=1: IP restrictions are DISABLED for the first 15 minutes of this process. Restore the allowlist and restart without the override.', 'NetworkPolicy');
   app.use((req:Request,res:Response,next:NextFunction)=>{
     const reject = async (status: number, code: string, message: string) => {

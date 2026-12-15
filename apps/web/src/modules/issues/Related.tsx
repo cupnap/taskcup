@@ -14,6 +14,7 @@ import { IssueExternalLinks } from '../links/IssueExternalLinks';
 import { issuePath } from './api';
 import { IssuePicker, IssueReference, More } from './common';
 import { openIssueCreator } from './create-request';
+import {useDemoMode} from '../demo/Demo';
 
 export function IssueChildren({issue, version}: {issue: Issue; version: number}) {
   const {t} = useText();
@@ -71,7 +72,7 @@ export function IssueLinks({issue, version, refresh}: {issue: Issue; version: nu
   const task = useTask();
   const path = issuePath(issue.key) + '/links';
   const result = usePages<IssueLink>(path, version);
-  const editable = issue.actions.includes('link.manage');
+  const editable = !useDemoMode() && issue.actions.includes('link.manage');
   const linksEnabled = useSiteFeature('links');
   const canAdd = editable && linksEnabled;
   const types = usePages<IssueConfigDirection>(editing && canAdd ? path + '/types' : null, version);

@@ -4,6 +4,7 @@ import {useText} from '../../i18n';
 import {useSession} from '../../session';
 import {useResource} from '../../ui/hooks';
 import {readFields} from '../customfields/values';
+import {useDemoMode} from '../demo/Demo';
 
 type Value=NonNullable<PluginUiModification['when']>['value'];
 type FormContext={view:'create'|'edit'|'transition';projectId:string;issueTypeId:string;issueId?:string};
@@ -48,7 +49,8 @@ function formData(form:HTMLFormElement) {
 
 export function usePluginFormRules(context:FormContext,initial:Readonly<Record<string,unknown>>,enabled=true) {
   const {locale}=useText();
-  const allowed=useSession().user?.actions?.includes('plugins.view');
+  const {user}=useSession();
+  const allowed=!useDemoMode() && user?.actions?.includes('plugins.view');
   const query=new URLSearchParams(context).toString();
   const {data}=useResource<PluginUiModification[]>(enabled && allowed && context.issueTypeId ? '/plugins/ui-modifications?'+query : null);
   const [observed,observe]=useState<{context:string;values:Record<string,unknown>}>();

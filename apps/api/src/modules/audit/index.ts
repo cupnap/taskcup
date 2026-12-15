@@ -7,6 +7,7 @@ import {actionRules,auditEntrySchema,pageResultSchema,auditQuerySchema,projectUp
 import {Database, Require, isReadOnlyRoute, parse, routeAccess, type ActorRequest} from '../../core';
 import {auditContext, auditId, clientFamily} from '../../core/audit';
 import {clientAddress} from '../../core/client-address';
+import {demoMode} from '../../core/demo-mode';
 import {ApiQuery,ApiResponse} from '../../core/api-schema';
 import {queryPage} from '../../core/pagination';
 import {Retention} from '../../core/retention';
@@ -49,7 +50,7 @@ class AuditInterceptor implements NestInterceptor {
     return defer(async () => auditContext.run({
       actorId:actor.id, oauthClientId:actor.token?.oauthClientId, pluginKey:actor.token?.pluginKey, via:actor.token?.pluginKey ? 'plugin' : actor.token ? (actor.token.serviceAccount ? 'service' : 'token') : 'session',
       credentialId:actor.token?.id ?? null, action, projectId:req.scope?.projectId ?? null, objectId,
-      ip:await clientAddress(req), userAgent:clientFamily(req.get('user-agent')), details:{method:req.method,route},level,
+      ip:demoMode() ? null : await clientAddress(req), userAgent:demoMode() ? 'other' : clientFamily(req.get('user-agent')), details:{method:req.method,route},level,
       subject:event ? {event,name:null} : undefined,
     },()=>lastValueFrom(next.handle())));
   }

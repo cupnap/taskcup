@@ -34,6 +34,7 @@ import { EditIssue } from '../screens/EditIssue';
 import {IssuePluginModules,PluginSlots} from '../plugin-host/PluginSlots';
 import {IssueFormsPanel} from '../forms/IssueFormsPanel';
 import {IssueLinkPreviewProvider} from '../plugin-host/IssueLinkPreviews';
+import {useDemoMode, useOfflineEnabled} from '../demo/Demo';
 
 export function BrowseIssue() {
   const {issueKey} = useParams();
@@ -70,6 +71,7 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
 }) {
   const {t} = useText();
   const {user} = useSession();
+  const demo = useDemoMode();
   const entry = useResource<Issue>(issuePath(issueKey));
   const issue = entry.data;
   useIssueVisit(issue?.id);
@@ -90,7 +92,7 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
   const options = useIssueOptions(issue?.projectId);
   const members = useIssueMembers(issue?.projectId);
   const parent = useResource<IssueSearchResult | null>(issue?.parentId ? issuePath(issue.key) + '/parent' : null);
-  useOfflineIssue(user && !user.anonymous ? user.id : undefined, issueKey, issue, entry.error);
+  useOfflineIssue(useOfflineEnabled() && user && !user.anonymous ? user.id : undefined, issueKey, issue, entry.error);
   const canonicalKey = issue?.key;
   useEffect(() => {
     if (!compact && canonicalKey && canonicalKey !== issueKey)
@@ -217,7 +219,7 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
       </div>
     );
   }
-  const actions = <IssueActions issue={issue}
+  const actions = !demo && <IssueActions issue={issue}
     canRestore={project.data?.actions.includes('issue-ops.restore') === true && !project.data.archived}
     changed={updated => {
       refresh();
@@ -244,7 +246,7 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
           changed?.(issue!.id);
           if (close) close();
           else void nav(path, {replace: true});
-        }}><IssueExport issue={issue} />{actions}</IssueControls>}
+        }}>{!demo && <IssueExport issue={issue} />}{actions}</IssueControls>}
       </div>
 
       <Notice error={assignmentTask.error} success={assignmentTask.success} />
@@ -253,14 +255,12 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
       {presentation.data ? <IssueDetails issue={issue} save={save} refresh={refresh} parent={parent.data}
         options={options.data} optionsError={options.error} members={members} parentError={parent.error}
         presentation={presentation.data} reloadPresentation={presentation.refresh} version={version}>
-        {!issue.archivedAt && <PluginSlots slot="issue.glance" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>}
+        {!demo && !issue.archivedAt && <PluginSlots slot="issue.glance" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>}
         <IssueChildren issue={issue} version={version} />
-        {issue.archivedAt
+        {demo || issue.archivedAt
           ? <IssueLinks issue={issue} version={version} refresh={refreshSections} />
           : <IssueRelations issue={issue} version={version} refresh={refreshSections} />}
-        <IssueAttachments key={issue.id} issue={issue} version={version} refresh={refreshSections} />
-        {!issue.archivedAt && <PluginSlots slot="issue.panel" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>}
-        <IssueFormsPanel key={issue.id} issue={issue} refreshIssue={refresh}/>
+        {!demo && <IssueExtraPanels key={issue.id} issue={issue} version={version} refreshSections={refreshSections} refresh={refresh}/>}
         <IssueActivity issue={issue} version={version} refresh={refresh} commentHash={commentHash} />
       </IssueDetails> : presentation.error ? <Notice error={presentation.error}/> : <Loading/>}
 
@@ -272,11 +272,22 @@ function restoreEditorOpener(opener:HTMLElement|null) {
   window.requestAnimationFrame(() => {if (opener?.isConnected) opener.focus();});
 }
 
+function IssueExtraPanels({issue, version, refreshSections, refresh}: {
+  issue: Issue; version: number; refreshSections: () => void; refresh: () => void;
+}) {
+  return <>
+    <IssueAttachments issue={issue} version={version} refresh={refreshSections} />
+    {!issue.archivedAt && <PluginSlots slot="issue.panel" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>}
+    <IssueFormsPanel issue={issue} refreshIssue={refresh}/>
+  </>;
+}
+
 function IssueArticle({issue, compact, children}: {issue: Issue; compact?: boolean; children: ReactNode}) {
+  const demo = useDemoMode();
+  const article = <article className={compact ? 'issue-card issue-card-compact' : 'issue-card'}>{children}</article>;
+  if (demo) return article;
   return <IssuePluginModules projectId={issue.projectId} issueId={issue.archivedAt ? undefined : issue.id}>
-    <IssueLinkPreviewProvider key={issue.id} issue={issue}>
-      <article className={compact ? 'issue-card issue-card-compact' : 'issue-card'}>{children}</article>
-    </IssueLinkPreviewProvider>
+    <IssueLinkPreviewProvider key={issue.id} issue={issue}>{article}</IssueLinkPreviewProvider>
   </IssuePluginModules>;
 }
 
@@ -290,10 +301,11 @@ function IssueControls({issue, version, refresh, refreshIssue, deleted, onEdit, 
   children: ReactNode;
 }) {
   const {t, number} = useText();
+  const demo = useDemoMode();
   const [confirming, setConfirming] = useState(false);
   const [notifyOnDelete, setNotifyOnDelete] = useState(true);
   const path = issuePath(issue.key);
-  const watch = useResource<IssueWatchState>(path + '/watchers');
+  const watch = useResource<IssueWatchState>(demo ? null : path + '/watchers');
   const watchingEnabled = useSiteFeature('watching');
   const task = useTask();
   const remove = useTask();
@@ -317,7 +329,7 @@ function IssueControls({issue, version, refresh, refreshIssue, deleted, onEdit, 
   useKeyboardCommand(canWatch && !task.busy ? {
     id: 'watch-issue', label: watchLabel, group: 'issue', run: toggleWatch,
   } : undefined);
-  const canDelete = issue.actions.includes('issue.delete');
+  const canDelete = !demo && issue.actions.includes('issue.delete');
   const openDelete = () => {setNotifyOnDelete(true); setConfirming(true);};
   useKeyboardCommand(canDelete ? {id: 'delete-issue', label: t('issues.deleteIssue'), group: 'issue', run: openDelete} : undefined);
   return (
@@ -334,13 +346,15 @@ function IssueControls({issue, version, refresh, refreshIssue, deleted, onEdit, 
             <span className="issue-count" aria-label={t('issues.watchers')}>{number(watch.data.count)}</span>
           </button>
         )}
-        <IssueWatcherList issue={issue} version={version} refresh={refresh} />
-        <IssueVote issue={issue} version={version} refresh={refresh} />
-        <AiIssueAssistant key={issue.id} issue={issue} refresh={refresh} />
-        <IssueFlagButton issue={issue} refresh={refreshIssue} />
-        <IssueAgentAction issue={issue} />
-        <PluginSlots slot="issue.action" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>
-        <PluginSlots slot="issue.fullscreen" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>
+        {!demo && <>
+          <IssueWatcherList issue={issue} version={version} refresh={refresh} />
+          <IssueVote issue={issue} version={version} refresh={refresh} />
+          <AiIssueAssistant key={issue.id} issue={issue} refresh={refresh} />
+          <IssueFlagButton issue={issue} refresh={refreshIssue} />
+          <IssueAgentAction issue={issue} />
+          <PluginSlots slot="issue.action" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>
+          <PluginSlots slot="issue.fullscreen" projectId={issue.projectId} issueId={issue.id} issueKey={issue.key}/>
+        </>}
         {children}
         {canDelete && (
           <button className="btn issue-small-button issue-danger" type="button" onClick={openDelete}>

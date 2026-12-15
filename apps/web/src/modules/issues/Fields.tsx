@@ -27,6 +27,7 @@ import { fieldOnScreen, hasScreenFieldLabel, screenFieldLabels, screenHasValue, 
 import type { useIssueMembers } from './api';
 import { attachmentUrl, issueFormText, issuePath, projectPath, toggleChecklistItem, uploadAttachment, useIssueMedia } from './api';
 import { IssuePicker, IssuePriorityBadge, IssueReference, IssueStatusPill, IssueText, IssueTypeBadge, More } from './common';
+import {useDemoMode} from '../demo/Demo';
 
 type FieldProps = {issue: Issue; save: (patch: IssuePatch) => Promise<void>; refresh: () => void};
 type EditorProps = {
@@ -217,7 +218,7 @@ function DescriptionEditor({issue, renderer, save, refresh, close, media, mediaN
   const [confirming, setConfirming] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const task = useTask();
-  const attach = issue.actions.includes('issue.attach');
+  const attach = !useDemoMode() && issue.actions.includes('issue.attach');
   const show = (shown: typeof value) => (
     <IssueText renderer={shown.doc ? 'rich' : 'plain'} text={shown.text ?? ''}
       document={shown.doc ?? issue.descriptionDocument} mentions={issue.mentions} media={media} />
@@ -493,6 +494,7 @@ export function IssueDetails({
   version: number;
 }) {
   const {t, dateOnly} = useText();
+  const demo = useDemoMode();
   // Field extensions may use the editors exported by this module.
   const extensions = useMemo(() => Object.values(fieldFiles).flatMap(file => file.default)
     .sort((left, right) => (left.order ?? 0) - (right.order ?? 0)), []);
@@ -512,7 +514,7 @@ export function IssueDetails({
     ({id, label: t(screenFieldLabels[id]), value, node});
   const asDetail = (id: keyof typeof screenFieldLabels, value: unknown, node: ReactNode) =>
     core(id, value, <Detail message={screenFieldLabels[id]}>{node}</Detail>);
-  const security = issueDetailFields.find(({id}) => id === 'permissions.security');
+  const security = !demo && issueDetailFields.find(({id}) => id === 'permissions.security');
   const extensionExtras = extensions.filter(({id}) => id !== 'customFields' && !hasScreenFieldLabel(id));
   const items = [
     core('description', issue.description, <IssueDescription issue={editField(issue, edit, 'description')}
@@ -539,7 +541,7 @@ export function IssueDetails({
     core('parentId', issue.parentId, <IssueParent issue={editField(issue, edit, 'parentId')} parent={parent} save={save}
       topHierarchyLevel={options?.topHierarchyLevel ?? 1}/>),
     ...extensions.flatMap(({id, Component}) => {
-      if (!hasScreenFieldLabel(id) || id.startsWith('epic') && !issue.type.epic ||
+      if (demo && id !== 'storyPoints' && id !== 'creator' || !hasScreenFieldLabel(id) || id.startsWith('epic') && !issue.type.epic ||
           id === 'components' && !issue.actions.includes('components.view') && !issue.extensions?.components ||
           id === 'creator' && !issue.extensions?.creator) return [];
       return [core(id, issue.extensions?.[id], <Component issue={editField(issue, edit, id)} refresh={refresh}/>)];
@@ -602,7 +604,7 @@ export function IssueDetails({
   const row = ({id, label, node}: PresentedField) => {
     if (id === 'securityLevelId' || id === 'description' && !eligible(id))
       return <div key={id}>{node}</div>;
-    const pin = canPin && eligible(id);
+    const pin = !demo && canPin && eligible(id);
     const isPinned = activePins.has(id);
     const position = shownPins.indexOf(id);
     const pinLabel = t(isPinned ? 'screens.unpin' : 'screens.pin') + ' · ' + label;
@@ -635,7 +637,6 @@ export function IssueDetails({
   };
   const panel = (ids: readonly string[], key = '') => {
     const visible = renderOrder(order(ids)).filter(({id}) => sectionOf(id) !== 'hidden' && !activePins.has(id));
-    const main = visible.filter(({id}) => sectionOf(id) === 'description');
     const context = visible.filter(({id}) => sectionOf(id) === 'context' || sectionOf(id) === 'empty');
     const more = context.filter(({id, value}) => sectionOf(id) === 'empty' && !screenHasValue(value));
     const extras = new Set(more.map(({id}) => id));
@@ -644,7 +645,7 @@ export function IssueDetails({
         <section className="issue-fields" aria-labelledby={detailsHeading + key}>
           <div className="screen-detail-heading">
             <h3 id={detailsHeading + key}>{t('issues.details')}</h3>
-            {canConfigure && <Link className="screen-configure" to={projectPath(issue.projectId) + '/settings/screens?' +
+            {!demo && canConfigure && <Link className="screen-configure" to={projectPath(issue.projectId) + '/settings/screens?' +
               new URLSearchParams({typeId: issue.typeId})}><Icon name="settings"/>{t('screens.configure')}</Link>}
           </div>
           <Notice error={optionsError ?? pinTask.error}/>
@@ -660,11 +661,11 @@ export function IssueDetails({
           {fields.support && <dl>{fields.support}</dl>}
           {!view && extensionExtras.map(({id, Component}) => <dl key={id}><Component issue={editField(issue, edit, id)} refresh={refresh}/></dl>)}
         </section>
-        {!issue.archivedAt && issueDetailFields.filter(({id}) => id !== 'permissions.security').map(({id, Field, retainOnRefresh}) =>
+        {!issue.archivedAt && issueDetailFields.filter(({id}) => !demo && id !== 'permissions.security').map(({id, Field, retainOnRefresh}) =>
           <Field key={retainOnRefresh ? id : id + version} issue={issue} refresh={refresh} editScreen={edit}/>)}
         <Notice error={parentError}/>
       </aside>
-      <div className="issue-main-column">{main.map(row)}{children}</div>
+      <div className="issue-main-column">{visible.filter(({id}) => sectionOf(id) === 'description').map(row)}{children}</div>
     </div>;
   };
   return <div ref={detail}>

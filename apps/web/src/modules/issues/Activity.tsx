@@ -20,6 +20,7 @@ import { EditorSettingsStatus, useEditRenderer } from './editor-state';
 import { useKeyboardCommand } from '../keyboard/commands';
 import { PluginFrame, useModules, usePluginTitle } from '../plugin-host/PluginSlots';
 import { attachmentUrl, issuePath, uploadAttachment, useIssueMedia, useLiveIssuePages } from './api';
+import {useDemoMode} from '../demo/Demo';
 import { IssueText, More } from './common';
 import { IssueLinkPreviews } from '../plugin-host/IssueLinkPreviews';
 import {History} from './ActivityHistory';
@@ -46,6 +47,7 @@ export function IssueActivity({issue, version, refresh, commentHash}: {
 }) {
   const {t} = useText();
   const {user} = useSession();
+  const demo = useDemoMode();
   const pluginTitle=usePluginTitle();
   const {data: timeSettings} = useWorklogSettings();
   const parsed = idSchema.safeParse(commentHash?.startsWith(commentAnchor) && commentHash.slice(commentAnchor.length));
@@ -53,7 +55,7 @@ export function IssueActivity({issue, version, refresh, commentHash}: {
   const [filter, setFilter] = useState<{commentId?: string; kind: IssueActivityKind | 'approvals'}>();
   const [selectedPlugin,setSelectedPlugin]=useState<{commentId?:string;url:string}>();
   const pluginContext={slot:'issue.activity' as const,projectId:issue.projectId,issueId:issue.id,issueKey:issue.key};
-  const modules=useModules(pluginContext);
+  const modules=useModules(pluginContext,!demo);
   const module=selectedPlugin?.commentId===commentId?modules.find(item=>item.url===selectedPlugin?.url):undefined;
   const kind = filter && filter.commentId === commentId ? filter.kind : commentId ? 'comments' : 'all';
   const [order,setOrder] = useState<(typeof commentOrderSchema.options)[number]>('newest');
@@ -70,8 +72,7 @@ export function IssueActivity({issue, version, refresh, commentHash}: {
   const path = issuePath(issue.key);
   const approvals = kind === 'approvals';
   const sortable = kind === 'all' || kind === 'comments';
-  const activityQuery = new URLSearchParams(sortable ? {kind,order} : {kind});
-  const result = useLiveIssuePages<IssueActivityItem>(approvals || module ? null : path + '/activity?' + activityQuery, version);
+  const result = useLiveIssuePages<IssueActivityItem>(approvals || module ? null : path + '/activity?' + new URLSearchParams(sortable ? {kind,order} : {kind}), version);
   const audienceResource = useResource<CommentAudienceOption[]>(user && !user.anonymous ? path+'/comments/visibility-options' : null);
   const audiences = audienceResource.data ?? defaultAudiences;
   useProjectEvents(issue.projectId, () => {}, audienceResource.refresh);
@@ -142,7 +143,7 @@ export function IssueActivity({issue, version, refresh, commentHash}: {
         </select>}
       </div>
       <div className="issue-segments" aria-label={t('issues.activity')} role="group">
-        {kinds.map((item) => (
+        {kinds.filter(item => !demo || item !== 'worklog').map((item) => (
           <button
             key={item}
             type="button"
@@ -279,7 +280,7 @@ function CommentForm({
   const unavailable = Boolean(value.commentVisibility && !audiences.some(option => audienceKey(option.visibility) === audienceKey(audience)));
   const newMedia = value.doc && documentReferences(value.doc).mediaIds.some(id => uploads.ids.includes(id));
   const onlyPublic = uploads.pending > 0 || Boolean(newMedia);
-  const attach = !comment?.internal && issue.actions.includes('issue.attach') && audience.type === 'public';
+  const attach = !useDemoMode() && !comment?.internal && issue.actions.includes('issue.attach') && audience.type === 'public';
   const cannotSave = blankValue(value) || unavailable || uploads.pending > 0 || (audience.type !== 'public' && onlyPublic);
   async function upload(file:File) {
     setUploads(previous => ({...previous,pending:previous.pending+1}));
@@ -401,8 +402,9 @@ function Comment({issue, comment, refresh, media, mediaName, audiences, audience
       editButton.current?.focus();
     }
   },[editing]);
-  const canPin = !comment.internal && issue.actions.includes('issue.edit') && issue.actions.includes('comment.pin');
-  const canReact = !comment.internal && issue.actions.includes('comment.react');
+  const demo = useDemoMode();
+  const canPin = !demo && !comment.internal && issue.actions.includes('issue.edit') && issue.actions.includes('comment.pin');
+  const canReact = !demo && !comment.internal && issue.actions.includes('comment.react');
   const audienceLabel = useCommentAudienceLabel(audiences);
   const path = issuePath(issue.key) + '/comments/' + encodeURIComponent(comment.id);
   const editable = issue.actions.includes('comment.edit.any') ||

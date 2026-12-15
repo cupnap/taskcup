@@ -1,8 +1,9 @@
 import { ApiBody, ApiQuery, ApiResponse } from '../../core/api-schema';
-import { customFieldListSchema, pageResultSchema, pageSchema, pluginProcessCatalogSchema, workflowDraftSchema, workflowPublishSchema, workflowStateSchema } from '@taskcup/shared';
+import { customFieldListSchema, pageResultSchema, pageSchema, pluginProcessCatalogSchema, workflowDraftSchema, workflowPublishSchema, workflowSchemeSchema, workflowStateSchema } from '@taskcup/shared';
 import {Controller, Get, HttpCode, Inject, Module, Param, Post, Put, Req} from '@nestjs/common';
 import {z} from 'zod';
-import {Database, parse, Require, type ActorRequest} from '../../core';
+import {ApiError, Database, parse, Require, type ActorRequest} from '../../core';
+import {demoMode} from '../../core/demo-mode';
 import {queryPage} from '../../core/pagination';
 import {pluginProcessCatalog} from '../../core/plugin-process';
 import {CustomFieldDefinitions, featureModule as FieldsModule} from '../customfields';
@@ -52,6 +53,15 @@ class WorkflowController {
   @Get('custom-fields')
   fields(@Param('projectId') project: string, @ApiQuery(customFieldListSchema) query: unknown) {
     return this.definitions.list(project, query);
+  }
+
+  @Get('diagram')
+  @Require('project.view', 'projectId')
+  @ApiResponse(workflowSchemeSchema)
+  async diagram(@Req() req: ActorRequest, @Param('projectId') project: string, @ApiQuery(empty) query: unknown) {
+    if (!demoMode()) throw new ApiError(404,'NOT_FOUND','Resource not found');
+    parse(empty,query);
+    return (await this.workflows.state(project,req.actor.language)).live;
   }
 
   @Get()

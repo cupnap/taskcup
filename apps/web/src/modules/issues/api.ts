@@ -6,6 +6,7 @@ import {
 } from '@taskcup/shared';
 import { get, send, upload } from '../../client';
 import { usePages, useResource } from '../../ui/hooks';
+import {useDemoMode} from '../demo/Demo';
 
 export const projectPath = (projectId: string) => '/projects/' + encodeURIComponent(projectId);
 export const issuePath = (key: string) => '/issues/' + encodeURIComponent(key);
@@ -97,7 +98,7 @@ export const toggleChecklistItem = (key: string, localId: string, state: 'TODO' 
 
 // Embedded files resolve only against the attachments of the issue; a missing reference keeps loading pages until found.
 export function useIssueMedia(key: string, documents: (RichDocument | undefined)[], version: number) {
-  const result = usePages<IssueAttachment>(issuePath(key) + '/attachments', version);
+  const result = usePages<IssueAttachment>(useDemoMode() ? null : issuePath(key) + '/attachments', version);
   const wanted = useMemo(() => [...new Set(documents.flatMap((document) => document ? documentReferences(document).mediaIds : []))],
     [documents]);
   const known = useMemo(() => new Map(result.items.map((item) => [item.id, item])), [result.items]);

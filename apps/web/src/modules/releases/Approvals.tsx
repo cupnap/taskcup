@@ -4,6 +4,7 @@ import {
   type Project, type ReleaseApprover, type ReleaseApprovers, type ReleaseVersion,
 } from '@taskcup/shared';
 import { send } from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { useProjectEvents } from '../../realtime';
 import { useSession } from '../../session';
@@ -24,7 +25,8 @@ export function Approvals({project, version, endpoint}: {project: Project; versi
   const [editing, setEditing] = useState(false);
   const [decision, setDecision] = useState<ReleaseApprover>();
   const mine = data.data?.items.find(approver => approver.userId === user?.id);
-  const canApprove = mine && version.status === 'unreleased' && project.actions.includes('releases.approve');
+  const demo = useDemoMode();
+  const canApprove = !demo && mine && version.status === 'unreleased' && project.actions.includes('releases.approve');
   const close = () => {
     setEditing(false);
     setDecision(undefined);
@@ -37,7 +39,7 @@ export function Approvals({project, version, endpoint}: {project: Project; versi
     <section className="release-panel">
       <header className="release-section-heading">
         <h2>{t('releases.approvers')}</h2>
-        {data.data?.canManage && <button className="btn" type="button" onClick={() => setEditing(true)}>
+        {!demo && data.data?.canManage && <button className="btn" type="button" onClick={() => setEditing(true)}>
           {t('releases.editApprovers')}
         </button>}
       </header>

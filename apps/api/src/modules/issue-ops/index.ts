@@ -23,6 +23,7 @@ import {IssueLifecycle} from './lifecycle';
 import {IssueTrashRetention} from './trash-retention';
 import {ProjectTrashCleanup} from './project-trash';
 export {ProjectTrashCleanup} from './project-trash';
+export {purgeIssueRows} from './trash-retention';
 import {IssueDescriptionTemplates} from './templates';
 
 const empty = z.object({}).strict();

@@ -42,7 +42,10 @@
     "3751_cluster_scheduler_leases.sql": "expand",
     "3752_cluster_node_diagnostics.sql": "expand",
     "3753_cluster_compatible_images.sql": "expand",
-    "4407_core_outbox_notify.sql": "expand"
+    "4407_core_outbox_notify.sql": "expand",
+    "4408_demo_visits.sql": "expand",
+    "4409_demo_visit_activity.sql": "expand",
+    "4410_issue_config_stock_type_icons.sql": "expand"
   },
   "supersededMigrations": [
     "3804_jira_compat_issue_updated_order_concurrent.sql",

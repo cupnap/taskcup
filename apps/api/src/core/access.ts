@@ -36,6 +36,8 @@ import { advancePermissionEpoch } from './permission-snapshot';
 import {trackPermissionPeople, trackUnscopedPermissions} from './permission-reads';
 import { projectScopeResolver } from './routes';
 import {projectPermissionTable} from './permission-rules';
+import {demoMode, demoSettings} from './demo-mode';
+import {demoCredential, DemoRequestAdmission} from './demo-request-admission';
 export {
   candidateIssueProjects, compactIssueRows, customIssueVisibility, defaultIssueVisibility, intersectReadScopes, registerIssueVisibility,
   visibleDocumentIssueRows, visibleIssueSet, visibleIssues, visibleSearchIssues,
@@ -95,6 +97,7 @@ export interface ActorRequest extends Request {
   actor: Actor;
   scope?: IssueScope;
   chargeReadQuota?:ChargeReadQuota;
+  releaseDemoRequest?: () => void;
 }
 @Injectable()
 export class AccessService {
@@ -105,36 +108,55 @@ export class AccessService {
   private readonly issueActionCache = new WeakMap<Map<string, Promise<boolean>>, Map<string, Promise<Action[]>>>();
   readonly tokenAdmission: TokenAdmission;
   readonly apiAdmission: ApiAdmission;
+  readonly demoRequests?: DemoRequestAdmission;
   constructor(@Inject(Database) private readonly db: Pick<Database,'pool'>, @Inject(EventBus) events?:EventBus) {
     this.tokenAdmission = new TokenAdmission(db);
     this.apiAdmission = new ApiAdmission(db,events);
+    if (demoMode()) this.demoRequests = new DemoRequestAdmission(db.pool.options.max ?? 10,demoSettings().capacity+64);
   }
   async authenticate(cookie: string | undefined, activity = true): Promise<Actor | null> {
-    const token = cookie
-      ?.split(';')
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(sessionCookie + '='))
-      ?.slice(sessionCookie.length + 1);
+    const demo = demoMode();
+    if (demo) {
+      const key = demoCredential(cookie);
+      return key ? this.demoRequests!.authenticate(key,() => this.lookupSession(key,activity,true)) : null;
+    }
+    const prefix = sessionCookie+'=';
+    const token = cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+    return this.lookupSession(tokenHash(token),activity,false);
+  }
+
+  private async lookupSession(key: string, activity: boolean, demo: boolean): Promise<Actor | null> {
     const result = await this.db.pool.query<Actor>(
       `WITH live AS MATERIALIZED (
          SELECT u.id,u.sysadmin,localization_user_language(coalesce(u.language_preference,u.language),u.language_inherited) AS language,s.id AS "sessionId",directory_actions(u) AS "directoryActions",
            EXISTS(SELECT FROM policy_guests g WHERE g.user_id=u.id) AS guest,
-           $2::boolean AND (p.idle_minutes<>0 OR s.last_seen_at<statement_timestamp()-interval '1 minute') AS touch
+           ${demo ? 'false' : "$2::boolean AND (p.idle_minutes<>0 OR s.last_seen_at<statement_timestamp()-interval '1 minute')"} AS touch
+           ${demo ? ',v.project_id AS "readProjectId"' : ''}
          FROM sessions s JOIN users u ON u.id=s.user_id CROSS JOIN account_security_policy p
+         ${demo ? 'JOIN demo_visits v ON v.user_id=s.user_id AND v.idle_expires_at>statement_timestamp()' : ''}
          WHERE s.token_hash=$1 AND ${selectablePerson('u')} AND NOT u.service_account AND directory_product_allowed(u) AND account_session_live(s,p)
            AND session_identity_allowed(s,u)
        ), touched AS (
          UPDATE sessions s SET last_seen_at=greatest(s.last_seen_at,statement_timestamp()) FROM live
          WHERE s.id=live."sessionId" AND live.touch
-       ) SELECT id,sysadmin,language,guest,"sessionId","directoryActions" FROM live`,
-      [tokenHash(token), activity],
+       ) ${demo ? `, demo_activity AS (
+         UPDATE demo_visits v SET last_active_at=statement_timestamp(),
+           idle_expires_at=least(v.expires_at,statement_timestamp()+$3::int*interval '1 second')
+         FROM live WHERE v.user_id=live.id AND $2 AND v.idle_expires_at>statement_timestamp()
+           AND (v.last_active_at<statement_timestamp()-least(1.0,$3::int / 2.0)*interval '1 second'
+             OR v.idle_expires_at < least(v.expires_at,statement_timestamp()+$3::int*interval '1 second')
+                -least(1.0,$3::int / 2.0)*interval '1 second')
+       )` : ''} SELECT id,sysadmin,language,guest,"sessionId","directoryActions"
+       ${demo ? ',"readProjectId"' : ''} FROM live`,
+      demo ? [key, activity, demoSettings().idleSeconds] : [key, activity],
     );
     const actor = result.rows[0];
     if (actor) this.requestCache.set(actor, new Map());
     return actor ?? null;
   }
   async authenticateVisitor(query: Pick<PoolClient,'query'> = this.db.pool): Promise<Actor | null> {
+    if (demoMode()) return null;
     const {rows:[visitor]}=await query.query<Pick<Actor,'id'|'language'>>(`SELECT u.id,localization_site_language() AS language FROM users u
       WHERE u.anonymous_author AND (SELECT anonymous FROM policy_settings)`);
     return visitor ? {...visitor,sysadmin:false,anonymous:true,sessionId:''} : null;

@@ -8,6 +8,7 @@ import {
   type IssueListItem, type IssueOptions, type IssueSummary, type Project,
 } from '@taskcup/shared';
 import {send} from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import { useText, type MessageKey } from '../../i18n';
 import { useProjectEvents } from '../../realtime';
 import { Avatar, Loading, Notice } from '../../ui/components';
@@ -48,10 +49,11 @@ const issueRank = (issue: IssueSummary) => typeof issue.extensions?.rank === 'st
 
 export function IssueList() {
   const {t, locale} = useText();
+  const demo = useDemoMode();
   const {project, base} = useOutletContext<{project: Project; base: string}>();
   const [params, setParams] = useSearchParams();
   const {selectedGroup,explicitGroup,groupingReady,groupTask,groupError,chooseGroup} = useListGrouping(params,setParams);
-  const categoryAccess = project.actions.includes('categories.view');
+  const categoryAccess = !demo && project.actions.includes('categories.view');
   const group = selectedGroup === 'category' && !categoryAccess ? null : selectedGroup;
   const [categoryRevision, setCategoryRevision] = useState(0);
   const categoryFilter = params.get('categoryId') ?? '';
@@ -89,7 +91,7 @@ export function IssueList() {
   const [relationVersion, refreshRelations] = useState(0);
   const [dragged, setDragged] = useState<{issueId: string; expectedRank: string}>();
   const rankTask = useTask();
-  const rankMode = sort === 'rank' && !group && !hierarchy && !project.archived && project.actions.includes('board.rank');
+  const rankMode = !demo && sort === 'rank' && !group && !hierarchy && !project.archived && project.actions.includes('board.rank');
   const byRank = (a: IssueListItem, b: IssueListItem) => {
     const left = issueRank(a);
     const right = issueRank(b);
@@ -225,9 +227,9 @@ export function IssueList() {
         <h2>{t('issues.list')}</h2>
         <div className="issue-actions">
           <Link to={listSearchLink(project, params)} className="btn" aria-label={t('query.advancedTql')}>{t('query.language')}</Link>
-          <ExportLink q={simpleTql(project.key, params)} projectId={project.id}
-            columns={columns.filter(({Cell, id}) => !Cell || id === 'category').map(({id}) => id === 'number' ? 'key' : id === 'category' ? 'issueCategory' : id).join(',')} />
-          <details className="issue-column-picker ops-list-actions" ref={operationMenu}>
+          {!demo && <ExportLink q={simpleTql(project.key, params)} projectId={project.id}
+            columns={columns.filter(({Cell, id}) => !Cell || id === 'category').map(({id}) => id === 'number' ? 'key' : id === 'category' ? 'issueCategory' : id).join(',')} />}
+          {!demo && <details className="issue-column-picker ops-list-actions" ref={operationMenu}>
             <summary className="btn" aria-label={t('issue-ops.listActions')}><Icon name="dots"/></summary>
             <div>
               <Link to={statePage(project.id,'archive')}>{t('issue-ops.archiveTitle')}</Link>
@@ -237,7 +239,7 @@ export function IssueList() {
               {!project.archived && project.actions.includes('issue.create') &&
                 <button type="button" onClick={() => openOperation('create')}>{t('issue-ops.createMany')}</button>}
             </div>
-          </details>
+          </details>}
           <details className="issue-column-picker">
             <summary className="btn"><Icon name="settings" />{t('issues.columns')}</summary>
             <div>
@@ -252,7 +254,7 @@ export function IssueList() {
                   <span>{t(label)}</span>
                 </label>
               ))}
-              {project.actions.includes('categories.manage') && <Link to={'/projects/' + project.id + '/settings/categories'}>
+              {!demo && project.actions.includes('categories.manage') && <Link to={'/projects/' + project.id + '/settings/categories'}>
                 {t('categories.manage')}
               </Link>}
             </div>

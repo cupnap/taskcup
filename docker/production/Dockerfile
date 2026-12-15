@@ -47,7 +47,7 @@ LABEL org.opencontainers.image.title="Taskcup API" \
       org.opencontainers.image.revision="${TASKCUP_RELEASE_REVISION}" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN install -d -o node -g node -m 0700 /var/lib/taskcup/attachments /var/lib/taskcup/backups /var/lib/taskcup/restore-uploads
-RUN install -d -o node -g node -m 0755 /run/taskcup-extract
+RUN install -d -o node -g node -m 0755 /run/taskcup-extract && install -d -m 0755 /app/docker/production
 # The build stages make these files readable even when the checkout has a private umask.
 COPY --from=api-runtime /out/api/node_modules ./apps/api/node_modules
 COPY --from=api-runtime /out/api/LICENSE.txt /out/api/THIRD-PARTY-NOTICES.txt ./

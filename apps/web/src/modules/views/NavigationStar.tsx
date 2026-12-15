@@ -6,10 +6,11 @@ import {Icon} from '../../ui/icon';
 import {Notice} from '../../ui/components';
 import {useResource, useTask} from '../../ui/hooks';
 import {useNavigationState, useNavigationVisit} from './navigation-state';
+import {useDemoMode} from '../demo/Demo';
 
 export function NavigationStar({kind, id, entry}: NavigationTarget & {entry?: NavigationEntry}) {
   const {user} = useSession();
-  const canStar = user?.actions?.includes('views.personal.write');
+  const canStar = !useDemoMode() && user?.actions?.includes('views.personal.write');
   const path = '/views/navigation/' + kind + '/' + id;
   const saved = useResource<NavigationEntry>(canStar && !entry ? path : null);
   const {changed} = useNavigationState();

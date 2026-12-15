@@ -14,6 +14,7 @@ import {VisitedStar} from '../views/NavigationStar';
 import {boardEventEffect, isBoardFilterCommentEvent, useBoardProjectEvents} from './board-events';
 import {boardPath, projectBoardsPath, useBoardOverview, useBoardPages, useBoardResource, useBoardSprints, type BoardProject} from './api';
 import {projectFeatureEnabled} from '../projects/project-configuration';
+import {useDemoMode} from '../demo/Demo';
 import {Backlog} from './Backlog';
 import {BoardCreateDialog, BoardDirectory, workspaceBoardPath} from './BoardDirectory';
 import {BoardSettings} from './BoardSettings';
@@ -41,6 +42,18 @@ function WorkspaceBoard() {
       <BoardSurface boardId={boardId} route={workspaceBoardPath(boardId ?? '')} />
     </>
   );
+}
+
+function WorkspaceBoardTitle({name, board, project}: {name:string; board?:Board; project?:Project}) {
+  const {t} = useText();
+  const demo = useDemoMode();
+  return <Title title={name}>
+    {board && <VisitedStar kind="board" id={board.id} />}
+    {demo && project && <Link className="btn" to={projectPath(project.id)}>
+      <Icon name="folder" />{project.name}
+    </Link>}
+    <Link to="/boards" className="btn">{t('boards.composition.allBoards')}</Link>
+  </Title>;
 }
 
 function BoardSurface({project, route, boardId, boards, revision = 0, refreshDirectory, backlog = false}: {
@@ -135,14 +148,12 @@ function BoardSurface({project, route, boardId, boards, revision = 0, refreshDir
     board: working.id, ...(working.kind === 'kanban' ? {kind: 'flow'} : activeSprint ? {kind: 'sprint', sprint: activeSprint.id} : {}),
   }) : undefined;
   useAgileNavigation(working && hasBacklog ? link('backlog') : undefined, working ? link('board') : undefined, reports);
-  const canCreate = !!project && !project.archived && !!(user?.actions?.includes('board.configure') || project.actions.includes('board.manage'));
+  const demo = useDemoMode();
+  const canCreate = !demo && !!project && !project.archived && !!(user?.actions?.includes('board.configure') || project.actions.includes('board.manage'));
   const name = board?.name ?? boards?.items.find(({id}) => id === boardId)?.name;
   return (
     <section className="agile-page">
-      {!project && name && <Title title={name}>
-        {working && <VisitedStar kind="board" id={working.id} />}
-        <Link to="/boards" className="btn">{t('boards.composition.allBoards')}</Link>
-      </Title>}
+      {!project && name && <WorkspaceBoardTitle name={name} board={working} project={anchor.data ?? undefined} />}
       {(project || hasBacklog) && <header className="agile-header">
         {boards && <div className="agile-board-picker">
           <Icon name="layers" />
@@ -192,7 +203,7 @@ function BoardSurface({project, route, boardId, boards, revision = 0, refreshDir
       </section>}
       {working && (
         view === 'backlog'
-          ? <Backlog key={working.id} board={working} overview={overview.data} project={context} canBulk={canBulk} revision={version + sprintRevision} refresh={refresh} />
+          ? <Backlog key={working.id} board={working} overview={overview.data} project={context} canBulk={canBulk} readOnly={demo} revision={version + sprintRevision} refresh={refresh} />
           : <BoardView key={working.id} board={working} overview={overview.data} project={context} canBulk={canBulk} revision={version}
               refresh={refresh} overviewRevision={overviewRevision} refreshOverview={refreshOverview} activeSprint={activeSprint} sprintPicker={sprintPicker} backlogHref={hasBacklog ? link('backlog') : undefined}
               saved={(updated) => {

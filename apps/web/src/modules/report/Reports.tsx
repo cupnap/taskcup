@@ -22,6 +22,7 @@ import { defaultReportRange } from './dates';
 import {reportExtensions} from './extensions';
 import { ReportContent } from './ReportContent';
 import { SavedReports } from './SavedReports';
+import {useDemoMode} from '../demo/Demo';
 import {AnalyticsExport} from '../export/AnalyticsExport';
 
 const reportGroups = [
@@ -31,6 +32,7 @@ const reportGroups = [
 ] as const;
 type Kind = typeof reportGroups[number]['kinds'][number];
 const reportKinds: Kind[] = reportGroups.flatMap(({kinds}) => [...kinds]);
+const demoReportGroups = [{label:'agileReports',kinds:['burndown','burnup','velocity','sprint'] as readonly Kind[]}] as const;
 const calendarKinds = new Set<string>(calendarReportKinds);
 const dateFieldLabels = {
   created: 'issues.field.createdAt', updated: 'issues.field.updatedAt',
@@ -117,14 +119,15 @@ export function Reports() {
   const { user } = useSession();
   const { t } = useText();
   const [params, setParams] = useSearchParams();
+  const demo = useDemoMode();
   const selectedKind = params.get('kind');
-  const saved = selectedKind === 'saved';
-  const extensions = reportExtensions.filter(({permission}) => !permission || (project.readActions ?? project.actions).includes(permission));
+  const saved = !demo && selectedKind === 'saved';
+  const extensions = demo ? [] : reportExtensions.filter(({permission}) => !permission || (project.readActions ?? project.actions).includes(permission));
   const boardExtensions = extensions.filter(panel => !panel.projectScoped);
   const projectExtensions = extensions.filter(panel => panel.projectScoped);
   const extended = extensions.find(({kind}) => kind === selectedKind);
-  const kind = validKind(selectedKind) ? selectedKind : 'burndown';
-  const reportGroup = extended || saved ? undefined : reportGroups.find(({kinds}) => kinds.some(value => value === kind));
+  const kind = validKind(selectedKind) && (!demo || demoReportGroups[0].kinds.includes(selectedKind)) ? selectedKind : 'burndown';
+  const reportGroup = extended || saved ? undefined : (demo ? demoReportGroups : reportGroups).find(({kinds}) => kinds.some(value => value === kind));
   const tableView = params.get('view') === 'table';
   const unit = params.get('unit') ?? (kind === 'epicReport' ? 'issues' : 'board');
   const sprintReport = !extended && (kind === 'sprint' || kind === 'burndown' || kind === 'burnup');
@@ -146,10 +149,10 @@ export function Reports() {
   const fieldNames = Object.fromEntries(customFields.items.map(({id, name}) => ['cf[' + id + ']', name]));
   const customDates = customFields.items.filter(({kind}) => kind === 'date' || kind === 'datetime')
     .map(({id, name}) => ({id: 'cf[' + id + ']', name}));
-  const epicId = params.get('epicId') ?? undefined;
-  const versionId = params.get('versionId') ?? undefined;
+  const epicId = demo ? undefined : params.get('epicId') ?? undefined;
+  const versionId = demo ? undefined : params.get('versionId') ?? undefined;
   const quickFilters = params.getAll('quickFilterId');
-  const filterId = params.get('filterId') ?? undefined;
+  const filterId = demo ? undefined : params.get('filterId') ?? undefined;
 
   const [boardRevision, refreshBoards] = useState(0);
   const [sprintRevision, refreshSprints] = useState(0);
@@ -186,16 +189,16 @@ export function Reports() {
     [...sprints.items].reverse().find(row => row.status === 'completed') ?? sprints.items[0];
   const sprintId = params.get('sprint') ?? defaultSprint?.id;
 
-  const epics = useBoardEpics(!saved ? board?.id : undefined, reportRevision + boardRevision);
+  const epics = useBoardEpics(!demo && !saved ? board?.id : undefined, reportRevision + boardRevision);
   const epicOptions = epics.items.map(({id, key, title, epicName}) => ({id, name: key + ' — ' + (epicName || title)}));
   const mappedIds = new Set(details?.statuses.map(status => status.projectId));
   const projectChoices = usePages<Project>(details?.filterId && !extended ? '/projects' : null, boardRevision);
   const versionProjects = [project, ...projectChoices.items.filter(row => row.id !== project.id &&
     mappedIds.has(row.id) && row.actions.includes('report.view'))];
   const versionProjectId = versionProjects.find(row => row.id === params.get('versionProject'))?.id ?? project.id;
-  const versions = useBoardPages<ReleaseVersionOption>(board && !extended && !saved
+  const versions = useBoardPages<ReleaseVersionOption>(!demo && board && !extended && !saved
     ? projectVersionsPath(versionProjectId) + '/options' : null, reportRevision + boardRevision);
-  const showSavedFilter = !extended && !saved && (kind === 'groupBy' || !!filterId);
+  const showSavedFilter = !demo && !extended && !saved && (kind === 'groupBy' || !!filterId);
   const savedFilters = usePages<QuerySavedFilter>(board && showSavedFilter ? '/query/filters' : null);
   const missingSubject = (sprintReport && !sprintId) || (needEpic && !epicId) || (needVersion && !versionId);
   const query = reportQuerySchema.safeParse({
@@ -264,9 +267,9 @@ export function Reports() {
 
   return (
     <section className="reports-page">
-      {project.actions.includes('issue.view') && <ProjectInsights key={project.id} projectId={project.id} />}
+      {!demo && project.actions.includes('issue.view') && <ProjectInsights key={project.id} projectId={project.id} />}
       <div className="report-navigation">
-        <nav className="report-nav" aria-label={t('report.categories')}>
+        {!demo && <nav className="report-nav" aria-label={t('report.categories')}>
           {reportGroups.map(({kinds, label}) => (
             <Link key={label} to={selectKind(kinds[0])}
               aria-current={reportGroup && label === reportGroup.label ? 'true' : undefined}>
@@ -280,7 +283,7 @@ export function Reports() {
             <Link key={value} to={selectKind(value)} aria-current={value === extended?.kind ? 'page' : undefined}>{t(label)}</Link>
           ))}
           <Link to={selectKind('saved')} aria-current={saved ? 'page' : undefined}>{t('report.savedReports')}</Link>
-        </nav>
+        </nav>}
         {!!mobileKinds.length && <div className="report-kind-mobile">
           <Field label={t('report.choose')}>
             <select value={extended?.kind ?? kind} onChange={event => setParams(withParams({kind: event.target.value}))}>
@@ -303,12 +306,12 @@ export function Reports() {
         ? <extended.Component project={project} revision={reportRevision} />
         : !canViewBoard ? <Notice error="FORBIDDEN" /> : <>
         <div className="report-toolbar">
-          <SubjectPicker label={t('report.board')} placeholder={t('report.board')} unavailable={t('report.board')}
+          {!demo && <SubjectPicker label={t('report.board')} placeholder={t('report.board')} unavailable={t('report.board')}
             selected={board?.id} options={board && !boards.items.some(row => row.id === board.id) ? [board, ...boards.items] : boards.items}
             busy={boards.busy} more={boards.hasMore ? boards.more : undefined}
             change={value => setParams(withParams({
               board: value, sprint: undefined, epicId: undefined, versionId: undefined, versionProject: undefined, quickFilterId: undefined,
-            }))} />
+            }))} />}
           {showSprints && <SubjectPicker label={t('report.sprintFilter')} placeholder={t('report.sprintFilter')}
             unavailable={t('report.sprintFilter')} selected={sprintId} options={sprints.items}
             busy={sprints.busy} more={sprints.hasMore ? sprints.more : undefined}
@@ -320,15 +323,15 @@ export function Reports() {
               <option value="issues">{t('report.issues')}</option>
             </select>
           </Field>}
-          {board && <SubjectPicker label={t('report.epicFilter')} placeholder={t(needEpic ? 'report.epicFilter' : 'report.allEpics')}
+          {!demo && board && <SubjectPicker label={t('report.epicFilter')} placeholder={t(needEpic ? 'report.epicFilter' : 'report.allEpics')}
             unavailable={t('report.unavailableEpic')} selected={epicId} options={epicOptions}
             busy={epics.busy} more={epics.hasMore ? epics.more : undefined}
             change={value => setParams(withParams({epicId: value}))} />}
-          {board && !extended && [...mappedIds].some(id => id && id !== project.id) && <SubjectPicker label={t('report.versionProject')} placeholder={t('report.versionProject')}
+          {!demo && board && !extended && [...mappedIds].some(id => id && id !== project.id) && <SubjectPicker label={t('report.versionProject')} placeholder={t('report.versionProject')}
             unavailable={t('report.versionProject')} selected={versionProjectId} options={versionProjects}
             busy={projectChoices.busy} more={projectChoices.hasMore ? projectChoices.more : undefined}
             change={value => setParams(withParams({versionProject: value, versionId: undefined}))} />}
-          {board && !extended && <SubjectPicker label={t('report.versionFilter')} placeholder={t(needVersion ? 'report.versionFilter' : 'report.allVersions')}
+          {!demo && board && !extended && <SubjectPicker label={t('report.versionFilter')} placeholder={t(needVersion ? 'report.versionFilter' : 'report.allVersions')}
             unavailable={t('report.unavailableVersion')} selected={versionId} options={versions.items}
             busy={versions.busy} more={versions.hasMore ? versions.more : undefined}
             change={value => setParams(withParams({versionId: value}))} />}
@@ -401,7 +404,7 @@ export function Reports() {
             {quickFilters.length > 0 && <button type="button" className="text-btn"
               onClick={() => setParams(withParams({quickFilterId: undefined}))}>{t('boards.viewClearFilters')}</button>}
           </div>}
-          {reportPath && reportQuery && report.data && !error && <AnalyticsExport path={reportPath + '/export'} query={reportQuery} />}
+          {!demo && reportPath && reportQuery && report.data && !error && <AnalyticsExport path={reportPath + '/export'} query={reportQuery} />}
         </div>
         <Notice error={error} />
         {board && extended && !extended.projectScoped && !contextError && <extended.Component project={project} boardId={board.id} revision={reportRevision} />}

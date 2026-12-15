@@ -3,7 +3,8 @@ import {automationLimitsSchema,automationRuleBundleSchema,automationRuleCopySche
   automationRuleInputSchema,automationRuleSchema,automationRuleUpdateSchema,automationRunSchema,automationTemplateSchema,automationWebhookSecretSchema,
   automationProjectLimitsSchema,automationProjectUsageSchema,automationUsageSchema,idSchema,pageResultSchema,pageSchema,pluginProcessCatalogSchema,projectResultSchema} from '@taskcup/shared';
 import {z} from 'zod';
-import {parse,Require,UnscopedParams,type ActorRequest} from '../../core';
+import {ApiError,parse,Require,UnscopedParams,type ActorRequest} from '../../core';
+import {demoMode} from '../../core/demo-mode';
 import {ApiAdditionalResponse,ApiBody,ApiParam,ApiQuery,ApiResponse} from '../../core/api-schema';
 import {issueRuleFields} from '../issues';
 import {Projects} from '../projects';
@@ -97,6 +98,14 @@ export class ProjectAutomation extends RuleRoutes {
   constructor(@Inject(AutomationRules) rules:AutomationRules,@Inject(AutomationJournal) journal:AutomationJournal,
     @Inject(AutomationIncoming) incoming:AutomationIncoming,@Inject(Projects) private readonly projects:Projects,
     @Inject(AutomationUsage) private readonly usage:AutomationUsage){super(rules,journal,incoming);}
+  @Get('examples')
+  @Require('project.view','projectId')
+  @ApiResponse(z.array(automationTemplateSchema))
+  examples(@ApiQuery(empty) query:unknown) {
+    if (!demoMode()) throw new ApiError(404,'NOT_FOUND','Resource not found');
+    parse(empty,query);
+    return templates;
+  }
   @Get('usage') @ApiResponse(automationProjectUsageSchema)
   current(@Req() req:ActorRequest,@ApiQuery(empty) query:unknown) {
     parse(empty,query);

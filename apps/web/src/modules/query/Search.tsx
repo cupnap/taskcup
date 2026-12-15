@@ -5,6 +5,7 @@ import {
   type Project, type QueryColumn, type QuerySavedFilter,
 } from '@taskcup/shared';
 import type {RequestError} from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { useSession } from '../../session';
 import { useProjectEvents } from '../../realtime';
@@ -89,6 +90,7 @@ export function Search({
   refreshFilter?: () => void;
 }) {
   const text = useText();
+  const demo = useDemoMode();
   const {t, number} = text;
   const { user } = useSession();
   const navigate = useNavigate();
@@ -253,8 +255,8 @@ export function Search({
           {t('query.run')}
         </button>
       )}
-      <AiTqlAssistant apply={applyAiQuery} />
-      {!user?.anonymous && <button className="btn" onClick={() => setDialog('save')}>
+      {!demo && <AiTqlAssistant apply={applyAiQuery} />}
+      {!demo && !user?.anonymous && <button className="btn" onClick={() => setDialog('save')}>
         <Icon name="bookmark" />
         {t(editable ? 'query.edit' : 'query.save')}
       </button>}
@@ -277,14 +279,14 @@ export function Search({
         </nav>
       </HeaderContextSlot>
       <Title title={filter?.name ?? t(system.success ? systemFilterLabels[system.data] : 'query.title')}>
-        <AiSearchLink />
+        {!demo && <AiSearchLink />}
         {filter?.canTransfer && <button type="button" className="btn" onClick={() => setDialog('transfer')}>
           {t('query.transfer')}
         </button>}
-        <button className="btn" onClick={() => setDialog('filters')}>
+        {!demo && <button className="btn" onClick={() => setDialog('filters')}>
           <Icon name="bookmark" />
           {t('query.library')}
-        </button>
+        </button>}
       </Title>
       {filter && !user?.anonymous && <FilterFlags filter={filter} refresh={refreshFilter} />}
       <div className="query-panel">
@@ -360,7 +362,7 @@ export function Search({
           <button type="button" className="btn" aria-expanded={columnsOpen} onClick={() => setColumnsOpen(open => !open)}>
             <Icon name="grid" />{t('issues.columns')}
           </button>
-          <ExportLink q={running} columns={serializedColumns} filter={filter} enableSpreadsheet ready={!!hits.data} />
+          {!demo && <ExportLink q={running} columns={serializedColumns} filter={filter} enableSpreadsheet ready={!!hits.data} />}
         </div>
       </div>}
       {columnsOpen && <ColumnOptions options={options} selected={columnIds} change={setColumns} error={metadata.error} />}

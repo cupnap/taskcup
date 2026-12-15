@@ -49,6 +49,8 @@ import {AccessMode, AvatarPicker, CategoryPicker, DefaultAssignee, ProjectType, 
 import {VisitedStar} from '../views/NavigationStar';
 import {ProjectSummary} from '../views/Summary';
 import {usePageTitle} from '../admin-settings/presentation';
+import {useDemoMode} from '../demo/Demo';
+import {demoProjectPageVisible} from '../demo/navigation';
 import './project-layout.css';
 
 export type ProjectContext = { project: Project; refresh: () => void; base: string };
@@ -58,6 +60,7 @@ export function ProjectLayout() {
   const { t } = useText();
   const { id } = useParams();
   const { user, refreshProjects } = useSession();
+  const demo = useDemoMode();
   const base = '/projects/' + encodeURIComponent(id ?? '');
   const { pathname, search, hash } = useLocation();
   const alias = projectKeySchema.safeParse(id).success;
@@ -71,7 +74,7 @@ export function ProjectLayout() {
   const tabRow = useRef<HTMLElement>(null);
   const pages = features.flatMap((feature) => feature.projectPages ?? []);
   const match = matchRoutes(
-    pages.map((page) => ({
+    pages.filter(page => demoProjectPageVisible(page.path,demo)).map((page) => ({
       path: '/projects/:id/' + page.path,
       permission: page.permission,
       label: page.label,
@@ -81,11 +84,8 @@ export function ProjectLayout() {
     pathname,
   );
   const permission = match?.[0]?.route.permission ?? 'project.view';
-  const management =
-    permission === 'project.settings.view' ||
-    permission === 'project.members.view' ||
-    (permission !== 'project.view' &&
-      user?.actions?.includes('project.settings.list'));
+  const management = permission === 'project.settings.view' || permission === 'project.members.view' ||
+    (permission !== 'project.view' && user?.actions?.includes('project.settings.list'));
   const contextPath = match?.[0]?.route.contextPath;
   const endpoint = alias ? '/projects/by-key/' + encodeURIComponent(id!) :
     contextPath ? base + '/' + contextPath : management ? base + '/settings' : base;
@@ -131,7 +131,7 @@ export function ProjectLayout() {
     return (
       <Shell>
         <Notice error={result.error} />
-        {user && id && result.error === 'NOT_FOUND' && <Link className="btn" to={
+        {!demo && user && id && result.error === 'NOT_FOUND' && <Link className="btn" to={
           '/request-access?' + new URLSearchParams({target: 'project', reference: id})
         }>{t('identity.requestAccess')}</Link>}
       </Shell>
@@ -144,12 +144,12 @@ export function ProjectLayout() {
     );
   const project = result.data;
   if (alias) return <Navigate replace to={pathname.replace(/^\/projects\/[^/]+/, '/projects/' + project.id) + search + hash} />;
-  const visiblePages = pages.filter(page => projectPageAvailable(project,page.path));
+  const visiblePages = pages.filter(page => demoProjectPageVisible(page.path,demo) && projectPageAvailable(project,page.path));
   const { tabs, settings } = projectNavigation(visiblePages, user?.actions, project);
   const inSettings = !!match?.[0]?.route.settingsNavigation;
   const section = settings.find((page) => match?.[0]?.route.path === '/projects/:id/' + page.path);
   const feature = routeFeature(match?.[0]?.route.path.replace('/projects/:id/','') ?? '');
-  const outlet = feature && !projectFeatureEnabled(project,feature) ? <Notice error="NOT_FOUND" /> : (
+  const outlet = demo && !match ? <Navigate to={base} replace /> : feature && !projectFeatureEnabled(project,feature) ? <Notice error="NOT_FOUND" /> : (
     <Outlet
       context={
         {
@@ -174,7 +174,7 @@ export function ProjectLayout() {
         {project.actions.includes('project.view') && <VisitedStar kind="project" id={project.id} />}
       </div>
       <nav
-        className="tabs"
+        className={demo ? 'tabs demo-project-tabs' : 'tabs'}
         ref={tabRow}
         aria-label={t('projects.projectNav')}
         onFocus={(event) => event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
@@ -189,7 +189,7 @@ export function ProjectLayout() {
             {t(tab.label!)}
           </NavLink>
         ))}
-        <PluginProjectTabs projectId={project.id}/>
+        {!demo && <PluginProjectTabs projectId={project.id}/>}
         {settings[0] && (
           <Link
             className={inSettings ? 'active' : undefined}
@@ -253,11 +253,12 @@ export function ProjectPage({
 export function Overview() {
   const { project } = useOutletContext<ProjectContext>();
   const { t } = useText();
+  const demo = useDemoMode();
   return (
     <>
     {(project.readActions ?? project.actions).includes('issue.view') && <>
       <ProjectSummary />
-      <ProjectInsights key={project.id} projectId={project.id}/>
+      {!demo && <ProjectInsights key={project.id} projectId={project.id}/>}
     </>}
     <section className="panel overview">
       <h2>{t('projects.projectDetails')}</h2>
@@ -302,7 +303,7 @@ export function Overview() {
           </dd>
         </div>
       </dl>
-      <BacklogDraftAction key={project.id} project={project}/>
+      {!demo && <BacklogDraftAction key={project.id} project={project}/>}
     </section>
     </>
   );

@@ -24,6 +24,10 @@ import {OfflineBanner} from '../pwa/OfflineBanner';
 import { ArchiveIssuePath, ProjectArchiveBanner, ShellReadOnly } from './project-archive';
 import {customizableSidebarItem, SidebarPreferences} from '../views/SidebarPreferences';
 import {useNavigationState} from '../views/navigation-state';
+import {DemoBanner, useDemoMode} from '../demo/Demo';
+import {NotificationBell} from '../notifications/NotificationBell';
+
+const demoSections = new Set<SidebarSection>(['allProjects', 'dashboards', 'boards', 'search', 'projects']);
 
 function Sidebar({
   close,
@@ -33,10 +37,11 @@ function Sidebar({
   project?: Project;
 }) {
   const { user, projectVersion } = useSession();
+  const demo = useDemoMode();
   const {sidebar} = useNavigationState();
-  const showProjects = !sidebar || sidebar.sections.includes('projects');
+  const showProjects = demo || !sidebar || sidebar.sections.includes('projects');
   const list = usePages<Project>(user && showProjects ? '/projects' : null, projectVersion);
-  const stars = usePages<Project>(showProjects && user?.actions?.includes('projects.star') ? '/projects?starred=true' : null,projectVersion);
+  const stars = usePages<Project>(!demo && showProjects && user?.actions?.includes('projects.star') ? '/projects?starred=true' : null,projectVersion);
   const favourites = stars.items.filter(item => item.starred);
   const { t } = useText();
   const { pathname } = useLocation();
@@ -45,10 +50,11 @@ function Sidebar({
   const sidebarLinks: Partial<Record<SidebarSection, ReactNode>> = {};
   const extraLinks: ReactNode[] = [];
   for (const item of menus.workspace) {
+    const section = customizableSidebarItem(item.to);
+    if (demo && (!section || !demoSections.has(section))) continue;
     const link = <NavLink end className="side-link" key={item.to} to={item.to}>
       <Icon name={item.icon} />{t(item.label)}
     </NavLink>;
-    const section = customizableSidebarItem(item.to);
     if (section) sidebarLinks[section] = link;
     else extraLinks.push(link);
   }
@@ -70,7 +76,7 @@ function Sidebar({
   return (
     <>
       <div className="side-head">
-        <Logo />
+        <Logo to={demo ? '/boards' : '/'} />
         {close && (
           <button
             className="icon-btn"
@@ -84,15 +90,17 @@ function Sidebar({
       <div className="side-scroll">
         <nav className="side-nav" aria-label={t('workspace.mainNav')}>
           <p className="nav-heading">{t('workspace.workspace')}</p>
-          <SidebarPreferences links={sidebarLinks} />
-          {extraLinks}
-          {hasAction('plugins.request.read',user?.actions) && <NavLink className="side-link" to="/plugins">
-            <Icon name="puzzle" />{t('plugins.apps')}
-          </NavLink>}
-          <SidebarShortcuts project={project} />
+          {demo ? Array.from(demoSections, section => <Fragment key={section}>{sidebarLinks[section]}</Fragment>) : <>
+            <SidebarPreferences links={sidebarLinks} />
+            {extraLinks}
+            {hasAction('plugins.request.read',user?.actions) && <NavLink className="side-link" to="/plugins">
+              <Icon name="puzzle" />{t('plugins.apps')}
+            </NavLink>}
+            <SidebarShortcuts project={project} />
+          </>}
           <Notice error={list.error ?? stars.error} />
         </nav>
-        {menus.administration.length > 0 && (
+        {!demo && menus.administration.length > 0 && (
           <nav className="admin-nav" aria-label={t('workspace.admin')}>
             <p className="nav-heading">{t('workspace.admin')}</p>
             {menus.administration.map(({ group, items }) => (
@@ -143,6 +151,7 @@ export function Shell({
   children?: ReactNode;
 }) {
   const { user, signOut, required } = useSession();
+  const demo = useDemoMode();
   const { t } = useText();
   const { pathname, search, hash } = useLocation();
   const path=pathname+search+hash;
@@ -237,7 +246,7 @@ export function Shell({
                   {f.createSlot}
                 </span>
               ))}
-              {!user.anonymous && features.map((f, i) => <Fragment key={i}>{f.toolbarSlot}</Fragment>)}
+              {!user.anonymous && (demo ? <NotificationBell/> : features.map((f, i) => <Fragment key={i}>{f.toolbarSlot}</Fragment>))}
             </ShellReadOnly.Provider>
             {launch}
           </div>
@@ -250,12 +259,8 @@ export function Shell({
             </summary>
             <div className="popover">
               <p className="menu-user">{user.name}</p>
-              <Link to="/profile">
-                <Icon name="profile" />
-                {t('workspace.profile')}
-              </Link>
-              <InviteMenuLink />
-              <InstallMenu />
+              {!demo && <><Link to="/profile"><Icon name="profile" />{t('workspace.profile')}</Link>
+                <InviteMenuLink /><InstallMenu /></>}
               <WorkspaceHelpLinks enabled={enabled} open={() => showWorkspaceHelp(menu.current,openHelp)}/>
               <button
                 onClick={() => void task.run(signOut)}
@@ -267,10 +272,11 @@ export function Shell({
             </div>
           </details>}
         </header>
-        {!user.anonymous && <OfflineBanner/>}
+        {!user.anonymous && !demo && <OfflineBanner/>}
+        <DemoBanner key={user.id} locale={user.language} />
         <SiteAnnouncement signedIn={!user.anonymous}/>
-        {features.map((feature,index)=><Fragment key={index}>{feature.announcementSlot}</Fragment>)}
-        <SiteOnboarding key={user.id} active={!user.anonymous}/>
+        {!demo && features.map((feature,index)=><Fragment key={index}>{feature.announcementSlot}</Fragment>)}
+        {!demo && <SiteOnboarding key={user.id} active={!user.anonymous}/>}
         <main id="main" tabIndex={-1} ref={main} className="content">
           <Notice {...task} />
           {project?.archived && <ProjectArchiveBanner />}

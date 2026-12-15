@@ -24,12 +24,13 @@ import {
 import { AccessService, Database, EventBus, visibleIssues } from '../../core';
 import {bulkIssueApprovalRequests, bulkIssueCreations, bulkRankUpdates, rankRebalances, bulkTaskEvents, visibleMoveSources, type BulkCompletion, type MovedFrom} from '../../core/issue-event-projection';
 import {networkAllowed,invalidateNetworkPolicy} from '../../core/data-policy';
+import {demoMode} from '../../core/demo-mode';
 import {canUseSiteDuringMaintenance,readSiteMaintenance} from '../../core/site-maintenance';
 import { canReadBoardEvent } from '../boards';
 import {commentEventSnapshotSql, featureModule as IssuesModule, IssueReader, readableCommentEvent} from '../issues';
 import { featureModule as ReportsModule, SavedReportFilterObservations } from '../report';
 import {BulkTaskSockets} from './bulk';
-import {isBrowserOrigin} from './browser-origin';
+import {demoSocketLimit, socketAdmission} from './admission';
 
 type Client = Socket<ProjectClientEvents, ProjectServerEvents>;
 type SocketActor = (socket: Client) => Promise<Actor | null>;
@@ -59,11 +60,7 @@ class ProjectGateway implements OnApplicationBootstrap, OnModuleDestroy {
     const http = this.host.httpAdapter.getHttpServer() as HttpServer;
     const io = (this.io = new Server<ProjectClientEvents, ProjectServerEvents>(
       http,
-      {
-        serveClient: false,
-        allowRequest: (request, accept) =>
-          void networkAllowed(this.db.pool,request).then(ok=>accept(null,ok && isBrowserOrigin(request))).catch(()=>accept(null,false)),
-      },
+      {serveClient:false,...socketAdmission(this.db,this.access,() => this.io?.engine.clientsCount ?? 0)},
     ));
     const bulk = this.bulk = new BulkTaskSockets(this.db.pool, async socket => {
       const actor = await this.current(socket);
@@ -72,7 +69,7 @@ class ProjectGateway implements OnApplicationBootstrap, OnModuleDestroy {
     io.use((socket, next) => {
       void this.identity(socket)
         .then((actor) => {
-          if (!actor) {
+          if (!actor || demoSocketLimit(actor.id,io.sockets.sockets.values())) {
             next(Error('UNAUTHENTICATED'));
             return;
           }
@@ -82,7 +79,7 @@ class ProjectGateway implements OnApplicationBootstrap, OnModuleDestroy {
         .catch(() => next(Error('UNAUTHENTICATED')));
     });
     io.on('connection', (socket) => {
-      bulk.attach(socket);
+      if (!demoMode()) bulk.attach(socket);
       socket.on('user.subscribe', (reply) => {
         if (typeof reply !== 'function') return;
         void this.subscribeUser(socket).then(reply).catch(() => socket.disconnect(true));
@@ -120,7 +117,7 @@ class ProjectGateway implements OnApplicationBootstrap, OnModuleDestroy {
   private async identity(socket: Client,maintenance?: boolean) {
     const {cookie,authorization}=socket.handshake.headers;
     if (authorization) return null;
-    const actor = await (cookie?.split(';').some(part=>part.trim().startsWith('taskcup_session='))
+    const actor = await (demoMode() || cookie?.split(';').some(part=>part.trim().startsWith('taskcup_session='))
       ? this.access.authenticate(cookie,false) : this.access.authenticateVisitor());
     if (actor && (maintenance ?? await readSiteMaintenance(this.db.pool)) &&
       !await canUseSiteDuringMaintenance(this.access,actor)) return null;

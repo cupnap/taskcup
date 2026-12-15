@@ -13,6 +13,9 @@ import {loginIpMode, type LoginRequest} from './login-admission';
 import {oauthResourceCors} from './oauth-cors';
 import {issuer, mcpResource} from './oauth-resources';
 import {readAuthenticatedDocumentBody} from './request-body';
+import {demoMode} from './demo-mode';
+import {demoCredential, DemoRequestLimited} from './demo-request-admission';
+import {demoRoute} from './demo-routes';
 import {preferredRequestLocale} from './request-locale';
 import {isVersionedRestRoute, nativeRestOperation, restNotFound} from './rest-api';
 import {allowsAnonymousRegistration, allowsVisitor, anyProject, isSessionOnly, isReadOnlyRoute, projectScopeResolver, routeAccess} from './routes';
@@ -29,6 +32,29 @@ export class AccessGuard implements CanActivate {
   constructor(@Inject(AccessService) private readonly access: AccessService, @Inject(Database) private readonly db:Database) {}
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<ActorRequest & LoginRequest>();
+    if (!demoMode()) return this.authorizeRequest(context,request,false);
+    const route = demoRoute(request.method,request.route?.path);
+    if (!route) throw new ApiError(403,'FORBIDDEN','Permission denied');
+    const key = demoCredential(request.get('cookie'));
+    try {
+      const uncheckedWrite = route==='write' && key && !this.access.demoRequests!.chargeWrite(key) ? key : undefined;
+      if ((key || route==='public') && !healthProbe(request.method,request.path) &&
+          !(frontendNetworkProbe(request) && await fromTrustedProxy(request))) {
+        const release = await this.access.demoRequests!.acquire(request,key);
+        request.releaseDemoRequest = () => {
+          request.releaseDemoRequest = undefined;
+          release();
+        };
+      }
+      return await this.authorizeRequest(context,request,true,uncheckedWrite);
+    } catch (error) {
+      request.releaseDemoRequest?.();
+      if (error instanceof DemoRequestLimited) error.headers(request.res);
+      throw error;
+    }
+  }
+
+  private async authorizeRequest(context: ExecutionContext, request: ActorRequest & LoginRequest, demo: boolean, writeKey?: string) {
     const handler = context.getHandler();
     if (request.res?.locals.nativeRestExtension && !nativeRestOperation(handler,context.getClass())) throw restNotFound();
     oauthResourceCors(request,handler,context.getClass());
@@ -41,7 +67,7 @@ export class AccessGuard implements CanActivate {
     const ipAddress=()=>address ??= clientAddress(request);
     const safeMethod = ['GET', 'HEAD', 'OPTIONS'].includes(request.method);
     const cookie = request.get('cookie');
-    const admitAddress=(publicRead=false)=>this.access.apiAdmission.acquireIp(
+    const admitAddress=(publicRead=false)=>demo ? Promise.resolve() : this.access.apiAdmission.acquireIp(
       ipAddress,request.res,
       publicRead && safeMethod && cookie ? async()=>!!(await this.access.authenticate(cookie,false)) : undefined,
     );
@@ -137,6 +163,7 @@ export class AccessGuard implements CanActivate {
     if (actor.token && (isSessionOnly(handler, context.getClass()) || ('public' in policy && !readOnly)))
       throw new ApiError(403, 'FORBIDDEN', 'Session required');
     if ('public' in policy) return true;
+    if (writeKey) this.access.demoRequests!.chargeWrite(writeKey);
     const controller = context.getClass();
     const issueId = await this.authorize(request,actor,policy,handler,controller,readOnly,active);
     const revalidate = async () => {

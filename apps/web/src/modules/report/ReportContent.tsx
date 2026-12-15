@@ -425,7 +425,7 @@ export function ReportContent({report, timeZone, tableView, onView, groupIssuePa
   const hasPlot = !!plot?.rows.length && !!plot.series.length;
   const markerDate = plot?.releaseMarkers?.length ? reportDateFormat(text.locale, timeZone, text.regionalFormats).day : null;
   return (
-    <section className="report-surface" aria-labelledby={titleId}>
+    <section className="report-surface" aria-labelledby={titleId} data-report-kind={report.kind}>
       <header className="report-surface-header">
         <h2 id={titleId}>{title}</h2>
         {(hasPlot || report.kind === 'distribution' && report.rows.length > 0) && (

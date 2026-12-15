@@ -21,6 +21,7 @@ import {useSitePresentation} from './modules/admin-settings/presentation';
 import {clearEditorCaches} from './modules/editor/api';
 import {forgetQueryHistory} from './modules/query/history-storage';
 import {forgetCommentDrafts} from './ui/editor/drafts';
+import {useOfflineEnabled} from './modules/demo/Demo';
 
 type SessionUser=User & {anonymous?:true};
 type Session = {
@@ -122,6 +123,7 @@ export function SessionProvider({children,sessionIndependent = false,renderError
   setupCode?:string;
 }) {
   const {user,setUser,setUserState,signedInRevision} = useDeviceSession();
+  const offline = useOfflineEnabled();
   const [authLanguage, setAuthLanguage] = useState(storedAuthLanguage);
   const [setupLanguage, setSetupLanguage] = useState<Locale>();
   const [required, setRequired] = useState(false);
@@ -225,7 +227,7 @@ export function SessionProvider({children,sessionIndependent = false,renderError
   useEffect(() => {
     refreshSite();
   }, [signedInId, refreshSite]);
-  useEffect(() => signedInId ? watchOffline(signedInId) : undefined, [signedInId]);
+  useEffect(() => signedInId && offline ? watchOffline(signedInId) : undefined, [signedInId,offline]);
   const retrySession = ()=>retry(value=>value+1);
   return (
     <Language value={language} timeZone={timeZone} regionalFormats={regionalFormats}

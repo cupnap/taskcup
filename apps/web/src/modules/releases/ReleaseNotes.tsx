@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { releaseNotesQuerySchema, type ReleaseNotes as Notes } from '@taskcup/shared';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { Field, Loading, Notice } from '../../ui/components';
 import { useResource } from '../../ui/hooks';
@@ -8,6 +9,7 @@ import { IssueDialog } from '../issues/common';
 
 export function ReleaseNotes({endpoint,projectId,versionId,close}: {endpoint:string;projectId:string;versionId:string;close:()=>void}) {
   const {t} = useText();
+  const demo = useDemoMode();
   const [format, setFormat] = useState<Notes['format']>('text');
   const notes = useResource<Notes>(endpoint + '/notes?' + new URLSearchParams({format}));
   function save() {
@@ -35,7 +37,7 @@ export function ReleaseNotes({endpoint,projectId,versionId,close}: {endpoint:str
         {!notes.data && !notes.error && <Loading />}
         {notes.data && <textarea aria-label={t('releases.notes')} value={notes.data.content}
           className="release-notes-preview" readOnly rows={12} />}
-        <AiReleaseDraft projectId={projectId} versionId={versionId}/>
+        {!demo && <AiReleaseDraft projectId={projectId} versionId={versionId}/>}
         <div className="button-row">
           <button className="btn primary" type="button" disabled={!notes.data} onClick={save}>{t('releases.saveNotes')}</button>
           <button className="btn" type="button" onClick={close}>{t('issues.close')}</button>

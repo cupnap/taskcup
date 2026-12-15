@@ -4,6 +4,7 @@ import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dashboardWidgetSchema, idSchema, queryFilterShareSchema, systemDashboardId, type Dashboard, type DashboardCreate, type DashboardUpdate, type DashboardWidget } from '@taskcup/shared';
 import { command } from '../../client';
+import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
 import { useSession } from '../../session';
 import { Loading, Notice } from '../../ui/components';
@@ -183,6 +184,7 @@ function DashboardView({
   toggleDefault?: () => void; toggleFavorite?: () => void; refresh: (updated?: Dashboard) => void; remove: () => void;
   picker?: ReactNode; create?: () => void; copy?: () => void;
 }) {
+  const demo = useDemoMode();
   const { number, t } = useText();
   const task = useTask();
   const {results, retry} = useDashboardData(dashboard, refresh);
@@ -286,7 +288,7 @@ function DashboardView({
               </>
             ) : (
               <>
-                <AnalyticsExport path={dashboardDetail(dashboard.id) + '/export'} dashboard />
+                {!demo && <AnalyticsExport path={dashboardDetail(dashboard.id) + '/export'} dashboard />}
                 {canEdit && <button key="configure-dashboard" className="btn" type="button" onClick={startEdit}>
                   <Icon name="settings" />{t('dashboard.edit')}
                 </button>}
@@ -374,21 +376,21 @@ function DashboardView({
     </>
   );
 }
-
 export function Dashboards({administration = false}: {administration?: boolean}) {
   const { t } = useText();
   const { user } = useSession();
   const navigate = useNavigate();
   const { dashboardId } = useParams();
+  const demo = useDemoMode();
   const [listVersion, setListVersion] = useState(0);
   const [creating, setCreating] = useState(false);
   const [copying, setCopying] = useState(false);
   const [optimistic, setOptimistic] = useState<Dashboard>();
   const task = useTask();
   const allowed = user?.actions?.includes(administration ? 'dashboard.system.manage' : 'dashboard.view') ?? false;
-  const manage = !administration && (user?.actions?.includes('dashboard.manage') ?? false);
-  const list = usePages<Dashboard>(allowed && !administration ? dashboardPath : null, listVersion);
-  const favorites = usePages<Dashboard>(allowed && !administration ? dashboardFavoritesPath : null, listVersion);
+  const manage = !demo && !administration && (user?.actions?.includes('dashboard.manage') ?? false);
+  const list = usePages<Dashboard>(!demo && allowed && !administration ? dashboardPath : null, listVersion);
+  const favorites = usePages<Dashboard>(!demo && allowed && !administration ? dashboardFavoritesPath : null, listVersion);
   const preferred = useDashboardDefault(allowed && !administration);
   const fallback = preferred.data?.id ?? (preferred.data || preferred.error ? systemDashboardId : undefined);
   const selection = administration ? systemDashboardId : dashboardId ?? fallback;
@@ -451,7 +453,7 @@ export function Dashboards({administration = false}: {administration?: boolean})
       <Notice error={task.error ?? list.error ?? favorites.error ?? preferred.error} />
       {dashboard ? (
         <DashboardView key={dashboard.id} dashboard={dashboard} label={displayName(dashboard)} canEdit={canEdit}
-          picker={administration ? undefined : chooseDashboard} create={manage ? () => setCreating(true) : undefined}
+          picker={demo || administration ? undefined : chooseDashboard} create={manage ? () => setCreating(true) : undefined}
           isDefault={preferred.data?.id === dashboard.id} busy={task.busy} refresh={refresh}
           copy={manage ? () => setCopying(true) : undefined}
           toggleFavorite={manage ? () => {
@@ -482,7 +484,7 @@ export function Dashboards({administration = false}: {administration?: boolean})
           {list.loaded && preferred.data && !selection && <div className="dashboard-empty"><Icon name="grid" /><h2>{t('dashboard.empty')}</h2>{manage && <p>{t('dashboard.emptyHint')}</p>}</div>}
         </>
       )}
-      {!administration && <PluginSlots slot="dashboard.widget"/>}
+      {!demo && !administration && <PluginSlots slot="dashboard.widget"/>}
       {creating && <NewDashboard close={() => setCreating(false)} created={id => {
         setCreating(false);
         refresh();

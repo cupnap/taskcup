@@ -1,4 +1,5 @@
 import type { WebFeature } from '../../feature';
+import {DemoWorkflow} from './DemoWorkflow';
 import { WorkflowEditor } from './editor';
 import {ProjectApprovals} from './approvals';
 import { WorkflowSchemesPage } from './scheme-admin';
@@ -13,6 +14,8 @@ export default {
     permission: 'workflow.admin', order: 53, icon: 'workflow',
   }],
   projectPages: [
+    {path:'workflow',label:'workflow.tab',order:53,icon:'workflow',element:<DemoWorkflow />},
+
     {
       path: 'approvals',
       label: 'workflow.approvals',

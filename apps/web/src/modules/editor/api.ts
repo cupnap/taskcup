@@ -4,6 +4,7 @@ import {
 } from '@taskcup/shared';
 import { get, page, RequestError } from '../../client';
 import { projectCache } from './cache';
+import {useDemoMode} from '../demo/Demo';
 
 export const settingsPath = (projectId: string) => '/projects/' + encodeURIComponent(projectId) + '/editor-settings';
 export const templatesPath = (projectId: string) => '/projects/' + encodeURIComponent(projectId) + '/checklist-templates';
@@ -57,5 +58,5 @@ export function useFieldRenderer(projectId: string, field: EditorField): EditorR
 }
 
 export function useChecklistTemplates(projectId: string): ChecklistTemplate[] {
-  return useProjectValue(checklistTemplatesCache, projectId, noTemplates);
+  return useProjectValue(checklistTemplatesCache, useDemoMode() ? '' : projectId, noTemplates);
 }

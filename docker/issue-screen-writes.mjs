@@ -59,7 +59,7 @@ const writerCallers = new Map([
   ['writeStatus', new Set(['modules/issues/create.ts', 'modules/issues/service.ts', 'modules/issues/transition.ts'])],
   ['setIssueComponents', new Set(['modules/components/issue-extension.ts'])],
   ['restoreIssueComponentsFrom', new Set(['modules/site-export/project-stream-install.ts'])],
-  ['restoreIssueVersionsFrom', new Set(['modules/site-export/project-stream-install.ts'])],
+  ['restoreIssueVersionsFrom', new Set(['modules/site-export/project-stream-install.ts', 'modules/demo/seed.ts'])],
   ['restoreCustomFieldValuesFrom', new Set(['modules/site-export/project-stream-install.ts'])],
   ['moveVersionMembers', new Set(['modules/releases/transfer.ts'])],
   ['moveKanbanVersionBatch', new Set(['modules/releases/transfer.ts'])],
@@ -71,9 +71,15 @@ const writerCallers = new Map([
 
 const table = String.raw`(?:\w+\s*\.\s*|"[^"]+"\s*\.\s*)?"?(\w+)"?`;
 const mutation = new RegExp(
-  String.raw`\b(?:insert\s+into|update|delete\s+from|merge\s+into|truncate(?:\s+table)?)\s+(?:only\s+)?${table}|\bcopy\s+${table}(?:\s*\([^)]*\))?\s+from\b`,
+  String.raw`\b(insert\s+into|update|delete\s+from|merge\s+into|truncate(?:\s+table)?)\s+(?:only\s+)?${table}|\bcopy\s+${table}(?:\s*\([^)]*\))?\s+from\b`,
   'gi',
 );
+
+// First-run demo rows are fixed fixtures scoped to a newly provisioned project.
+const demoFixtureInserts = new Map([
+  ['issues', 'modules/demo/seed-work.ts'],
+  ['issue_components', 'modules/demo/seed.ts'],
+]);
 
 const keyName = (key, computed) => key.type === 'Literal' ? key.value : !computed && key.name;
 
@@ -86,8 +92,9 @@ export const issueScreenWrites = {
     const file = context.filename.split('/apps/api/src/').pop();
     function inspectSql(node, value) {
       if (typeof value !== 'string') return;
-      for (const [, written, copied] of value.replace(/\/\*[\s\S]*?\*\/|--[^\n]*/g, ' ').matchAll(mutation)) {
+      for (const [, command, written, copied] of value.replace(/\/\*[\s\S]*?\*\/|--[^\n]*/g, ' ').matchAll(mutation)) {
         const table = (written ?? copied).toLowerCase();
+        if (demoFixtureInserts.get(table) === file && command?.toLowerCase().startsWith('insert')) continue;
         if (sqlOwners.has(table) && !sqlOwners.get(table).has(file)) {
           context.report({node, messageId: 'sql', data: {table}});
           return;

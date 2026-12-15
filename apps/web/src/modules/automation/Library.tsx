@@ -1,11 +1,14 @@
+import {Navigate,useOutletContext} from 'react-router-dom';
 import {useState} from 'react';
 import {automationRuleBundleSchema,type automationTemplateSchema,type AutomationInput,type AutomationRule} from '@taskcup/shared';
 import {command,get,RequestError} from '../../client';
 import {useText} from '../../i18n';
-import {EmptyState,Loading,Notice} from '../../ui/components';
+import {Badge,EmptyState,Loading,Notice} from '../../ui/components';
 import {FilePicker} from '../../ui/FilePicker';
 import {useResource,useTask} from '../../ui/hooks';
 import {Icon} from '../../ui/icon';
+import {useDemoMode} from '../demo/Demo';
+import type {ProjectContext} from '../projects/Detail';
 import {IssueDialog} from '../issues/common';
 import {useWords,type Key} from './controls';
 
@@ -18,9 +21,20 @@ const templateLabels={
 } satisfies Record<string,{name:Key;hint:Key;body?:Key}>;
 type Template=ReturnType<typeof automationTemplateSchema.parse>;
 
-export function Templates({base,choose}:{base:string;choose:(input:AutomationInput)=>void}) {
+export function AutomationExamples() {
+  const {base} = useOutletContext<ProjectContext>();
+  const demo = useDemoMode();
+  const w = useWords();
+  if (!demo) return <Navigate to={base} replace />;
+  return <section className="automation-page">
+    <header className="automation-heading"><h2>{w('title')}</h2></header>
+    <Templates path={base+'/automation/examples'}/>
+  </section>;
+}
+
+export function Templates({path,choose}:{path:string;choose?:(input:AutomationInput)=>void}) {
   const w=useWords();
-  const templates=useResource<Template[]>(base+'/templates');
+  const templates=useResource<Template[]>(path);
   return <div className="automation-templates">
     <Notice error={templates.error}/>{!templates.data&&!templates.error&&<Loading/>}
     {templates.data?.length===0&&<EmptyState icon="template" title={w('templateEmpty')} hint={w('templateEmptyHint')}/>}
@@ -34,13 +48,13 @@ export function Templates({base,choose}:{base:string;choose:(input:AutomationInp
         const trigger=rule.trigger.kind==='manual'&&id==='manual-note'
           ?{...rule.trigger,inputs:rule.trigger.inputs.map(input=>({...input,label:w('templateNote')}))}
           :rule.trigger;
-        choose({...rule,name,steps,trigger,enabled:true});
+        choose?.({...rule,name,steps,trigger,enabled:true});
       }
       return <article key={id} className="automation-template">
         <div className="automation-rule-icon"><Icon name="template"/></div>
         <h3>{name}</h3>
         {labels&&<p>{w(labels.hint)}</p>}
-        <button className="btn" type="button" onClick={useTemplate}>{w('useTemplate')}</button>
+        {choose ? <button className="btn" type="button" onClick={useTemplate}>{w('useTemplate')}</button> : <Badge text={w('disabled')}/>}
       </article>;
     })}
   </div>;

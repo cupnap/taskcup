@@ -75,11 +75,10 @@ export function IssueStatusPill({status}: {status: IssueStatus}) {
 }
 
 export function IssueTypeBadge({type}: {type: IssueType}) {
+  const icon = issueConfigIcon(type.icon, type.epic ? 'bolt' : type.subtask ? 'copy' : 'checkSquare');
   const kind = type.epic ? 'epic' : type.subtask ? 'subtask' :
-    type.name === 'История' || type.name === 'Story' ? 'story' :
-    type.name === 'Баг' || type.name === 'Bug' ? 'bug' : 'task';
-  const icons = {epic: 'bolt', story: 'bookmark', task: 'checkSquare', bug: 'bug', subtask: 'copy'} as const;
-  return <span className="issue-type" data-type={kind}><Icon name={issueConfigIcon(type.icon, icons[kind])} />{type.name}</span>;
+    icon === 'bookmark' ? 'story' : icon === 'bug' ? 'bug' : 'task';
+  return <span className="issue-type" data-type={kind}><Icon name={icon} />{type.name}</span>;
 }
 
 export function IssuePriorityBadge({priority}: {priority: IssuePriority}) {

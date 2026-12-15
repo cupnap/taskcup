@@ -5,6 +5,7 @@ import type { PoolClient } from 'pg';
 import type { IssueConnection } from '../issues';
 import { AccessService, ApiError, Database, intersectReadScopes, visibleDocumentIssueRows, visibleIssueSet, visibleIssues, visibleSearchIssues } from '../../core';
 import { guestDirectoryFilter } from '../../core/guest-access';
+import {demoMode} from '../../core/demo-mode';
 import {constantText, localeSql} from '../../core/issue-constant-text';
 import { queryPage } from '../../core/pagination';
 import { globalSearch, hydrateSearchPage } from './fulltext';
@@ -890,7 +891,7 @@ export class QueryService {
       const fieldAudience = audience ?? await this.audience(client, actor, new Map([[f.name, f]]));
       const param = '$' + values.push(prefix);
       let viewer: string | undefined;
-      const guestScope = actor.guest ? (person: string) => {
+      const guestScope = actor.guest || demoMode() ? (person: string) => {
         viewer ??= '$' + values.push(actor.id);
         return guestDirectoryFilter(viewer, person);
       } : undefined;
@@ -915,7 +916,7 @@ export class QueryService {
     const related = f.relatedIssues ? ', related_visible AS NOT MATERIALIZED (SELECT * FROM visible)' : '';
     const param = '$' + values.push(prefix);
     const person = new Map([['assignee', 'a'], ['reporter', 'u'], ['creator', 'creator']]).get(f.name);
-    const guestPeople = person && actor.guest ? 'AND ' + guestDirectoryFilter('$' + values.push(actor.id), person + '.id') : '';
+    const guestPeople = person && (actor.guest || demoMode()) ? 'AND ' + guestDirectoryFilter('$' + values.push(actor.id), person + '.id') : '';
     if (person) {
       const sql = `WITH visible AS NOT MATERIALIZED (${scope.sql})${related}
         SELECT DISTINCT ${person}.id::text AS value,${label} AS label ${from}

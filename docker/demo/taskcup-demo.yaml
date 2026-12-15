@@ -1,0 +1,289 @@
+# Save this file as taskcup-demo.yaml. Set TASKCUP_VERSION to a release with demo support
+# and APP_ORIGIN to the public HTTPS origin, then run docker compose -f taskcup-demo.yaml up -d.
+# Route an HTTPS proxy or Cloudflare Tunnel to http://127.0.0.1:8082, preserving the public Host.
+# Set TASKCUP_DEMO_PROXY_CIDR to that proxy's single address as seen by Caddy (the Docker bridge
+# gateway /32 for a host proxy). The proxy must overwrite X-Forwarded-For with the verified client IP.
+# For a Cloudflare-only tunnel, set TASKCUP_DEMO_CLIENT_IP_HEADER=CF-Connecting-IP instead.
+# Disable proxy caching and access logs for this origin. Loopback port override: TASKCUP_DEMO_PORT.
+# Defaults: 600 live visits, 30 minutes idle, 12 hours total.
+# When full, the oldest visit idle for at least 8 minutes makes room for a new visitor.
+# Override with TASKCUP_DEMO_CAPACITY, TASKCUP_DEMO_IDLE_SECONDS, TASKCUP_DEMO_LIFETIME_SECONDS.
+# Upgrade by changing TASKCUP_VERSION. For a fresh demo, run docker compose -f taskcup-demo.yaml down -v.
+
+x-logging: &logging
+  driver: local
+  options: {max-size: 4m, max-file: '2'}
+
+x-restricted: &restricted
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ['/tmp:mode=1777,size=64m']
+  pids_limit: 96
+  logging: *logging
+
+x-api: &api
+  <<: *restricted
+  image: ${TASKCUP_API_IMAGE:-ghcr.io/cupnap/taskcup-api:${TASKCUP_VERSION:?Set a release with demo support}}
+  entrypoint:
+    - sh
+    - -ec
+    - |
+      set -a
+      . /run/taskcup/config/api/settings
+      set +a
+      exec /bin/sh /app/api-entrypoint.sh "$$@"
+    - taskcup
+  volumes:
+    - config:/run/taskcup:ro
+
+services:
+  secrets:
+    <<: *restricted
+    image: alpine/openssl:3.5.6@sha256:87adbe7a8c904b825b9068d5a4060799b1e8280c67a64684f72cef376f627a46
+    network_mode: none
+    user: '0:0'
+    cap_add: [CHOWN]
+    mem_limit: 96m
+    cpus: 0.05
+    volumes:
+      - config:/run/taskcup
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        umask 077
+        cd /run/taskcup
+        exec 9>.lock
+        flock -x 9
+        if [ -d config ]; then exit 0; fi
+        rm -rf -- .staged.*
+        staged=$$(mktemp -d .staged.XXXXXXXX)
+        trap 'rm -rf -- "$$staged"' EXIT
+        mkdir "$$staged/api" "$$staged/db"
+        openssl rand -hex 32 > "$$staged/db/postgres.password"
+        openssl rand -hex 32 > "$$staged/db/api.password"
+        openssl req -x509 -nodes -newkey rsa:3072 -days 3650 -subj /CN=postgres \
+          -addext subjectAltName=DNS:postgres -keyout "$$staged/db/server.key" \
+          -out "$$staged/server.crt" >/dev/null 2>&1
+        chmod 0644 "$$staged/server.crt"
+        {
+          printf "DATABASE_URL='postgresql://taskcup:%s@postgres:5432/taskcup?sslmode=verify-full&sslrootcert=/run/taskcup/config/server.crt'\n" \
+            "$$(cat "$$staged/db/api.password")"
+          printf 'TASKCUP_SECRET_ACTIVE_KEY=v1\nTASKCUP_SECRET_KEYS=v1:%s\n' "$$(openssl rand -base64 32)"
+        } > "$$staged/api/settings"
+        chmod 0750 "$$staged/api"
+        chmod 0640 "$$staged/api/settings"
+        chmod 0711 "$$staged"
+        chgrp -R 1000 "$$staged/api"
+        sync -f "$$staged"
+        mv -T -- "$$staged" config
+        sync -f .
+    command: []
+
+  postgres:
+    image: ${TASKCUP_POSTGRES_IMAGE:-ghcr.io/cupnap/taskcup-postgres:${TASKCUP_VERSION:?Set a release with demo support}}
+    init: true
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    mem_limit: 960m
+    cpus: 0.95
+    pids_limit: 96
+    shm_size: 192m
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+    entrypoint: [taskcup-postgres-tls]
+    command:
+      - -c
+      - max_connections=48
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - jit=off
+      - -c
+      - autovacuum_naptime=10s
+      - -c
+      - autovacuum_vacuum_scale_factor=0.05
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: taskcup
+      POSTGRES_PASSWORD_FILE: /run/taskcup/config/db/postgres.password
+      TASKCUP_POSTGRES_APP_PASSWORD_FILE: /run/taskcup/config/db/api.password
+      TASKCUP_POSTGRES_CERT_FILE: /run/taskcup/config/server.crt
+      TASKCUP_POSTGRES_KEY_FILE: /run/taskcup/config/db/server.key
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+    volumes:
+      - database:/var/lib/postgresql/data
+      - config:/run/taskcup:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD, taskcup-postgres-health]
+      interval: 5s
+      timeout: 4s
+      retries: 36
+
+  migrate:
+    <<: *api
+    mem_limit: 576m
+    cpus: 0.15
+    environment:
+      NODE_OPTIONS: --max-old-space-size=384
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [node, apps/api/dist/migrate.js, --maintenance]
+    networks: [database]
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 0.80
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      - TASKCUP_DEMO=1
+      - APP_ORIGIN=${APP_ORIGIN:?Set the public HTTPS origin}
+      - COOKIE_SECURE=true
+      - TRUSTED_PROXY_HOST=edge
+      - NODE_OPTIONS=--max-old-space-size=1024
+      - DATABASE_POOL_SIZE=8
+      - TASKCUP_DEMO_CAPACITY
+      - TASKCUP_DEMO_IDLE_SECONDS
+      - TASKCUP_DEMO_LIFETIME_SECONDS
+      - TASKCUP_DEMO_PER_ADDRESS
+      - TASKCUP_DEMO_STARTS_PER_MINUTE
+      - TASKCUP_DEMO_WRITES
+    command: [node, apps/api/dist/main.js]
+    tmpfs: ['/tmp:mode=1777,size=64m', '/var/lib/taskcup/attachments:uid=1000,gid=1000,mode=0700,size=8m']
+    networks: [database, backend]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/demo?lang=en',{signal:AbortSignal.timeout(2000)}).then(async r=>process.exit(r.ok&&(await r.json()).language==='en'?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  web:
+    <<: *restricted
+    image: ${TASKCUP_WEB_IMAGE:-ghcr.io/cupnap/taskcup-web:${TASKCUP_VERSION:?Set a release with demo support}}
+    restart: unless-stopped
+    mem_limit: 224m
+    cpus: 0.15
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
+      TASKCUP_ADMISSION_ORIGIN: http://edge:8081
+      TASKCUP_ASSET_DIR: /app/dist/assets
+    networks: [frontend]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/healthz',{signal:AbortSignal.timeout(2000)}).then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  edge:
+    <<: *restricted
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    mem_limit: 160m
+    cpus: 0.10
+    tmpfs: ['/tmp:mode=1777,size=64m', '/config:size=8m', '/data:size=8m']
+    ulimits: {nofile: 3072}
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
+      GOMEMLIMIT: 96MiB
+      TASKCUP_DEMO_PROXY_CIDR: ${TASKCUP_DEMO_PROXY_CIDR:-127.0.0.1/32}
+      TASKCUP_DEMO_CLIENT_IP_HEADER: ${TASKCUP_DEMO_CLIENT_IP_HEADER:-X-Forwarded-For}
+    ports:
+      - '127.0.0.1:${TASKCUP_DEMO_PORT:-8082}:8080'
+    networks: [ingress, frontend, backend]
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        TASKCUP_DEMO_HOST=$${APP_ORIGIN#https://}
+        export TASKCUP_DEMO_HOST=$${TASKCUP_DEMO_HOST%%:*}
+        cat >/tmp/Caddyfile <<'CADDY'
+        {
+          admin off
+          persist_config off
+          log {
+            output discard
+          }
+          servers {
+            trusted_proxies static {$$TASKCUP_DEMO_PROXY_CIDR}
+            trusted_proxies_strict
+            client_ip_headers {$$TASKCUP_DEMO_CLIENT_IP_HEADER}
+            timeouts {
+              read_header 5s
+              read_body 15s
+              idle 30s
+            }
+            max_header_size 32KB
+          }
+        }
+
+        (forward) {
+          header_up -Forwarded
+          header_up -X-Forwarded-Host
+          header_up -X-Forwarded-Port
+          header_up -X-Taskcup-Network-Probe
+          header_up -X-Taskcup-Directory-*
+          header_up -CF-Connecting-IP
+          header_up X-Forwarded-For {client_ip}
+          header_up X-Forwarded-Proto https
+        }
+
+        http://:8080 {
+          @other not host {$$TASKCUP_DEMO_HOST}
+          @admission path_regexp (?i)^/api/policies/admission/?$
+          @api path_regexp (?i)^/(api|rest|mcp|metrics|socket[.]io|[.]well-known)(/|$)
+          route {
+            header X-Robots-Tag "noindex, nofollow"
+            respond @other 421
+            respond @admission 403
+            request_body {
+              max_size 256KB
+            }
+            reverse_proxy @api api:3000 {
+              import forward
+              header_down Cache-Control no-store
+            }
+            reverse_proxy web:8080 {
+              import forward
+              header_down Content-Security-Policy "img-src 'self' data: blob: https:" "img-src 'self' data: blob:"
+            }
+          }
+        }
+
+        http://:8081 {
+          @private {
+            method GET HEAD
+            path_regexp (?i)^/api/(status|policies/admission)/?$
+          }
+          route {
+            reverse_proxy @private api:3000 {
+              header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+              header_up X-Taskcup-Network-Probe 1
+            }
+            respond 403
+          }
+        }
+        CADDY
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    command: []
+
+networks:
+  ingress: {}
+  database: {internal: true}
+  backend: {internal: true}
+  frontend: {internal: true}
+
+volumes:
+  config:
+  database:

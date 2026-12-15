@@ -6,7 +6,7 @@ import type {BoardProject} from './api';
 
 type CardAction = Extract<Action, 'board.rank' | 'issue.edit' | 'issue.assign' | 'issue.comment' | 'permissions.security'> | BulkChangeAction;
 
-export function useBoardCardScope(board: Board, project: BoardProject, revision: number) {
+export function useBoardCardScope(board: Board, project: BoardProject, revision: number, readOnly = false) {
   const [lookup, setLookup] = useState<{key: string; actions: Map<string, Action[]>}>();
   const key = board.id + ':' + project.id + ':' + revision;
   const requests = useMemo(() => ({pending:new Set<string>(), active:true}), [key]);
@@ -21,7 +21,7 @@ export function useBoardCardScope(board: Board, project: BoardProject, revision:
   }, [requests]);
 
   const watch = useCallback((issues: readonly BoardIssue[]) => {
-    if (!board.filterId) return;
+    if (readOnly || !board.filterId) return;
     for (const id of new Set(issues.map(projectOf))) {
       if (!id || id === project.id || requests.pending.has(id)) continue;
       requests.pending.add(id);
@@ -32,7 +32,7 @@ export function useBoardCardScope(board: Board, project: BoardProject, revision:
         }));
       }, () => undefined);
     }
-  }, [board.filterId, key, project.id, projectOf, requests]);
+  }, [board.filterId, key, project.id, projectOf, readOnly, requests]);
 
   function actionsFor(issue:BoardIssue) {
     const id = projectOf(issue);
@@ -40,13 +40,13 @@ export function useBoardCardScope(board: Board, project: BoardProject, revision:
   }
 
   function allows(action:CardAction,issue:BoardIssue) {
-    return actionsFor(issue)?.includes(action) ?? false;
+    return !readOnly && !!actionsFor(issue)?.includes(action);
   }
 
   return {
     watch, allows,
-    any: (action: CardAction) => project.actions.includes(action) ||
-      [...(known?.values() ?? [])].some(actions => actions.includes(action)),
+    any: (action: CardAction) => !readOnly && (project.actions.includes(action) ||
+      [...(known?.values() ?? [])].some(actions => actions.includes(action))),
     version: (issue: BoardIssue) => !!project.id && projectOf(issue) === project.id && allows('issue.edit', issue),
     bulk: (issue: BoardIssue) => canBulkChange(action => allows(action, issue)),
   };

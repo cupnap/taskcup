@@ -13,6 +13,7 @@ import type { Request, Response } from 'express';
 import { ZodError, type ZodTypeAny, type output } from 'zod';
 import type { DatabaseFailure } from './diagnostics/logging';
 import {errorLocale, publicRequestLocale, sessionErrorLocale} from './request-locale';
+import type {ActorRequest} from './access';
 
 function apiMessage(source:string, locale:AppLocale | undefined) {
   // Isolated workers serialize ApiError without rendering localized HTTP responses.
@@ -192,7 +193,8 @@ export function sendScimError(res:Response,status:number,detail:string,scimType?
 export class ApiFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void | Promise<void> {
     const res = host.switchToHttp().getResponse<Response>();
-    const req = host.switchToHttp().getRequest<Request & {actor?:Actor}>();
+    const req = host.switchToHttp().getRequest<ActorRequest>();
+    req.releaseDemoRequest?.();
     if (isScimPath(req.path)) {
       const status = error instanceof ZodError ? 400 : statusOf(error);
       const body = error instanceof ApiError
