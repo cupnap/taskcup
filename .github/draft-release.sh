@@ -92,7 +92,8 @@ fi
 bash "$script_dir/check-release-ref.sh"
 draft=$(get_draft)
 if [[ $(jq -r '.name' <<< "$draft") != "$ready_title" ]]; then
-  gh api --method PATCH "$api/$id" -f name="$ready_title" >/dev/null
+  gh api --method PATCH "$api/$id" -f tag_name="$tag" -f name="$ready_title" >/dev/null
+  get_draft >/dev/null
 fi
 printf 'Draft %s is ready to publish. All %s asset names and SHA-256 digests verified.\n' \
   "$tag" "${#files[@]}" >> "$GITHUB_STEP_SUMMARY"
