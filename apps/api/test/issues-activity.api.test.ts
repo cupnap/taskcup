@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { until } from './fixtures/webhooks';
-import type {
-  Issue,
-  IssueActivityItem,
-  IssueComment,
-  IssueHistory,
-  IssueOptions,
-  IssueWatchState,
-  Page,
+import {
+  documentLimits,
+  type Issue,
+  type IssueActivityItem,
+  type IssueComment,
+  type IssueHistory,
+  type IssueOptions,
+  type IssueWatchState,
+  type Page,
 } from '@taskcup/shared';
 import { allowViewerAssignment, issueFixture, rejected, response } from './issues-fixture';
 
@@ -190,7 +191,7 @@ test('activity endpoints hide private issues and reject invalid and unrelated in
     await rejected(await request(member, '/issues/SHIP-950/' + segment), 404, 'NOT_FOUND');
     await rejected(await request(member, '/issues/invalid/' + segment), 400, 'INVALID_INPUT');
   }
-  for (const body of [{ body: '' }, { body: ' \n\t' }, { body: 'Неверный\0текст' }, { body: 'ж'.repeat(20001) }]) {
+  for (const body of [{ body: '' }, { body: ' \n\t' }, { body: 'Неверный\0текст' }, { body: 'ж'.repeat(documentLimits.maxText + 1) }]) {
     await rejected(await request(member, url, 'POST', body), 400, 'INVALID_INPUT');
   }
   await rejected(await request(member, url + '?limit=-3'), 400, 'INVALID_INPUT');

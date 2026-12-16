@@ -60,7 +60,8 @@ registerIssueExtension({
     screenFields: Object.keys,
     async canSkipBatchSave({client},{projectId,typeId},values) {
       return values.every(value => !Object.keys(value).length) &&
-        !(await applicableFields(client,projectId,typeId,true,true)).length;
+        (await applicableFields(client,projectId,typeId,true,true)).every(field=>
+          !field.required && field.defaultValue==null && !field.pluginType?.valueExpression);
     },
     async save(tx, issue, values, actor, access) {
       const changes = await saveValues(tx, issue, values, actor, access, true);
@@ -125,7 +126,7 @@ async function moveProjectCustomFields(tx: Transaction, issues: readonly IssueSu
   return history;
 }
 
-async function storeProjectFieldChanges(client: IssueConnection, changes: StoredChange[]) {
+export async function storeProjectFieldChanges(client: IssueConnection, changes: StoredChange[]) {
   const removed = changes.filter(change=>change.value===null).map(({issueId,field})=>({issueId,fieldId:field.id}));
   if (removed.length) await client.query(`DELETE FROM customfield_values v USING
     jsonb_to_recordset($1::jsonb) x("issueId" uuid,"fieldId" uuid)

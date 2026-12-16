@@ -10,7 +10,7 @@ import {requireFieldsOnScreen, requireScreenValues, submittedScreenFields} from 
 import {lockIssueConfiguration, lockProjectIssueConfiguration} from '../../core/issue-configuration';
 import {requireSiteFeature} from '../../core/site-settings';
 import { addIssueWatchers } from './changes';
-import { IssueCreator, type IssueCreationOptions } from './create';
+import { IssueCreator, type ImportCreation, type IssueCreationOptions } from './create';
 import { IssueFieldWrites, issueFields, mergeTransitionChanges } from './field-writes';
 import { IssueHierarchy } from './hierarchy';
 import { IssueLinks } from './links';
@@ -91,8 +91,16 @@ export class Issues {
     return result;
   }
 
-  createImportBatch(tx:Transaction,actor:Actor,projectId:string,items:readonly {id:string;body:unknown}[]) {
+  createImportBatch(tx:Transaction,actor:Actor,projectId:string,items:readonly ImportCreation[]) {
     return this.creator.createImportBatch(tx,actor,projectId,items);
+  }
+
+  async updateImportedReporter(tx:Transaction,actor:Actor,scope:{id:string;projectId:string},authorId:string,externalName:string|null) {
+    await this.access.requireProject(actor,'issue.edit',scope.projectId,tx.client,scope.id,'write');
+    await tx.client.query(`UPDATE issues SET author_id=$3,external_author=$4,updated_at=clock_timestamp()
+      WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL AND archived_at IS NULL AND security_level_id IS NULL
+        AND (author_id,external_author) IS DISTINCT FROM ($3::uuid,$4::text)`,
+    [scope.id,scope.projectId,authorId,externalName]);
   }
 
   async createInTransaction(tx: Transaction, actor: Actor, projectId: string, body: unknown,

@@ -1,0 +1,21 @@
+services:
+  peer-fixture:
+    image: taskcup-workspace:pnpm10-node22
+    pull_policy: never
+    init: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}:/certs:ro
+    command: ["pnpm", "--filter", "@taskcup/api", "exec", "tsx", "test/fixtures/project-source-e2e.ts"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(9443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  api:
+    volumes:
+      - ${MAIL_TEST_PKI:?Set MAIL_TEST_PKI}/ca.pem:/certs/ca.pem:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem

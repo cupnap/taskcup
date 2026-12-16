@@ -1,5 +1,5 @@
 import { boardIdSchema, storyPointsSchema, tokenAllows, type Actor, type IssueListGroupValue, type IssueSummary } from '@taskcup/shared';
-import type { AccessService } from '../../core';
+import type { AccessService,Transaction } from '../../core';
 import { registerIssueExtension, type IssueConnection } from '../issues';
 import { sprintHistoryProject } from './history-backfill';
 import { boardDirectory } from './config';
@@ -103,4 +103,20 @@ export function registerBoardIssueExtensions() {
       return values.map(value => typeof value === 'string' ? (names.get(value) ?? null) : null);
     }},
   });
+}
+
+// The caller holds the project order lock and supplies permission-checked issue IDs.
+export async function restoreSprintMemberships(tx:Transaction,projectId:string,items:{id:string;next:string|null}[]) {
+  if (!items.length) return;
+  await tx.client.query(`UPDATE issues i SET board_sprint_id=x.next
+    FROM unnest($2::uuid[],$3::uuid[]) x(id,next) WHERE i.project_id=$1 AND i.id=x.id
+      AND i.board_sprint_id IS DISTINCT FROM x.next AND i.deleted_at IS NULL AND i.archived_at IS NULL`,
+    [projectId,items.map(x=>x.id),items.map(x=>x.next)]);
+}
+
+export async function restoreStoryPoints(tx:Transaction,projectId:string,items:{id:string;points:number|null}[]) {
+  if (!items.length) return;
+  await tx.client.query(`UPDATE issues i SET story_points=x.points FROM unnest($2::uuid[],$3::float8[]) x(id,points)
+    WHERE i.project_id=$1 AND i.id=x.id AND i.story_points IS DISTINCT FROM x.points`,
+    [projectId,items.map(x=>x.id),items.map(x=>x.points)]);
 }

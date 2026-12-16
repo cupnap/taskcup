@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {checkDocument,documentToMarkdown,documentToText,markdownToDocument,type DocNode} from '@taskcup/shared';
+import {characterLength,checkDocument,documentLimits,documentToMarkdown,documentToText,markdownToDocument,type DocNode} from '@taskcup/shared';
 import {RemoteRejected} from './remote-responses';
 
 const blockTypes=new Set(['paragraph','heading','blockquote','codeBlock','listItem']);
@@ -8,12 +8,12 @@ export function readDescription(value:unknown):string {
   const document=checkDocument(value);
   if (document.ok) {
     const markdown=documentToMarkdown(document.document);
-    return markdown.length<=20_000?markdown:documentToText(document.document);
+    return characterLength(markdown)<=documentLimits.maxText?markdown:documentToText(document.document);
   }
   let length=0;
   const append=(text:string)=>{
     length+=text.length;
-    if (length>40_000) throw new RemoteRejected('Peer text exceeds supported size');
+    if (length>2*(documentLimits.maxText+1)) throw new RemoteRejected('Peer text exceeds supported size');
     return text;
   };
   function plain(node:unknown,depth=0):string {
@@ -25,7 +25,7 @@ export function readDescription(value:unknown):string {
     return typeof node.type==='string' && blockTypes.has(node.type) ? inner+append('\n') : inner;
   }
   const text=typeof value==='string'?value:plain(value).replace(/\n$/u,'');
-  if (text.length>20_000 || /[\0\p{Cs}]/u.test(text)) throw new RemoteRejected('Peer text exceeds supported size');
+  if (characterLength(text)>documentLimits.maxText || /[\0\p{Cs}]/u.test(text)) throw new RemoteRejected('Peer text exceeds supported size');
   return text;
 }
 

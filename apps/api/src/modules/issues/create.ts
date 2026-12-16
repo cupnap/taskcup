@@ -41,6 +41,9 @@ function hiddenIssueCreation(actor: Actor, projectKey: string, number: number): 
   };
 }
 
+export type ImportedIssueOrigin={number:number;created:string;updated:string;authorId:string;creatorId?:string;externalName?:string};
+export type ImportCreation={id:string;body:unknown;source?:ImportedIssueOrigin};
+
 export class IssueCreator {
   constructor(
     private readonly db:Database,
@@ -270,7 +273,7 @@ export class IssueCreator {
 
   // Imported creation shares the normal workflow, assignment and extension
   // policies. Configurations with per-issue actions use createInTransaction.
-  async createImportBatch(tx:Transaction,actor:Actor,projectId:string,items:readonly {id:string;body:unknown}[]) {
+  async createImportBatch(tx:Transaction,actor:Actor,projectId:string,items:readonly ImportCreation[]) {
     if (!items.length) return [];
     const schema = issueCreateRequestSchema();
     const inputs:BatchInput[] = items.map(({id,body}) => ({id,...parse(schema,body)}));
@@ -325,7 +328,8 @@ export class IssueCreator {
         input.description, input.description === undefined ? template : undefined,
         input.description === undefined && template === undefined ? 'rich' : renderer);
       rows.push({id:input.id,title:input.title,description:description.text,document:description.doc,plain:Boolean(description.plain),
-        typeId:type.id,statusId,priorityId:input.priorityId,reporterId:actor.id,assigneeId,labels:input.labels,
+        typeId:type.id,statusId,priorityId:input.priorityId,reporterId:items[index]!.source?.authorId ?? actor.id,assigneeId,labels:input.labels,
+        source:items[index]!.source,
         dueDate:input.dueDate,parentId:input.parentId,securityLevelId:null});
     }
     const inserted = await insertInitialIssues(tx,projectId,actor.id,rows);
@@ -337,7 +341,7 @@ export class IssueCreator {
     const placed = rows.filter((row,index) => row.statusId !== settings.get(placements[index]!.id)!.statusId).map(row => row.id);
     if (placed.length && (await this.access.can(actor,'issue.transition',{projectId,issueIds:placed},client)).size !== placed.length)
       throw new ApiError(403,'FORBIDDEN','Permission denied');
-    for (const row of rows) if (row.document) await syncChecklist(tx,row.id,row.document);
+    for (const row of rows) if (row.document) await syncChecklist(tx,row.id,row.document,true);
     await saveIssueExtensionsBatch(tx,projectId,inputs.map(({id,extensions:fields}) => ({id,fields})),actor,this.access);
     const watchers = rows.flatMap(row => [{issueId:row.id,userId:actor.id},
       ...(row.assigneeId && row.assigneeId !== actor.id ? [{issueId:row.id,userId:row.assigneeId}] : [])]);
@@ -378,26 +382,28 @@ export class IssueCreator {
 }
 
 type InitialIssue = {
+  source?:ImportedIssueOrigin;
   id?:string; title:string; description:string; document:RichDocument|null; plain:boolean; typeId:string;
   statusId:string; priorityId?:string|null; reporterId:string; assigneeId?:string|null;
   labels?:string[]; dueDate?:string|null; parentId?:string|null; securityLevelId:string|null;
 };
 
 async function insertInitialIssues({client}:Transaction,projectId:string,creatorId:string,items:InitialIssue[]) {
+  const sourceMax = items[0]?.source ? Math.max(...items.map(item => item.source!.number)) : null;
   const {rows:[counter]} = await client.query<{last_number:number}>(
-    'UPDATE issue_counters SET last_number=last_number+$2 WHERE project_id=$1 RETURNING last_number',
-    [projectId,items.length],
+    'UPDATE issue_counters SET last_number=CASE WHEN $3::integer IS NULL THEN last_number+$2 ELSE greatest(last_number,$3) END WHERE project_id=$1 RETURNING last_number',
+    [projectId,items.length,sourceMax],
   );
   if (!counter) throw new ApiError(404,'NOT_FOUND','Project not found');
   const {rows} = await client.query<{id:string;key:string}>(
     `WITH inserted AS (
        INSERT INTO issues(id,project_id,number,title,description,description_doc,description_plain,type_id,status_id,
-         priority_id,author_id,creator_id,assignee_id,labels,due_date,parent_id,resolved_at,security_level_id)
-       SELECT coalesce(item.id,gen_random_uuid()),$1,$2+item.position,item.title,item.description,item.document,item.plain,item."typeId",s.id,p.id,
-         item."reporterId",$4,item."assigneeId",coalesce(item.labels,'{}'),item."dueDate",item."parentId",
-         CASE WHEN s.category='done' THEN clock_timestamp() END,item."securityLevelId"
-       FROM jsonb_to_recordset($3::jsonb) AS item(id uuid,position integer,title text,description text,document jsonb,plain boolean,
-         "typeId" uuid,"statusId" uuid,"priorityId" uuid,"reporterId" uuid,"assigneeId" uuid,labels text[],
+         priority_id,author_id,creator_id,assignee_id,labels,due_date,parent_id,resolved_at,security_level_id,created_at,updated_at,external_author)
+       SELECT coalesce(item.id,gen_random_uuid()),$1,coalesce(item.number,$2+item.position),item.title,item.description,item.document,item.plain,item."typeId",s.id,p.id,
+         item."reporterId",CASE WHEN item.number IS NULL THEN $4::uuid ELSE coalesce(item."creatorId",item."reporterId") END,item."assigneeId",coalesce(item.labels,'{}'),item."dueDate",item."parentId",
+         CASE WHEN s.category='done' THEN clock_timestamp() END,item."securityLevelId",coalesce(item.created,clock_timestamp()),coalesce(item.updated,clock_timestamp()),item."externalName"
+       FROM jsonb_to_recordset($3::jsonb) AS item(id uuid,position integer,number integer,created timestamptz,updated timestamptz,"externalName" text,title text,description text,document jsonb,plain boolean,
+         "typeId" uuid,"statusId" uuid,"priorityId" uuid,"reporterId" uuid,"creatorId" uuid,"assigneeId" uuid,labels text[],
          "dueDate" date,"parentId" uuid,"securityLevelId" uuid)
        JOIN issue_statuses s ON s.project_id=$1 AND s.id=item."statusId"
        JOIN project_issue_priorities p ON p.project_id=$1
@@ -405,7 +411,7 @@ async function insertInitialIssues({client}:Transaction,projectId:string,creator
        ORDER BY item.position RETURNING id,number
      ) SELECT i.id,p.key || '-' || i.number AS key FROM inserted i CROSS JOIN projects p
        WHERE p.id=$1 ORDER BY i.number`,
-    [projectId,counter.last_number-items.length,JSON.stringify(items.map((item,index) => ({...item,position:index+1}))),creatorId],
+    [projectId,counter.last_number-items.length,JSON.stringify(items.map((item,index) => ({...item,...item.source,position:index+1}))),creatorId],
   );
   return rows;
 }

@@ -1,3 +1,4 @@
+import {commentAudienceColumns,type CommentAudience} from './comment-access';
 import {createHash,createHmac} from 'node:crypto';
 import {checkDocument} from '@taskcup/shared';
 import {clusterSigningKey} from '../../core/pagination';
@@ -36,4 +37,10 @@ export async function recordWithdrawnComment(tx:Transaction,issueId:string,proof
   if (!proofs.length) return;
   await tx.client.query(`INSERT INTO peer_sync_withdrawn_comment_versions(issue_id,proof)
     SELECT $1,unnest($2::text[]) ON CONFLICT DO NOTHING`,[issueId,proofs]);
+}
+
+export async function lockWithdrawnCommentAudience(tx:Transaction,projectId:string,issueId:string,id:string) {
+  const {rows:[row]}=await tx.client.query<CommentAudience>(`SELECT ${commentAudienceColumns('c')} FROM issue_comments c
+    JOIN issues i ON i.id=c.issue_id WHERE i.project_id=$1 AND c.issue_id=$2 AND c.id=$3 FOR UPDATE OF c`,[projectId,issueId,id]);
+  return row;
 }

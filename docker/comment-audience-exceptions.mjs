@@ -1,6 +1,7 @@
 // Each entry identifies a read whose audience is enforced outside its SQL
 // fragment, or an internal read that never presents the selected comment.
 export const commentReadExceptions = [
+  ['modules/issues/comment-withdrawals.ts', 'from issue_comments c join issues i on i.id=c.issue_id where i.project_id=$1 and c.issue_id=$2 and c.id=$3 for update of c', 'Transfer revocation locks the receipt-scoped audience for deletion under peer-sync.manage. It never presents the comment.'],
   ['modules/ai-agents/sessions.ts', 'from issue_comments where id=$1 and issue_id=$2', 'Checks the owner and executor against the live audience immediately afterward.'],
   ['modules/automation/comment-policy.ts', 'from issue_comments where id=$1 and issue_id=$2 for share', 'Locks the source to serialize visibility changes with automation.'],
   ['modules/crm/comment-privacy.ts', 'delete from issue_comments where issue_id=$1 and id=$2 returning', 'The authorized CRM conversion moves the body to restricted storage in the same statement.'],
@@ -70,6 +71,7 @@ export const commentReferenceExceptions = {
   'modules/issues/comment-quota.ts':'REST id translation is followed by a live audience check before selecting the write permission.',
   'modules/issues/rest-comment-view.ts':'Serializes external IDs only for already authorized comment rows.',
   'modules/issues/rest-comments.ts':'Numeric ids and properties are resolved internally and the owning comment is then authorized.',
+  'modules/peer-sync/project-worker.ts':'Names the table for post-import ANALYZE. No comment rows are read.',
   'modules/peer-sync/item-origins.ts':'The peer candidate is resolved against a paired issue. Comment native-origin detection is public only.',
   'modules/peer-sync/sync-controller.ts':'Item-source receipts join only public comments, matching the public peer feed.',
   'modules/query/document-backfill.ts':'Rebuilds index documents, whose query paths check comment visibility.',

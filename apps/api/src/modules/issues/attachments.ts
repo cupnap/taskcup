@@ -36,7 +36,7 @@ export type SelectMailUploads = (tx: Transaction) => Promise<{
 }>;
 export type StagedAttachmentBatch<K> = {
   ids: ReadonlyMap<K,string>;
-  add(tx:Transaction,actor:Actor,issueId:string):Promise<void>;
+  add(tx:Transaction,actor:Actor,issueId:string,selection?:ReadonlySet<string>):Promise<void>;
 };
 
 function omissionReason(settings: {enabled: boolean; maxBytes: number}, size: number): OmissionReason | undefined {
@@ -49,7 +49,7 @@ const columns = `
   CASE WHEN a.preview AND a.size<=20971520 AND a.content_type IN ('image/png','image/jpeg','image/gif','image/webp') THEN
     CASE WHEN NOT a.thumbnail_done THEN 'pending' WHEN a.thumbnail_key_id='' THEN 'unavailable' ELSE 'ready' END
   ELSE 'unavailable' END AS "thumbnailStatus",
-  a.created_at AS "createdAt",jsonb_build_object('id',author.id,'name',author.name) AS author`;
+  a.created_at AS "createdAt",jsonb_build_object('id',author.id,'name',coalesce(a.external_author,author.name)) AS author`;
 export const attachmentContentVisible = (projectSql: string) =>
   projectSql + " NOT IN (SELECT policy_blocked_projects('attachments'))";
 
@@ -120,7 +120,7 @@ export class IssueAttachments implements OnModuleInit, OnModuleDestroy {
       await this.db.transaction(async ({client}) => {
         const {rows} = await client.query<{blob_id: string}>(
           `DELETE FROM issue_attachments a USING issues i
-           WHERE i.id=a.issue_id AND i.id=$1 AND i.deleted_at IS NOT NULL AND i.trash_root IS NULL
+           WHERE (i.id=a.issue_id OR i.id=a.held_issue_id) AND i.id=$1 AND i.deleted_at IS NOT NULL AND i.trash_root IS NULL
            RETURNING coalesce(a.blob_id,a.id) AS blob_id`,
           [event.payload.issueId],
         );
@@ -224,27 +224,32 @@ export class IssueAttachments implements OnModuleInit, OnModuleDestroy {
   }
 
   // The encrypted spools and byte classification are shared with direct issue upload.
-  async withStagedUploads<F extends StagedUpload,T>(files:readonly F[],work:(batch:StagedAttachmentBatch<F>)=>Promise<T>) {
+  async withStagedUploads<F extends StagedUpload,T>(files:readonly F[],work:(batch:StagedAttachmentBatch<F>)=>Promise<T>,
+    rejected?:(file:F,error:unknown)=>void) {
     const limit=await this.uploadLimit();
     const ids=new Map<F,string>();
     const uploads:StoredUpload[]=[];
     try {
       for (const file of files) {
-        if (file.size>limit) throw new ApiError(413,'PAYLOAD_TOO_LARGE','Attachment exceeds upload size limit');
-        const name=attachmentName(file.originalname);
-        const id=randomUUID();
-        ids.set(file,id);
-        await this.storage.putSource(id,openStagedUpload(file));
-        uploads.push(await this.inspectUpload(id,name));
+        try {
+          if (file.size>limit) throw new ApiError(413,'PAYLOAD_TOO_LARGE','Attachment exceeds upload size limit');
+          const name=attachmentName(file.originalname);
+          const id=randomUUID();
+          ids.set(file,id);
+          await this.storage.putSource(id,openStagedUpload(file));
+          uploads.push(await this.inspectUpload(id,name));
+        } catch (error) {if (!rejected) throw error;rejected(file,error);}
+
       }
-      return await work({ids,add:async (tx,actor,issueId)=>{
-        const total=uploads.reduce((bytes,file)=>bytes+file.size,0);
+      return await work({ids,add:async (tx,actor,issueId,selection)=>{
+        const chosen=selection?uploads.filter(file=>selection.has(file.id)):uploads;
+        const total=chosen.reduce((bytes,file)=>bytes+file.size,0);
         if (total>await this.settings.uploadLimit(tx.client))
           throw new ApiError(413,'PAYLOAD_TOO_LARGE','Attachments exceed the submission size limit');
-        if (uploads.length) {
+        if (chosen.length) {
           const issue=await this.reader.find(actor,{id:issueId},tx.client,true);
           await this.requireUploads(actor,issue.projectId,tx.client,issue.id);
-          for (const upload of uploads) await this.storeAttachment(tx,actor,issue,upload);
+          for (const upload of chosen) await this.storeAttachment(tx,actor,issue,upload);
         }
       }});
     } finally {

@@ -1,4 +1,6 @@
 import tseslint from 'typescript-eslint';
+import { zodPrototypeKeys } from './docker/zod-prototype-keys.mjs';
+import { sourceEnums } from './docker/source-enums.mjs';
 import { displayValues } from './docker/display-values.mjs';
 import { outboundClient } from './docker/outbound-client.mjs';
 import { filePicker } from './docker/file-picker.mjs';
@@ -83,6 +85,16 @@ export default [
     ignores:['**/*.{test,spec}.*','**/test/**','**/tests/**'],
     plugins:{localization:{rules:{'bilingual-dictionary':bilingualDictionary}}},
     rules:{'localization/bilingual-dictionary':'error'},
+  },
+  {
+    files:['{apps/api,packages/shared}/src/modules/{peer-sync,import}/**/*.ts'],
+    plugins:{imports:{rules:{'zod-prototype-keys':zodPrototypeKeys}}},
+    rules:{'imports/zod-prototype-keys':'error'},
+  },
+  {
+    files:['apps/api/src/modules/peer-sync/providers/**/*.ts'],
+    plugins:{sources:{rules:{enums:sourceEnums}}},
+    rules:{'sources/enums':'error'},
   },
   {
     files:['apps/api/src/**/*.ts'],
@@ -184,6 +196,20 @@ export default [
     ignores:['apps/web/src/modules/issues/api.ts','**/*.test.{ts,tsx}'],
     plugins:{taskcup:webRules},
     rules:{'taskcup/issue-links':'error','taskcup/page-query':'error'},
+  },
+  {
+    // A description written back to a source carries Taskcup addresses of files, issues and people. Only the converters of
+    // providers/writeback-text.ts give them source addresses or refuse the write, so writers render nothing themselves.
+    files:['apps/api/src/modules/peer-sync/providers/*-writeback.ts'],
+    rules:{
+      'no-restricted-imports':['error',{paths:[{name:'@taskcup/shared',
+        importNames:['documentToMarkdown','documentToText','documentToHtml','documentToWiki','documentToAdf','markdownToDocument'],
+        message:'Render a written description with sourceMarkdown, sourceHtml, sourcePlainText or sourceDocument from ./writeback-text.'}]}],
+      'no-restricted-syntax':['error',
+        ...["MemberExpression[property.name='document'][object.property.name='description']","MemberExpression[property.name='document'][object.name='description']",
+          "VariableDeclarator[init.property.name='description'] > ObjectPattern","VariableDeclarator[init.name='description'] > ObjectPattern"]
+          .map(selector=>({selector,message:'Read a written description through ./writeback-text, which maps its files to the source.'}))],
+    },
   },
   {
     files:['apps/web/src/**/*.worker.ts'],

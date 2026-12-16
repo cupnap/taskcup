@@ -6,7 +6,7 @@ export const documentVersion = 1 as const;
 export const documentLimits = {
   maxDepth: 24,
   maxNodes: 10000,
-  maxText: 20000,
+  maxText: 32_767,
   maxBytes: 512 * 1024,
   maxHref: 2048,
   maxTableColumns: 100,

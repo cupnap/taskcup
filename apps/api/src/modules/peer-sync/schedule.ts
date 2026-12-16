@@ -1,3 +1,4 @@
+import {pairWritesAllowed} from './project-direction';
 import {fairQueueTurnCtes} from '../../core/fair-queue';
 import type {Database} from '../../core';
 
@@ -11,7 +12,7 @@ const ready=`b.sync_ready_at<=statement_timestamp()`;
 const pollable=(owner:string)=>`EXISTS(SELECT FROM peer_sync_bindings b
   WHERE b.site_id=${owner}.id AND b.remote_id IS NOT NULL AND b.sync_ready_at IS NOT NULL)`;
 const pollReady=(owner:string)=>`${owner}.enabled AND ${owner}.sync_poll_at<=statement_timestamp() AND ${pollable(owner)}`;
-const available=`turn.enabled AND coalesce(turn.sync_lease_until,'-infinity')<=statement_timestamp()
+const available=`turn.enabled AND ${pairWritesAllowed('turn.id')} AND coalesce(turn.sync_lease_until,'-infinity')<=statement_timestamp()
   AND coalesce(turn.sync_backoff_until,'-infinity')<=statement_timestamp()
   AND NOT turn.sync_access_revoked
   AND EXISTS(SELECT FROM peer_sync_configurations c WHERE c.site_id=turn.id AND c.enabled AND (
@@ -54,7 +55,7 @@ export async function nextSyncWork(db:Database) {
             ORDER BY b.sync_ready_at,b.id LIMIT 1),
           (SELECT s.sync_poll_at WHERE s.sync_poll_at IS NOT NULL AND ${pollable('s')})
         ) AS ready_at) due
-        WHERE s.enabled AND NOT s.sync_access_revoked AND due.ready_at IS NOT NULL
+        WHERE s.enabled AND ${pairWritesAllowed('s.id')} AND NOT s.sync_access_revoked AND due.ready_at IS NOT NULL
       ) END AS "waitMs"`);
   return next?.waitMs;
 }
@@ -87,7 +88,9 @@ export function finishSyncWork(db:Database,work:SyncWork,outcome:SyncOutcome) {
   });
 }
 
+// Issues of projects transferred from this site write back through its credential as well.
 export function resumeStoppedPairs(client:{query:(sql:string,values:unknown[])=>Promise<unknown>},siteId:string) {
   return client.query(`UPDATE peer_sync_bindings SET sync_ready_at=statement_timestamp(),sync_failures=0
-    WHERE site_id=$1 AND state<>'synced' AND sync_ready_at>statement_timestamp()`,[siteId]);
+    WHERE site_id IN (SELECT $1::uuid UNION ALL SELECT p.site_id FROM peer_project_passes p WHERE p.source_site_id=$1)
+      AND state<>'synced' AND sync_ready_at>statement_timestamp()`,[siteId]);
 }

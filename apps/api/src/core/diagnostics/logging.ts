@@ -10,7 +10,8 @@ export type DiagnosticLog = {
   component: ObservabilityLogLevel['component'];
   event: 'framework' | 'request' | 'request_failed' | 'network_policy_bypass' | 'issue_transfer_retry'
     | 'schema_backfill_skipped' | 'schema_backfill_retry' | 'backfill_portion_deferred' | 'backfill_portion_failed'
-    | 'mail_bulk_projections_expired' | 'ai_job_failed';
+    | 'mail_bulk_projections_expired' | 'ai_job_failed' | 'project_record_rejected';
+  remoteId?: string;
   jobId?: string;
   attempts?: number;
   errorCode?: string;
@@ -138,6 +139,13 @@ export class DiagnosticLogger implements LoggerService {
       const databaseFailure = 'databaseFailure' in message ? databaseFailures.find(value=>value === message.databaseFailure) : undefined;
       this.emit({level,component:databaseFailure ? 'database' : component,event:'request_failed',status:message.status,
         route:routeTemplate('route' in message ? message.route : undefined),errorClass,sqlState,databaseFailure});
+      return;
+    }
+    if (context === 'ProjectSyncRecords' && typeof message === 'object' && message && 'errorCode' in message &&
+        typeof message.errorCode === 'string' && /^[A-Z0-9_]{1,80}$/.test(message.errorCode)) {
+      const remoteId = 'remoteId' in message && typeof message.remoteId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(message.remoteId)
+        ? message.remoteId : undefined;
+      this.emit({level,component,event:'project_record_rejected',remoteId,errorCode:message.errorCode});
       return;
     }
     if (context === 'IssueTransferWorker' && typeof message === 'object' && message && 'jobId' in message &&

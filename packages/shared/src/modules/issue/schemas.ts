@@ -7,7 +7,7 @@ import { idSchema, pageSchema } from '../../common';
 import type { Action } from '../../access';
 import {screenTabSchema} from '../screens/schemas';
 import type { IssueConfigResolution } from '../issue-config/schemas';
-import { richTextSchema, type RichDocument } from '../document/schemas';
+import { plainDocumentTextSchema, richTextSchema, type RichDocument } from '../document/schemas';
 import { customFieldValuesSchema } from '../customfields/schemas';
 import {createProjectSchema, maxProjectKeyLength} from '../projects/schemas';
 import type { IssueMention } from '../notification/mentions';
@@ -17,7 +17,7 @@ export const issueKeySchema = z.string().max(maxIssueKeyLength)
   .regex(/^[A-Za-z][A-Za-z0-9_]{1,254}-[1-9][0-9]{0,9}$/)
   .toUpperCase()
   .refine((key) => Number(key.split('-')[1]) <= 2147483647);
-export const issueDescriptionSchema = z.string().max(20000).regex(/^[^\0\p{Cs}]*$/u);
+export const issueDescriptionSchema = plainDocumentTextSchema;
 const title = z.string().trim().min(1).max(255).regex(/^[^\0\p{Cs}]*$/u);
 const label = z.string().trim().min(1).max(64).regex(/^[^\0\p{Cs}]*$/u);
 const date = z.string().date().refine((value) => !value.startsWith('0000'));

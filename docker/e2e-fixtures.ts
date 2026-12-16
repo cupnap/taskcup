@@ -4,7 +4,7 @@ import {relative, resolve} from 'node:path';
 import ts from 'typescript';
 
 const fixtures = new Set([
-  'greenmail', 'dns-fixture', 'policy-peer', 'slack-fixture', 'plugin-comments',
+  'greenmail', 'dns-fixture', 'policy-peer', 'peer-fixture', 'slack-fixture', 'plugin-comments',
   'plugin-db', 'plugin-ecosystem', 'vcs-gitlab', 'webhook-receiver', 'ai-fixture', 'incidents-fixture', 'push-fixture',
 ]);
 const prefix = '@fixture:';

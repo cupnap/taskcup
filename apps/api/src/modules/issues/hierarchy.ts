@@ -18,6 +18,12 @@ type Placement = Pick<Issue, 'id' | 'projectId' | 'parentId' | 'type'>;
 type HierarchyType = Pick<Issue['type'], 'epic' | 'subtask' | 'hierarchyLevel' | 'catalogueId'>;
 export type CreationPlacement = Omit<Placement,'type'> & {type:HierarchyType;securityLevelId:string|null};
 
+export class ParentLevelMismatch extends ApiError {
+  constructor() {
+    super(400, 'INVALID_INPUT', 'A parent must be on the next hierarchy level');
+  }
+}
+
 @Injectable()
 export class IssueHierarchy {
   constructor(
@@ -75,7 +81,7 @@ export class IssueHierarchy {
     const level = issueHierarchyLevel(type);
     if (level === -1 && parent && parent.projectId !== projectId) throw missingIssue();
     if ((!parent && level === -1) || (parent && issueHierarchyLevel(parent.type) !== level + 1))
-      throw new ApiError(400, 'INVALID_INPUT', 'A parent must be on the next hierarchy level');
+      throw new ParentLevelMismatch();
   }
 
   async currentPlacement(client: IssueConnection, type: HierarchyType, parent: Placement | null, previous?: Placement) {
@@ -114,8 +120,11 @@ export class IssueHierarchy {
     this.assertPlacement(issue.projectId, placement.type, placement.parent);
     if (type.subtask && !issue.type.subtask) await requireSiteFeature(client, 'subtasks');
     if (!preview && type.subtask && parent && (parent.id !== issue.parentId || !issue.type.subtask)) {
-      const {rows: [source]} = await client.query<{security_level_id: string | null}>(
-        'SELECT effective_issue_security_level(security_level_id) AS security_level_id FROM issues WHERE id=$1', [parent.id]);
+      const {rows: [source]} = await client.query<{security_level_id: string | null;managed:boolean}>(
+        `SELECT effective_issue_security_level(p.security_level_id) AS security_level_id,
+          EXISTS(SELECT FROM permission_levels WHERE system_managed AND id IN (p.security_level_id,c.security_level_id)) AS managed
+          FROM issues p,issues c WHERE p.id=$1 AND c.id=$2`, [parent.id,issue.id]);
+      if (source!.managed) return; // Placement writes the inherited hold together with the new parent and type.
       await this.setSecurityLevel(tx, actor, issue, source!.security_level_id);
     }
   }
@@ -128,7 +137,7 @@ export class IssueHierarchy {
     if (!levelId) return;
     const {rows: [level]} = await client.query<{included: boolean}>(
       `SELECT principals && permission_subjects($3,project_id,$4) AS included
-       FROM permission_levels WHERE id=$1 AND project_id=$2 AND NOT retiring`,
+       FROM permission_levels WHERE id=$1 AND project_id=$2 AND NOT retiring AND NOT system_managed`,
       [levelId, issue.projectId, actor.id, actor.sysadmin],
     );
     if (!level) throw new ApiError(404, 'NOT_FOUND', 'Security level not found');
@@ -138,11 +147,16 @@ export class IssueHierarchy {
 
   // The project hierarchy lock serializes this update with creation, moves and deletion.
   async setSecurityLevel(tx: Transaction, actor: Actor, issue: Pick<Placement,'id'|'projectId'>, levelId: string | null) {
+    if ((await tx.client.query(`SELECT FROM issues i JOIN permission_levels l ON l.id=i.security_level_id
+      WHERE i.id=$1 AND l.system_managed AND i.security_level_id IS DISTINCT FROM $2::uuid`,[issue.id,levelId])).rowCount)
+      throw new ApiError(409,'CONFLICT','Source access controls this issue security level');
+
     const changes = await tx.client.query(
       `WITH previous AS MATERIALIZED (
          SELECT i.id,i.security_level_id FROM issues i JOIN issue_types t ON t.id=i.type_id
          WHERE i.deleted_at IS NULL AND (i.id=$1 OR (i.parent_id=$1 AND t.subtask))
            AND i.security_level_id IS DISTINCT FROM $2::uuid
+           AND (i.id=$1 OR NOT EXISTS(SELECT FROM permission_levels l WHERE l.id=i.security_level_id AND l.system_managed))
        ), updated AS (
          UPDATE issues i SET security_level_id=$2,updated_at=clock_timestamp()
          FROM previous WHERE i.id=previous.id RETURNING i.id,previous.security_level_id
@@ -248,4 +262,13 @@ export class IssueHierarchyController {
     parse(emptyIssueQuery, query);
     return res.json(await chargeRead(req,()=>this.hierarchy.parent(req.actor,key)));
   }
+}
+
+// Apply a verified transfer's level changes within its destination. On release the
+// caller supplies the managed level, so an intervening local assignment is preserved.
+export async function applyImportedSecurityLevels(tx:Transaction,projectId:string,levels:{id:string;level:string|null}[],previous?:string) {
+  if (!levels.length) return;
+  await tx.client.query(`UPDATE issues i SET security_level_id=x.level FROM jsonb_to_recordset($2::jsonb) x(id uuid,level uuid)
+    WHERE i.id=x.id AND i.project_id=$1 AND i.security_level_id IS DISTINCT FROM x.level
+      AND ($3::uuid IS NULL OR i.security_level_id=$3)`,[projectId,JSON.stringify(levels),previous??null]);
 }

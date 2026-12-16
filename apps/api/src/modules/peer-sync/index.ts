@@ -1,6 +1,8 @@
+import {ProjectCardController} from './project-card-controller';
+import {ProjectAccessController} from './project-access-controller';
 import {Controller,Delete,Get,Header,HttpCode,Inject,Module,Patch,Post,Req,Res} from '@nestjs/common';
 import {
-  idSchema,issueKeySchema,issueRemoteLinkSchema,pageResultSchema,peerSiteDeleteSchema,peerSiteEditSchema,
+  idSchema,issueKeySchema,issueRemoteLinkSchema,pageResultSchema,peerSiteDeleteSchema,peerSiteRemovalSchema,peerSiteEditSchema,
   peerSiteInputSchema,peerSiteLinkSchema,peerSiteOAuthSchema,peerSiteSchema,searchPageSchema,
 } from '@taskcup/shared';
 import type {Response} from 'express';
@@ -13,6 +15,21 @@ import {featureModule as IssuesModule,IssueScopeErrors} from '../issues';
 import {SecretsModule} from '../secrets';
 import {featureModule as QueryModule} from '../query';
 import {featureModule as WorklogModule} from '../worklog';
+import {ProjectClassification} from './project-classification';
+import {featureModule as ConfigurationModule} from '../issue-config';
+import {featureModule as WorkflowModule} from '../workflow';
+import {ProjectsModule} from '../projects';
+import {ProjectPassController} from './project-controller';
+import {ProjectRelationWorker} from './project-relation-worker';
+import {ProjectRelations} from './project-relations';
+import {ProjectBatch} from './project-batch';
+import {ProjectItemChanges} from './project-item-changes';
+import {ProjectDetails} from './project-details';
+import {ProjectWriteback} from './project-writeback';
+import {ProjectWorker} from './project-worker';
+import {ProjectPasses} from './project-passes';
+import {ProjectSourceRegistry} from './providers/project-registry';
+import {ProjectSources} from './project-sources';
 import {PeerBindings} from './bindings';
 import {JiraOAuth} from './jira-oauth';
 import {PeerReconciler} from './reconciler';
@@ -59,10 +76,16 @@ class PeerSitesController {
     return this.sites.edit(req.actor,parse(idSchema,project).toLowerCase(),parse(idSchema,id).toLowerCase(),parse(peerSiteEditSchema,body));
   }
 
+  @Get(':peerSiteId/removal') @UnscopedParams('peerSiteId') @Header('Cache-Control','no-store') @ApiResponse(peerSiteRemovalSchema)
+  removal(@Req() req:ActorRequest,@ApiParam('projectId',idSchema) project:string,@ApiParam('peerSiteId',idSchema) id:string) {
+    return this.sites.removal(req.actor,parse(idSchema,project).toLowerCase(),parse(idSchema,id).toLowerCase());
+  }
+
   @Delete(':peerSiteId') @UnscopedParams('peerSiteId') @HttpCode(204) @ApiAdditionalResponse(409)
   remove(@Req() req:ActorRequest,@ApiParam('projectId',idSchema) project:string,@ApiParam('peerSiteId',idSchema) id:string,
     @ApiQuery(peerSiteDeleteSchema) query:unknown) {
-    return this.sites.remove(req.actor,parse(idSchema,project).toLowerCase(),parse(idSchema,id).toLowerCase(),parse(peerSiteDeleteSchema,query).version);
+    const {version,force}=parse(peerSiteDeleteSchema,query);
+    return this.sites.remove(req.actor,parse(idSchema,project).toLowerCase(),parse(idSchema,id).toLowerCase(),version,force==='true');
   }
 }
 
@@ -83,9 +106,9 @@ class PeerSiteLinksController {
 }
 
 @Module({
-  imports:[IssueExtrasModule,IssuesModule,SecretsModule,EcosystemJobsModule,QueryModule,WorklogModule],
-  controllers:[PeerSitesController,PeerSiteLinksController,PeerSyncController,PeerSyncOAuthController,
+  imports:[WorkflowModule,ConfigurationModule,ProjectsModule,IssueExtrasModule,IssuesModule,SecretsModule,EcosystemJobsModule,QueryModule,WorklogModule],
+  controllers:[ProjectCardController,ProjectAccessController,ProjectPassController,PeerSitesController,PeerSiteLinksController,PeerSyncController,PeerSyncOAuthController,
     TaskcupPeerController,TaskcupPeerCreationController,TaskcupPeerChangesController],
-  providers:[PeerSites,PeerSyncStore,PeerBindings,JiraOAuth,PeerReconciler,PeerSyncItems,PeerSyncRetention],
+  providers:[ProjectClassification,ProjectItemChanges,ProjectRelations,ProjectBatch,ProjectDetails,ProjectWriteback,ProjectWorker,ProjectRelationWorker,ProjectPasses,ProjectSources,ProjectSourceRegistry,PeerSites,PeerSyncStore,PeerBindings,JiraOAuth,PeerReconciler,PeerSyncItems,PeerSyncRetention],
 })
 export class featureModule {}

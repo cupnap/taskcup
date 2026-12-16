@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkDocument, documentPalette, type Issue } from '@taskcup/shared';
+import { checkDocument, documentLimits, documentPalette, type Issue } from '@taskcup/shared';
 import { issueFixture, response } from './issues-fixture';
 
 type Schema = Record<string, any>;
@@ -98,7 +98,7 @@ test('OpenAPI describes rich documents as JSON Schema and the checklist toggle r
   const rich = (schema: Schema) => schema.anyOf?.find((option: Schema) => option.$ref);
   const comment = body('/issues/{issueKey}/comments/{commentId}', 'patch').properties.body;
   assert.equal(rich(comment)?.$ref, '#/components/schemas/RichDocument');
-  assert.equal(comment.anyOf.find((option: Schema) => option.type === 'string')?.maxLength, 20000);
+  assert.equal(comment.anyOf.find((option: Schema) => option.type === 'string')?.maxLength, documentLimits.maxText);
   assert.equal(rich(body('/issues/{issueKey}/comments', 'post').properties.body)?.$ref, '#/components/schemas/RichDocument');
   assert.equal(rich(body('/projects/{projectId}/issues', 'post').properties.description)?.$ref, '#/components/schemas/RichDocument');
   assert.equal(rich(body('/issues/{issueKey}', 'patch').properties.description)?.$ref, '#/components/schemas/RichDocument');

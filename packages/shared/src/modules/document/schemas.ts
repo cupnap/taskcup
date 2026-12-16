@@ -2,11 +2,13 @@ import { taskcupPipeline } from '../../validation-pipeline';
 import { taskcupUnion } from '../../validation-union';
 import { z } from 'zod';
 import { checkDocument } from './validate';
+import { documentLimits } from './model';
+import { characterLength } from './size';
 
 export * from './model';
 export { documentPalette, editorHighlightPalette, editorTextPalette, type EditorColor } from './palette';
 export { documentToAdf } from './adf';
-export { documentTextLength } from './size';
+export { characterLength, clipCharacters, documentTextLength } from './size';
 export { safeHref } from './href';
 export { checkDocument, type DocumentCheck, type DocumentProblem, type DocumentProblemCode } from './validate';
 export { documentReferences, documentToText, type DocumentTask } from './text';
@@ -29,6 +31,10 @@ export const richDocumentSchema = taskcupPipeline(z.unknown().transform((input, 
     params: {documentCode: result.problem.code}, continue: true});
   return z.NEVER;
 })).describe('Taskcup rich text document, version 1 (Atlassian Document Format semantics)');
+
+export const plainDocumentTextSchema = z.string().regex(/^[^\0\p{Cs}]*$/u)
+  .refine(text => characterLength(text) <= documentLimits.maxText, `Text must contain at most ${documentLimits.maxText} characters`)
+  .meta({maxLength: documentLimits.maxText});
 
 export const richTextSchema = <S extends z.ZodType<string>>(text: S) => taskcupUnion([text, richDocumentSchema]);
 

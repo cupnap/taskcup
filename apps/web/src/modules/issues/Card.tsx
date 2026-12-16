@@ -33,6 +33,7 @@ import {fieldOnScreen, issueEditorAccess} from '../screens/issue-ui';
 import { EditIssue } from '../screens/EditIssue';
 import {IssuePluginModules,PluginSlots} from '../plugin-host/PluginSlots';
 import {IssueFormsPanel} from '../forms/IssueFormsPanel';
+import {IssueSourceAccess} from '../peer-sync/IssueSourceAccess';
 import {IssueLinkPreviewProvider} from '../plugin-host/IssueLinkPreviews';
 import {useDemoMode, useOfflineEnabled} from '../demo/Demo';
 
@@ -249,6 +250,7 @@ export function IssueCard({issueKey, compact, changed, close, commentHash, brows
         }}>{!demo && <IssueExport issue={issue} />}{actions}</IssueControls>}
       </div>
 
+      <IssueSourceAccess issue={issue} project={project.data ?? projectContext?.project} version={version} changed={refreshSections}/>
       <Notice error={assignmentTask.error} success={assignmentTask.success} />
       {editing && showEdit && (editing !== 'assign' || canAssign) && <EditIssue key={issue.id} issue={issue} screen={editScreen}
         parent={parent.data} assignmentOnly={editing === 'assign'} save={save} close={closeEditor}/>}

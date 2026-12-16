@@ -13,6 +13,12 @@ export default {
       return value === null ? null : number(value);
     },
   }],
+  detailFields:[{id:'boards.sprint',order:30,Field:function IssueSprints({issue}) {
+    const {t,locale}=useText();
+    const names=issue.extensions?.sprintNames;
+    if (!Array.isArray(names) || !names.length || !names.every(name=>typeof name==='string')) return null;
+    return <p>{t('boards.sprint')} <strong>{new Intl.ListFormat(locale).format(names)}</strong></p>;
+  }}],
   createFields: [{
     id: 'storyPoints',
     Field: function StoryPointsInput() {

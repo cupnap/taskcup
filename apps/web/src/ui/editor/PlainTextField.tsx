@@ -1,5 +1,5 @@
 import type {KeyboardEvent} from 'react';
-import {documentLimits} from '@taskcup/shared';
+import {clipCharacters,documentLimits} from '@taskcup/shared';
 import {Field} from '../components';
 
 export function PlainTextField({label, labelledBy, rows, value, onChange, autoFocus, placeholder, required, invalid, onSubmit, onEscape}: {
@@ -26,8 +26,8 @@ export function PlainTextField({label, labelledBy, rows, value, onChange, autoFo
       onSubmit();
     }
   }
-  const area = <textarea aria-labelledby={labelledBy} value={value} rows={rows} maxLength={documentLimits.maxText}
+  const area = <textarea aria-labelledby={labelledBy} value={value} rows={rows} maxLength={2*documentLimits.maxText}
     placeholder={placeholder} autoFocus={autoFocus} required={required} aria-invalid={invalid || undefined}
-    onKeyDown={onKeyDown} onChange={(event) => onChange(event.target.value)} />;
+    onKeyDown={onKeyDown} onChange={(event) => onChange(clipCharacters(event.target.value,documentLimits.maxText))} />;
   return labelledBy ? <div className="field">{area}</div> : <Field label={label}>{area}</Field>;
 }

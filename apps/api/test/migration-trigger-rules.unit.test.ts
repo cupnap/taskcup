@@ -17,6 +17,9 @@ const exceptions = new Map([
 
 // Pin reviewed definitions to their migration so a replacement is checked again.
 const reviewed = new Map([
+  ['peer_project_update_manager_levels (4429_peer_sync_project_audiences.sql)', 'mirrors the project management grant into a managed ACL in the same transaction'],
+  ['peer_project_guard_held_level (4436_peer_sync_held_level_guard.sql)', 'enforces the managed ACL until a verified release; it does not select events or history'],
+
   ['devops_refresh_link_evidence (3261_devops_issue_evidence.sql)', 'counts links by delivery metric for every projected record'],
   ['devops_refresh_record_evidence (3261_devops_issue_evidence.sql)', 'reprojects delivery metrics on status, environment or item changes'],
   ['sync_mail_delivery_heads (3481_mail_track_queue_heads.sql)', 'marks pending delivery owners from the queue transition rows'],

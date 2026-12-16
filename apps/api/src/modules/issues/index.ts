@@ -255,6 +255,7 @@ export {issueVersionSql, staleIssueEdit} from './version';
 export {requireFieldsOnScreen, requireScreenValues} from './screen-validation';
 export { addIssueWatchers, recordIssueChanges, recordIssueChangesFrom, recordImportedIssueHistory,
   retainIssueHistoryProject, type IssueChange } from './changes';
+export {mergeImportedHistory,withdrawImportedHistory} from './imported-history';
 export { rewriteIssueLinks, type LinkTypeRow } from './links';
 export {customFieldHistorySnapshot} from './customfield-snapshot';
 export { presentText, storedText, storedDocument } from './documents';
@@ -282,3 +283,5 @@ export {restIssueCreateBody,restBulkFetchBody,restIssueExtensionKeys} from './re
 export {withdrawnCommentProof} from './comment-withdrawals';
 
 export {AttachmentUploadInterceptor,IssueAttachmentAccess} from './attachment-upload-guards';
+
+export {applyImportedSecurityLevels,ParentLevelMismatch} from './hierarchy';

@@ -35,7 +35,7 @@ async function localLevels(client: Connection, projectId: string) {
   return (await client.query<LocalLevel>(
     `SELECT l.id,l.name,l.scheme_level_id AS canonical,
        EXISTS (SELECT 1 FROM issues i WHERE i.security_level_id=l.id AND i.project_id=l.project_id) AS occupied
-     FROM permission_levels l WHERE l.project_id=$1 AND NOT l.retiring ORDER BY l.name,l.id`, [projectId],
+     FROM permission_levels l WHERE l.project_id=$1 AND NOT l.retiring AND NOT l.system_managed ORDER BY l.name,l.id`, [projectId],
   )).rows;
 }
 
@@ -66,7 +66,7 @@ async function installProjection(
   const ids = new Map(entries.map(level => [level.id, level.localId]));
   // Remove old entries from the active name index before installing the next set, including name swaps.
   await client.query(
-    'UPDATE permission_levels SET retiring=true,is_default=false WHERE project_id=$1 AND NOT retiring',
+    'UPDATE permission_levels SET retiring=true,is_default=false WHERE project_id=$1 AND NOT retiring AND NOT system_managed',
     [projectId],
   );
   await client.query(

@@ -102,10 +102,11 @@ test('tables whose padded area would exceed the limit are rejected before render
   }
 });
 
-test('20,000 characters across multiple paragraphs save without counting projection separators', async (t) => {
+test('the full text limit across multiple paragraphs saves without counting projection separators', async (t) => {
   const f = await issueFixture(t);
   const block = 'Сверили упаковку. '.repeat(62).slice(0, 1000);
-  const description = doc(...Array.from({length: 20}, () => p(text(block))));
+  const blocks = Array.from({length: Math.floor(documentLimits.maxText / 1000)}, () => block);
+  const description = doc(...[...blocks, block.slice(0, documentLimits.maxText % 1000)].map(part => p(text(part))));
   const issue = await response<Issue>(await f.request(f.member, f.list, 'POST', {title: 'Акт приёмки', description}), 201);
   assert.deepEqual(issue.descriptionDocument, description);
   const comments = '/issues/' + issue.key + '/comments';

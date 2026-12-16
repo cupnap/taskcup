@@ -64,7 +64,7 @@ export async function purgeIssueRows(tx: Transaction, ids: readonly string[], sc
   const batchId = randomUUID();
   const attachments = await client.query(
     `INSERT INTO issue_ops_attachment_cleanup(attachment_id,blob_id,purge_batch_id)
-     SELECT id,coalesce(blob_id,id),$2 FROM issue_attachments WHERE issue_id=ANY($1::uuid[])`,
+     SELECT id,coalesce(blob_id,id),$2 FROM issue_attachments WHERE issue_id=ANY($1::uuid[]) OR held_issue_id=ANY($1::uuid[])`,
     [ids,batchId],
   );
   // Children deleted independently may still point to a parent that expires first.

@@ -1,4 +1,4 @@
-import { normalizeDocumentText } from './size';
+import { characterLength, normalizeDocumentText } from './size';
 import {
   cellColors, codeLanguages, documentLimits, documentVersion, highlightColors, mediaLayouts, panelTypes,
   statusColors, tableLayouts, documentTextColors, type DocMark, type RichDocument,
@@ -287,7 +287,7 @@ function readDocument(input: unknown, scale: number): RichDocument {
       const value = typeof raw.text === 'string' ? normalizeDocumentText(raw.text) : null;
       if (value === null || (inCode ? forbiddenCode : forbiddenText).test(value))
         throw invalid([...frame.path, 'text'], 'Invalid text value');
-      textLength += value.length;
+      textLength += characterLength(value);
       if (textLength > documentLimits.maxText * scale) throw tooLarge('text', 'Document text is too long', frame.path);
       pushText(frame.output, value, readMarks(raw.marks, [...frame.path, 'marks'], inCode), inCode);
       continue;

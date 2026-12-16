@@ -25,9 +25,25 @@ export const documentByteLength = (document: unknown) => utf8Length(JSON.stringi
 // The limit covers authored text nodes. Layout separators and resolved display labels
 // belong to projections, so they do not depend on the reader or the rendering format.
 export const normalizeDocumentText = (text: string) => text.replace(/\r\n?/g, '\n');
+export function characterLength(text: string) {
+  let length = 0;
+  for (let offset = 0; offset < text.length; length++)
+    offset += text.codePointAt(offset)! > 0xffff ? 2 : 1;
+  return length;
+}
+
+export function clipCharacters(text: string, limit: number) {
+  let end = 0;
+  for (const character of text) {
+    if (limit-- === 0) break;
+    end += character.length;
+  }
+  return text.slice(0, end);
+}
+
 export function documentTextLength(document: RichDocument) {
   let length = 0;
   for (const node of nodes(document)) if (node.type === 'text' && node.text)
-    length += normalizeDocumentText(node.text).length;
+    length += characterLength(normalizeDocumentText(node.text));
   return length;
 }

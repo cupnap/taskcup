@@ -4,7 +4,8 @@ import { safeHref } from './href';
 import { documentPalette } from './palette';
 import { documentPanelLabel, isoDate, localDate } from './walk';
 
-export type HtmlContext = RenderContext & {mail?: boolean; origin?: string};
+// externalImages embeds media from any safe address: an export to another tracker points to that tracker's own files.
+export type HtmlContext = RenderContext & {mail?: boolean; origin?: string; externalImages?: boolean};
 
 const entities: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const escape = (value: string) => value.replace(/[&<>"']/g, (char) => entities[char]!);
@@ -157,7 +158,7 @@ function blockHtml(block: DocBlock, context: HtmlContext): string {
       const media = block.content[0].attrs;
       const info = context.media?.(media.id);
       const src = info?.url && !context.mail && info.contentType?.startsWith('image/') ? safeHref(info.url) : null;
-      if (!src || !src.startsWith('/api/')) return '<p class="doc-media">' + mediaLink(media.id, context) + '</p>';
+      if (!src || !(src.startsWith('/api/') || context.externalImages)) return '<p class="doc-media">' + mediaLink(media.id, context) + '</p>';
       const width = block.attrs?.width ? attr('width', block.attrs.width + '%') : '';
       return '<figure class="doc-media"><img' + attr('src', src) + attr('alt', media.alt ?? info!.name) + width + '></figure>';
     }

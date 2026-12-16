@@ -39,6 +39,13 @@ describe('document limits in the issue text field', () => {
     expect(show(inventory).querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('opens a Jira-sized description with every Unicode character intact', () => {
+    const value = 'заказ😀'.repeat(5460) + 'КОНЕЦ😀!';
+    const host = show(doc(p(text(value))));
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(host.querySelector('.tiptap')?.textContent).toBe(value);
+  });
+
   it('explains a document that is too large before it is saved', () => {
     const alert = show(doc(...Array.from({length: 400}, (_, index) => p({type: 'text', text: 'ссылка ' + index, marks})))).querySelector('[role="alert"]');
     expect(alert?.textContent).toMatch(/^Текст слишком большой для сохранения: \d[\d\s ]* КБ из 512 КБ\./);

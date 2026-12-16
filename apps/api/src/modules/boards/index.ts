@@ -278,3 +278,5 @@ export { retainedSprintMembership } from './sprint-scope';
 export { registerBusinessCategoryGrouping } from './category-grouping';
 export {boardEstimateSql} from './board-estimation';
 export { sprintHistoryProject } from './history-backfill';
+export {BoardRanks,spacedRanks} from './ranks';
+export {restoreSprintMemberships,restoreStoryPoints} from './issue-extension';

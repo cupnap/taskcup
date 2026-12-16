@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  checkDocument, documentReferences, documentPalette, documentToAdf, documentToHtml, documentToMarkdown, documentToText,
+  checkDocument, documentLimits, documentReferences, documentPalette, documentToAdf, documentToHtml, documentToMarkdown, documentToText,
   richDocumentSchema, safeHref, type DocBlock, type DocInline, type RichDocument,
 } from '../src/modules/document/schemas';
 
@@ -142,8 +142,8 @@ describe('document limits', () => {
   test('a giant document is rejected by node count and by text length', () => {
     const paragraphs = Array.from({length: 30000}, (_, index) => p(text('Строка ' + index)));
     expect(checkDocument(doc(...paragraphs))).toMatchObject({ok: false, problem: {code: 'DOCUMENT_TOO_LARGE'}});
-    expect(checkDocument(doc(p(text('я'.repeat(20001)))))).toMatchObject({ok: false, problem: {code: 'DOCUMENT_TOO_LARGE'}});
-    expect(checkDocument(doc(p(text('я'.repeat(20000)))))).toMatchObject({ok: true});
+    expect(checkDocument(doc(p(text('я'.repeat(documentLimits.maxText + 1)))))).toMatchObject({ok: false, problem: {code: 'DOCUMENT_TOO_LARGE'}});
+    expect(checkDocument(doc(p(text('я'.repeat(documentLimits.maxText)))))).toMatchObject({ok: true});
   });
   test('the zod schema reports problems as input issues with a path', () => {
     const result = richDocumentSchema.safeParse(doc(p(text('x', [link('javascript:alert(1)')]))));

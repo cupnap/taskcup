@@ -2,7 +2,7 @@ import {saveEvidenceScreenshot} from './screenshots';
 import type { Page } from '@playwright/test';
 import { expect, test, projectEvents, projectKey, signIn, uniqueEmail, type Account } from './fixtures';
 import { join } from 'node:path';
-import type { Board, Issue, Project, WorkflowState } from '../packages/shared/src';
+import { documentLimits, type Board, type Issue, type Project, type WorkflowState } from '../packages/shared/src';
 
 const doc = (...content: unknown[]) => ({type: 'doc', version: 1, content});
 const p = (...content: unknown[]) => ({type: 'paragraph', content});
@@ -227,8 +227,9 @@ test('a concurrent description save offers compare, overwrite or take the saved 
 test('the editor explains a text that is too long before saving', async ({page, baseURL, administrator}) => {
   const {issue} = await prepareProject(page, baseURL!, administrator, 'PRED');
   const sentence = 'Паллета принята без повреждений, пломба целая, накладная сверена. ';
-  const body = sentence.repeat(400).slice(0, 19990);
-  const created = await issue({title: 'Длинный акт приёмки', description: doc(...Array.from({length: 4}, (_, index) => p(text(body.slice(index * 5000, (index + 1) * 5000)))))});
+  const body = sentence.repeat(Math.ceil(documentLimits.maxText / sentence.length)).slice(0, documentLimits.maxText - 10);
+  const created = await issue({title: 'Длинный акт приёмки', description: doc(...Array.from({length: Math.ceil(body.length / 5000)},
+    (_, index) => p(text(body.slice(index * 5000, (index + 1) * 5000)))))});
   await page.goto('/browse/' + created.key);
   await page.getByRole('button', {name: 'Изменить поле «Описание»'}).click();
   const editor = page.getByRole('textbox', {name: 'Описание', exact: true});

@@ -188,6 +188,8 @@ test('discovered issue read routes enforce visibility and return identical missi
       const basePath = resolve(route, issue.key);
       const peerRead = route.includes('/peer-site-sync/') && !route.endsWith('/bindings');
       const editorRead = route.includes('/ide/') || route.endsWith('/incidents/sentry');
+      // Source access state belongs to project administrators, so it is read on the project the runner leads.
+      const sourceAccess = route.endsWith('/project-source-access');
       const query = route === '/issues/search' ? '?q=' + encodeURIComponent(issue.title)
         : route.endsWith('/transition-fields') ? '?statusId=' + working.id
         : route.endsWith('/field-versions') ? '?fields=title' : '';
@@ -268,9 +270,9 @@ test('discovered issue read routes enforce visibility and return identical missi
         return;
       }
       const manualRules = route.endsWith('/automation/rules');
-      const reader = manualRules || editorRead ? runner : viewer;
-      if (manualRules || editorRead) await rejected(await request(viewer, path), 403, 'FORBIDDEN');
-      const readablePath = peerRead ? resolve(route, peerIssue.key) + query : path;
+      const reader = manualRules || editorRead || sourceAccess ? runner : viewer;
+      if (manualRules || editorRead || sourceAccess) await rejected(await request(viewer, path), 403, 'FORBIDDEN');
+      const readablePath = peerRead || sourceAccess ? resolve(route, peerIssue.key) + query : path;
       const visible = await request(reader, readablePath);
       assert.equal(visible.status, 200);
       if (manualRules) {

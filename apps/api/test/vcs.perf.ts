@@ -69,7 +69,7 @@ for (const mode of perfStatsModes()) test('Git performance budgets for 200,000 i
              CASE WHEN n<=500 THEN lpad(to_hex(n),40,'0') ELSE (200000+n)::text END,
              'Сверить накладную с ведомостью и сохранить историю '||n,
              $3||CASE WHEN n<=500 THEN '/-/commit/'||lpad(to_hex(n),40,'0') ELSE '/-/merge_requests/'||(200000+n) END,
-             'Артур Корнилов',now()-n*interval '1 minute',now(),
+             'Павел Корнилов',now()-n*interval '1 minute',now(),
              CASE WHEN n<=500 THEN NULL WHEN n%7=0 THEN 'merged' ELSE 'open' END,
              CASE WHEN n<=500 THEN '[]'::jsonb ELSE '["Ксения Тодорова"]'::jsonb END
           FROM generate_series(1,550) n

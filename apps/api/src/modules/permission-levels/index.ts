@@ -57,7 +57,7 @@ class ProjectLevels {
   async list(@Param('projectId') projectId: string, @ApiQuery(pageSchema) input: unknown) {
     const result = await queryPage<Omit<PermissionLevel, 'description'> & {description: string | null}>(this.db, {
       sql: `SELECT l.id,l.name,l.principals,s.description FROM permission_levels l
-        LEFT JOIN issue_security_scheme_levels s ON s.id=l.scheme_level_id WHERE l.project_id=$1 AND NOT l.retiring`,
+        LEFT JOIN issue_security_scheme_levels s ON s.id=l.scheme_level_id WHERE l.project_id=$1 AND NOT l.retiring AND NOT l.system_managed`,
       values: [projectId],
     }, parse(pageSchema,input), byName);
     return {...result, items: result.items.map(({description, ...level}) => description ? {...level, description} : level)};
@@ -78,7 +78,7 @@ class ProjectLevels {
          (array_agg(l.id) FILTER (WHERE l.is_default AND l.principals && s.tokens))[1] AS "defaultLevelId",
          coalesce(jsonb_agg(jsonb_build_object('id',l.id,'name',l.name) ORDER BY l.name,l.id)
            FILTER (WHERE l.principals && s.tokens),'[]') AS levels
-       FROM permission_levels l CROSS JOIN subject s WHERE l.project_id=$1 AND NOT l.retiring`,
+       FROM permission_levels l CROSS JOIN subject s WHERE l.project_id=$1 AND NOT l.retiring AND NOT l.system_managed`,
       [projectId, actor.id, actor.sysadmin],
     );
     return options!;
@@ -120,7 +120,7 @@ class ProjectLevels {
         throw new ApiError(409,'CONFLICT','Security level name already exists');
       const {rows:[level]} = await client.query<PermissionLevel>(
         `UPDATE permission_levels SET name=coalesce($3,name),principals=coalesce($4,principals)
-         WHERE project_id=$1 AND id=$2 AND NOT retiring RETURNING id,name,principals`, [projectId,id,name,principals]);
+         WHERE project_id=$1 AND id=$2 AND NOT retiring AND NOT system_managed RETURNING id,name,principals`, [projectId,id,name,principals]);
       if (!level) throw missingLevel();
       return level;
     });
@@ -133,7 +133,7 @@ class ProjectLevels {
     return this.change(req.actor, projectId, async ({client}) => {
       if ((await client.query('SELECT 1 FROM issues WHERE project_id=$1 AND security_level_id=$2 LIMIT 1',[projectId,id])).rowCount)
         throw new ApiError(409,'CONFLICT','Security level is assigned to issues');
-      if (!(await client.query('DELETE FROM permission_levels WHERE project_id=$1 AND id=$2 AND NOT retiring',[projectId,id])).rowCount)
+      if (!(await client.query('DELETE FROM permission_levels WHERE project_id=$1 AND id=$2 AND NOT retiring AND NOT system_managed',[projectId,id])).rowCount)
         throw missingLevel();
     });
   }
@@ -163,7 +163,7 @@ class IssueLevels {
       `SELECT l.id AS "levelId",CASE WHEN l.id IS NOT NULL THEN jsonb_build_object('id',l.id,'name',l.name) END AS level,
          CASE WHEN $${visible.values.length+2}::boolean THEN
            (SELECT coalesce(jsonb_agg(jsonb_build_object('id',v.id,'name',v.name) ORDER BY v.name,v.id),'[]'::jsonb)
-            FROM permission_levels v WHERE v.project_id=i.project_id AND NOT v.retiring
+            FROM permission_levels v WHERE v.project_id=i.project_id AND NOT v.retiring AND NOT v.system_managed
               AND v.principals && permission_subjects($${visible.values.length+3},i.project_id,$${visible.values.length+4})) ELSE '[]'::jsonb END AS levels
        FROM (${visible.sql}) i LEFT JOIN permission_levels l ON l.id=effective_issue_security_level(i.security_level_id)
        WHERE i.id=$${visible.values.length+1} AND i.deleted_at IS NULL`, [...visible.values,id,allowed,req.actor.id,req.actor.sysadmin]);
@@ -189,6 +189,9 @@ class IssueLevels {
         await requireLiveMutationToken(tx.client, req.actor, issue.projectId);
         requireFieldsOnScreen(['securityLevelId'], edit);
       }
+      if (issue.type.subtask && (await tx.client.query(`SELECT FROM issues c JOIN issues p ON p.id=c.parent_id
+        WHERE c.id=$1 AND p.security_level_id IS NOT DISTINCT FROM $2::uuid AND c.security_level_id IS NOT DISTINCT FROM $2::uuid`,
+      [issue.id,levelId])).rowCount) return;
       await this.hierarchy.validateSecurityLevel(tx.client, req.actor, issue, levelId);
       await this.hierarchy.setSecurityLevel(tx,req.actor,issue,levelId);
       if (edit) await requireScreenValues(tx.client, issue.id, issue.projectId, issue.type, edit);

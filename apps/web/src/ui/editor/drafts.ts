@@ -1,4 +1,4 @@
-import { checkDocument, commentVisibilitySchema, documentLimits, type CommentVisibility, type EditorRenderer, type RichDocument } from '@taskcup/shared';
+import { checkDocument, commentVisibilitySchema, issueDescriptionSchema, type CommentVisibility, type EditorRenderer, type RichDocument } from '@taskcup/shared';
 
 export type DraftValue = ({doc: RichDocument; text?: undefined} | {text: string; doc?: undefined}) & {
   commentVisibility?: CommentVisibility;
@@ -22,7 +22,7 @@ function draftValue(data: {doc?: unknown; text?: unknown; commentVisibility?: un
   if (!visibility.success) return;
   const metadata = visibility.data ? {commentVisibility:visibility.data} : {};
   if (literal && typeof data.text === 'string')
-    return data.text.length <= documentLimits.maxText && /^[^\0\p{Cs}]*$/u.test(data.text) ? {text: data.text,...metadata} : undefined;
+    return issueDescriptionSchema.safeParse(data.text).success ? {text: data.text,...metadata} : undefined;
   const check = checkDocument(data.doc);
   return check.ok ? {doc:check.document,...metadata} : undefined;
 }

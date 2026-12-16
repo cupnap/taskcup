@@ -1,3 +1,5 @@
+import {restrictImportedPair} from './project-visibility';
+import {assertPairDirection,observeInboundEdit,refreshProjectBaseline,wakeOpenedIssues,wakeSourceWriteback,withProjectPairFence} from './project-direction';
 import {Inject,Injectable,Logger,type OnModuleInit} from '@nestjs/common';
 import type {DeliveredEvent,PeerSyncState} from '@taskcup/shared';
 import {ApiError,EventBus,type Transaction} from '../../core';
@@ -47,11 +49,16 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
       }
       if (event.type==='issue.created' || event.type==='issue.updated')
         await this.store.evaluateRules(event.payload.projectId,event.payload.issueId);
-      if (!localChanges.has(event.type) || !('issueId' in event.payload)) return;
+      if (event.type==='issue.updated') await observeInboundEdit(this.store.db,event.payload.issueId);
+      if (event.type==='permissions.changed') await wakeOpenedIssues(this.store.db,event.payload.projectId);
+      if (!localChanges.has(event.type) || !('issueId' in event.payload) || !event.payload.issueId) return;
+      const {issueId}=event.payload;
       const {rowCount}=await this.store.db.pool.query(`
         UPDATE peer_sync_bindings SET sync_ready_at=statement_timestamp(),sync_revision=sync_revision+1
-        WHERE issue_id=$1 AND sync_ready_at IS NOT NULL`,[event.payload.issueId]);
-      if (rowCount) this.wake();
+        WHERE issue_id=$1 AND sync_ready_at IS NOT NULL`,[issueId]);
+      if (!rowCount) return;
+      this.wake();
+      await wakeSourceWriteback(this.store.db,issueId);
     },{mode:'durable',name:'peer-sync.issue-changes'});
   }
 
@@ -107,6 +114,7 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
     await this.store.access.lockPermissionChanges(tx.client,'shared');
     const existing=await this.store.site(tx.client,site.projectId,site.id,'share');
     const current=await this.store.configuration(tx.client,site.id);
+    if (!await assertPairDirection(tx.client,site.id)) throw new LocalUnavailable();
     if (!existing.available || !current?.enabled || existing.version!==site.version || current.version!==config.version)
       throw new LocalUnavailable();
     const pair=await this.store.binding(tx.client,site.id,binding.id,true);
@@ -137,7 +145,11 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
     });
   }
 
-  private async reconcile(job:PairWork,signal:AbortSignal):Promise<SyncOutcome> {
+  private reconcile(job:PairWork,signal:AbortSignal):Promise<SyncOutcome> {
+    return withProjectPairFence<SyncOutcome>(this.store.db,job.siteId,()=>this.reconcilePair(job,signal),'interrupted');
+  }
+
+  private async reconcilePair(job:PairWork,signal:AbortSignal):Promise<SyncOutcome> {
     const state=await this.store.db.transaction(tx=>this.load(tx,job)).catch((error:unknown)=>{
       if (error instanceof ApiError && error.getStatus()===404) return;
       throw error;
@@ -146,7 +158,7 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
     const {site,config,binding}=state;
     let outcome:PeerSyncState;
     let remoteSnapshot:RemoteIssue|undefined;
-    let siteWideRevocation=false;
+    let siteWideRevocation=false,issueUnavailable=false;
     try {
       if (!site.available || !config.enabled) throw new LocalUnavailable();
       const withCurrent=<T>(work:(tx:Transaction,active:Awaited<ReturnType<PeerReconciler['current']>>)=>Promise<T>)=>
@@ -180,12 +192,14 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
         remoteId=counterpart.id;
       }
       const destination=await remote.readIssue(remoteKey,remoteId,mappings).catch(async(error:unknown)=>{
+        if (error instanceof RemoteUnavailable && binding.remoteId) issueUnavailable=true;
         if (error instanceof RemoteUnavailable && remote.isTaskcup && config.syncComments)
           await this.items.pullModeration(binding,config,remote,withCurrent);
         throw error;
       });
       const legacyKey=site.provider==='taskcup' && binding.legacyRemoteKey?.toUpperCase()===destination.key.toUpperCase();
       const legacyPair=site.provider==='taskcup' && (binding.legacyRemoteId===destination.id || legacyKey);
+      issueUnavailable=destination.restricted;
       if (destination.restricted || (!remoteInScope(config,destination) && !legacyPair)) throw new RemoteUnavailable();
       remoteSnapshot=destination;
       const aliases=mappings.some(mapping=>['assigneeId','parentId'].includes(mapping.localField))
@@ -236,6 +250,7 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
           });
         }
         await this.saveBaseline(tx,binding.id,exporting?plan.pending:plan.baseline);
+        if (importing && !exporting) await refreshProjectBaseline(tx,binding.id,issue.id);
         if (plan.conflicts.length) await recordIssueChanges(tx,issue,actor.id,plan.conflicts.map(({field,winner})=>
           ({field:'peerSync.conflict',before:field,after:winner})));
         return {plan,exporting,version:importing?await taskcupWriteVersion(tx.client,issue.id):source.writeVersion,revisions};
@@ -244,15 +259,20 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
       exportedVersion=prepared.version;
       if (exporting) {
         const refreshed=await remote.readIssue(destination.key,destination.id,mappings);
-        if (refreshed.restricted || !sameVersion(refreshed,destination)) throw new RemoteConflict();
+        if (refreshed.restricted) {issueUnavailable=true;throw new RemoteUnavailable();}
+        if (!sameVersion(refreshed,destination)) throw new RemoteConflict();
         await remote.update(refreshed,plan.outbound,mappings,prepared.revisions,binding.issueId);
         if (plan.outbound.title!==undefined || plan.outbound.status!==undefined) {
           remoteSnapshot=await remote.readIssue(destination.key,destination.id);
-          if (remoteSnapshot.restricted) throw new RemoteUnavailable();
+          if (remoteSnapshot.restricted) {issueUnavailable=true;throw new RemoteUnavailable();}
         }
         if (plan.outbound.description!==undefined)
           plan.baseline.remote.description=fingerprint(remote.mirroredText(plan.outbound.description));
-        await withCurrent(tx=>this.saveBaseline(tx,binding.id,plan.baseline));
+        await withCurrent(async (tx,{issue})=>{
+          if (await taskcupWriteVersion(tx.client,issue.id)!==prepared.version) throw new RemoteConflict();
+          await this.saveBaseline(tx,binding.id,plan.baseline);
+          await refreshProjectBaseline(tx,binding.id,issue.id);
+        });
       }
       if (binding.legacyBaseline) await withCurrent(tx=>tx.client.query(
         'UPDATE peer_sync_bindings SET legacy_field_baseline=NULL WHERE id=$1',[binding.id]));
@@ -263,6 +283,13 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
       outcome=this.outcome(error);
       siteWideRevocation=error instanceof PeerAuthenticationError && error.siteWide;
     }
+    return this.finishPair(job,{site,config},{outcome,remoteSnapshot,siteWideRevocation,issueUnavailable});
+  }
+
+  private async finishPair(job:PairWork,{site,config}:{site:SyncSite;config:Config},
+    {outcome,remoteSnapshot,siteWideRevocation,issueUnavailable}:{
+      outcome:PeerSyncState;remoteSnapshot?:RemoteIssue;siteWideRevocation:boolean;issueUnavailable:boolean;
+    }):Promise<SyncOutcome> {
     const nextDelay=await this.store.db.transaction(async tx=>{
       const current=await this.load(tx,job,'update');
       if (!current) return;
@@ -270,12 +297,13 @@ export class PeerReconciler extends TransferWorker implements OnModuleInit {
         await this.store.recordState(tx,current.site,current.binding,'pending');
         return 'conflict' as const;
       }
+      if (issueUnavailable) await restrictImportedPair(tx,current.site,current.binding);
       await this.store.recordState(tx,current.site,current.binding,outcome);
       if (siteWideRevocation) await this.store.revokeSiteAccess(tx,site);
       if (outcome==='synced' && remoteSnapshot)
         await tx.client.query(`UPDATE peer_sync_bindings SET remote_observed_at=$2,remote_snapshot=$3
           WHERE id=$1 AND (remote_observed_at,remote_snapshot) IS DISTINCT FROM ($2::timestamptz,$3::jsonb)`,
-        [binding.id,new Date(remoteSnapshot.updatedAt),JSON.stringify({
+        [current.binding.id,new Date(remoteSnapshot.updatedAt),JSON.stringify({
           title:remoteSnapshot.fields.title,status:remoteSnapshot.statusName??null,reporter:remoteSnapshot.reporterName,
         })]);
       // A reciprocal worker may be finishing its legacy export. Give it one

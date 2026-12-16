@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import type { Issue, IssueComment, IssueHistory, Page, RichDocument } from '@taskcup/shared';
+import { documentLimits, type Issue, type IssueComment, type IssueHistory, type Page, type RichDocument } from '@taskcup/shared';
 import { issueFixture, rejected, response } from './issues-fixture';
 
 type Fixture = Awaited<ReturnType<typeof issueFixture>>;
@@ -118,7 +118,7 @@ test('hostile and oversized documents get 4xx, never 500', async (t) => {
     doc(p(text('x', [{type: 'textColor', attrs: {color: 'red;background:url(x)'}}]))),
     doc(deep),
     doc(...Array.from({length: 12000}, (_, index) => p(text('Строка ' + index)))),
-    doc(p(text('я'.repeat(20001)))),
+    doc(p(text('я'.repeat(documentLimits.maxText + 1)))),
     {type: 'doc', version: 2, content: []},
     [doc()], 42, null,
   ];

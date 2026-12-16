@@ -1,6 +1,6 @@
 import {systemActorName} from '../../core/request-locale';
 import {commentAudienceCte,commentProjectKeys} from '../../core/comment-audience';
-import {captureWithdrawnComment,recordWithdrawnComment} from './comment-withdrawals';
+import {captureWithdrawnComment,lockWithdrawnCommentAudience,recordWithdrawnComment} from './comment-withdrawals';
 import {customFieldHistorySnapshot} from './customfield-snapshot';
 import {Inject, Injectable} from '@nestjs/common';
 import {systemActorId} from '../../core/system-actor';
@@ -80,7 +80,7 @@ const historyValue = (column: 'old_value' | 'new_value', attachmentNames: boolea
     WHEN 'assigneeId' THEN ${name('users')}
     WHEN 'authorId' THEN ${name('users')}
     WHEN 'attachment' THEN ${attachmentNames
-      ? `${value}->'name'`
+      ? `CASE WHEN EXISTS(SELECT FROM issue_attachments a WHERE a.id=(${value}->>'id')::uuid AND a.held_issue_id=h.issue_id) THEN ${deleted} ELSE ${value}->'name' END`
       : `coalesce((SELECT to_jsonb(a.name) FROM issue_attachments a
           WHERE a.id=(${value}->>'id')::uuid AND a.issue_id=h.issue_id), ${deleted})`}
     WHEN 'parentId' THEN CASE WHEN parent_${column}.id IS NOT NULL AND parent_${column}.deleted_at IS NULL
@@ -103,7 +103,7 @@ const readableParentChange = (column: 'old_value' | 'new_value') => `
 const historyColumns = (before:string,after:string) => `
   SELECT NULL::text AS "visibilityKind", NULL::text AS "visibilityTarget", NULL::uuid AS "visibilityProjectId",false AS "audienceGroupMissing",
     NULL::timestamptz AS "pinnedAt", h.id, h.issue_id AS "issueId", h.created_at AS "createdAt",
-    CASE WHEN u.id IS NOT NULL THEN jsonb_build_object('id',u.id,'name',u.name) END AS person, 'history' AS kind,
+    CASE WHEN u.id IS NOT NULL THEN jsonb_build_object('id',u.id,'name',coalesce(h.external_author,u.name)) END AS person, 'history' AS kind,
     NULL::text AS body, NULL::jsonb AS "bodyDoc", NULL::text AS "issueKey", NULL::timestamptz AS "editedAt", NULL::integer AS version, h.field,
     ${before} AS before, ${after} AS after, i.project_id AS "projectId", NULL::boolean AS "uncheckedMentions", NULL::boolean AS "bodyPlain", false AS "anonymousAuthor", NULL::jsonb AS editor`;
 const customHistoryValue = (column:'old_value'|'new_value') => `CASE WHEN h.${column}<>'null'::jsonb
@@ -598,7 +598,7 @@ export class IssueActivity {
   }
 
   async addCommentToIssue(tx: Transaction, actor: Actor, {issueId, projectId}: {issueId: string; projectId: string}, body: IssueComment['body'] | IssueComment['bodyDocument'], visibility?:CommentVisibility, options?: RestOptions,
-    peer?: {author?:ExternalAuthor;redactedAt?:string;withheld?:boolean}, original?:{authorId?:string;createdAt?:string}) {
+    peer?: {author?:ExternalAuthor;redactedAt?:string;withheld?:boolean;imported?:{authorId:string;empty:boolean}}, original?:{authorId?:string;createdAt?:string}) {
     const {client} = tx;
     await this.access.requireProject(actor, 'issue.comment', projectId, client, issueId, 'write');
     await requireLiveMutationToken(client,actor,projectId);
@@ -607,20 +607,20 @@ export class IssueActivity {
       throw new ApiError(403,'FORBIDDEN','Permission denied');
     await lockEditorRenderer(client, projectId, 'comment');
     const prepared = await prepareText(client, body, {
-      renderer: await readEditorRenderer(client, projectId, 'comment'), issueId, requireText: true,
+      renderer: await readEditorRenderer(client, projectId, 'comment'), issueId, requireText: !peer?.imported?.empty,
       people: ids => issueMentionRecipients(this.access,client,actor,{issueId,projectId},ids),
     });
     const {rows: [row]} = await client.query<CommentRow>(
       `WITH c AS (
         INSERT INTO issue_comments(issue_id,author_id,body,body_doc,body_plain,visibility_kind,visibility_target,visibility_project_id,
-          external_author,redacted_at,redacted_source_at,redacted_body_version,redaction_withheld,created_at)
+          external_author,redacted_at,redacted_source_at,redacted_body_version,redaction_withheld,created_at,source_empty)
         VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9::jsonb,
           CASE WHEN $10::timestamptz IS NOT NULL THEN clock_timestamp() END,$10,
-          CASE WHEN $10::timestamptz IS NOT NULL THEN 1 END,$11,coalesce($12,clock_timestamp())) RETURNING *
+          CASE WHEN $10::timestamptz IS NOT NULL THEN 1 END,$11,coalesce($12,clock_timestamp()),$13) RETURNING *
       ) SELECT ${commentColumns} FROM c JOIN users u ON u.id=c.author_id`,
-      [issueId,original?.authorId ?? actor.id,prepared.text,prepared.doc && JSON.stringify(prepared.doc),Boolean(prepared.plain),
+      [issueId,peer?.imported?.authorId ?? original?.authorId ?? actor.id,prepared.text,prepared.doc && JSON.stringify(prepared.doc),Boolean(prepared.plain),
         audience.visibilityKind,audience.visibilityTarget,audience.visibilityProjectId,
-        peer?.author ? JSON.stringify(peer.author) : null,peer?.redactedAt ?? null,peer?.withheld ?? false,original?.createdAt],
+        peer?.author ? JSON.stringify(peer.author) : null,peer?.redactedAt ?? null,peer?.withheld ?? false,original?.createdAt,peer?.imported?.empty ?? false],
     );
     const comment = await this.presentComment(row!, client, actor);
     if (options?.properties) await putActivityProperties(client, 'issue_comments', comment.id, options.properties);
@@ -819,15 +819,24 @@ export class IssueActivity {
     return target;
   }
 
+  async withdrawImportedComment(tx:Transaction,actor:Actor,projectId:string,issueId:string,id:string) {
+    await this.access.requireProject(actor,'peer-sync.manage',projectId,tx.client);
+    const row=await lockWithdrawnCommentAudience(tx,projectId,issueId,id);
+    if (row) await this.deletePublicComment(tx,actor,issueId,projectId,id,row,true);
+    return Boolean(row);
+  }
+
   async removePeerComment(tx:Transaction,actor:Actor,key:string,commentId:string,version:number) {
     const {issueId,projectId,row}=await this.lockPeerComment(tx,actor,key,commentId);
     if (row.version!==version) throw new ApiError(409,'CONFLICT','The comment changed before the withdrawal was applied');
-    await this.rememberWithdrawnComment(tx,issueId,commentId);
-    await this.purgeCommentBodyHistory(tx,issueId,commentId);
     await this.deletePublicComment(tx,actor,issueId,projectId,commentId,row,true);
   }
 
   private async deletePublicComment(tx:Transaction,actor:Actor,issueId:string,projectId:string,commentId:string,row:CommentAudience,moderated=false) {
+    if (moderated) {
+      await this.rememberWithdrawnComment(tx,issueId,commentId);
+      await this.purgeCommentBodyHistory(tx,issueId,commentId);
+    }
     await snapshotCommentActivity(tx.client,issueId,commentId,'deleted',row);
     // Preserve the original contributor even if the worker has yet to reach this row.
     await tx.client.query(`WITH removed AS (DELETE FROM issue_comments WHERE id=$1 RETURNING id,issue_id,author_id,created_at)

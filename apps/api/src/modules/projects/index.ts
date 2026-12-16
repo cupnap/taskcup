@@ -225,7 +225,7 @@ export class Projects {
     const {projectKeyFormat,projectKeyPattern,projectKeyMaxLength} = await readSiteSetting(this.db.pool,'advanced');
     return {projectKeyFormat,projectKeyPattern,projectKeyMaxLength};
   }
-  async create(actor: Actor, body: unknown) {
+  async create(actor: Actor, body: unknown, options?: {reuseCatalogueTypes: boolean}) {
     const input = parse(createProjectSchema, body);
     const {key, name, description, leadId = actor.id, accessMode='private'} = input;
     return this.db.transaction(async (tx) => {
@@ -267,7 +267,7 @@ export class Projects {
       await this.assignLead(tx.client, project.id, leadId);
       if (leadId !== actor.id)
         await this.assignLead(tx.client, project.id, actor.id);
-      await this.templates.apply(tx, project.id, plan);
+      await this.templates.apply(tx, project.id, plan, options);
       await this.access.assertManagers(tx.client, [project.id]);
       tx.publish({
         type: 'project.created',
@@ -396,7 +396,7 @@ class ProjectsController {
   imports: [WorkflowModule],
   controllers: [ProjectTrashController, ProjectCatalogueController, ProjectTemplatesController, ProjectWorkTypesController, ProjectsController],
   providers: [Projects, ProjectTrash, ProjectCatalogue, ProjectTemplates, ProjectWorkTypes],
-  exports: [Projects],
+  exports: [Projects, ProjectWorkTypes],
 })
 export class ProjectsModule {}
-export { ProjectsModule as featureModule };
+export { ProjectsModule as featureModule, ProjectWorkTypes };

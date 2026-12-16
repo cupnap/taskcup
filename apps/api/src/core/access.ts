@@ -46,7 +46,7 @@ export {
 export type ProjectListAction = 'project.view' | 'project.settings.view';
 type IssueScope = Scope & {inactive?: true};
 type IssueBatchScope = {projectId:string;issueIds:readonly string[]};
-type BatchIssueAction = Extract<Action,'issue.assign'|'issue.comment'|'issue.transition'|'issue.view'>;
+type BatchIssueAction = Extract<Action,'issue.assign'|'issue.comment'|'issue.edit'|'issue.transition'|'issue.view'>;
 // Every token scope includes read, including when the two lists have different write/admin scopes.
 const consentedScopes = `ARRAY(
   (SELECT unnest(t.scopes) INTERSECT SELECT jsonb_array_elements_text(p.manifest->'scopes'))
@@ -1140,7 +1140,7 @@ export class AccessService {
   can(userIds: readonly string[], action: 'issue.assignable', scope: {projectId: string},
     query?: Pick<PoolClient, 'query'>): Promise<ReadonlySet<string>>;
   can(actor:Actor,action:BatchIssueAction,scope:IssueBatchScope,
-    query:Pick<PoolClient,'query'>):Promise<ReadonlySet<string>>;
+    query:Pick<PoolClient,'query'>,intent?:AccessIntent):Promise<ReadonlySet<string>>;
   can(actor: Actor, action: Action, scope?: IssueScope, query?: Pick<PoolClient, 'query'>, intent?: AccessIntent): Promise<boolean>;
   async can(
     actor: Actor | readonly string[],
@@ -1163,7 +1163,7 @@ export class AccessService {
     if ('issueIds' in scope) {
       for (const issueId of scope.issueIds) trackPermissionPeople(query, {projectId:scope.projectId,issueId}, [actor.id]);
       if (visibility !== defaultIssueVisibility) trackUnscopedPermissions(query);
-      return this.issueBatchGrant(actor,action,scope,query);
+      return this.issueBatchGrant(actor,action,scope,query,intent);
     }
     trackPermissionPeople(query, scope, [actor.id]);
     if (scope.issueId && visibility !== defaultIssueVisibility) trackUnscopedPermissions(query);
@@ -1180,8 +1180,8 @@ export class AccessService {
     return decision;
   }
 
-  private async issueBatchGrant(actor:Actor,action:Action,{projectId,issueIds}:IssueBatchScope,query:Pick<PoolClient,'query'>) {
-    if (!issueIds.length || !tokenAllows(actor,action)) return new Set<string>();
+  private async issueBatchGrant(actor:Actor,action:Action,{projectId,issueIds}:IssueBatchScope,query:Pick<PoolClient,'query'>,intent:AccessIntent) {
+    if (!issueIds.length || !tokenAllows(actor,action,intent==='write')) return new Set<string>();
     const visible = this.visibleIssues(actor);
     const values = [...visible.values];
     const project = '$'+values.push(projectId);
@@ -1193,13 +1193,14 @@ export class AccessService {
       `WITH project_grant AS MATERIALIZED (
          SELECT r.principals,permission_subjects(${user},p.id,${admin}) AS tokens
          FROM projects p JOIN permission_rules r ON r.scheme_id=p.permission_scheme_id AND r.action=${right}
-         WHERE p.id=${project} ${requiresActiveProject(action,'action') ? 'AND NOT p.archived' : ''}
+         WHERE p.id=${project} ${requiresActiveProject(action,intent) ? 'AND NOT p.archived' : ''}
        ) SELECT i.id FROM (${visible.sql}) i CROSS JOIN project_grant g
        WHERE i.project_id=${project} AND i.id=ANY(${ids}::uuid[]) AND (g.principals && g.tokens
          ${actor.anonymous ? '' : `OR (i.author_id=${user} AND 'author'=ANY(g.principals))
             OR (i.assignee_id=${user} AND 'assignee'=ANY(g.principals))`})`,values,
     );
-    return new Set(rows.map(({id}) => id));
+    const granted=rows.map(({id})=>id);
+    return action==='issue.edit'?this.workflowAllowedIssues(actor,action,projectId,granted,query):new Set(granted);
   }
 
   private async evaluate(

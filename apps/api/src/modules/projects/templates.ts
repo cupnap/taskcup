@@ -175,7 +175,7 @@ export class ProjectTemplates {
     return {...overrides,type:template.type,management:template.management!,template:template.configuration};
   }
 
-  async apply(tx:Transaction, projectId:string, plan:CreationPlan) {
+  async apply(tx:Transaction, projectId:string, plan:CreationPlan, options?:{reuseCatalogueTypes:boolean}) {
     const {client} = tx;
     const {preset,template,source,type,management} = plan;
     if (source) {
@@ -190,9 +190,11 @@ export class ProjectTemplates {
       return;
     }
     const {typeIds,defaultTypeId,priorityIds,defaultPriorityId} = await configuredIssueSelection(client,projectId,template,preset?.types,preset?.defaultType);
-    const typeMappings = await installTypeDefinitions(client,projectId,template,typeIds,team);
+    // Imports keep the catalogue IDs offered by preview. Only new source types belong to the team.
+    const copyTypes = team && !options?.reuseCatalogueTypes;
+    const typeMappings = await installTypeDefinitions(client,projectId,template,typeIds,copyTypes);
     const mapped = (id:string) => typeMappings.get(id) ?? id;
-    if (team) await client.query('UPDATE issue_types SET available=false,is_default=false WHERE project_id=$1',[projectId]);
+    if (copyTypes) await client.query('UPDATE issue_types SET available=false,is_default=false WHERE project_id=$1',[projectId]);
     const schemes = await installIssueSchemes(client,projectId,typeIds.map(mapped),mapped(defaultTypeId),priorityIds,defaultPriorityId);
     if (team) await isolateTeamSchemes(client,projectId,schemes);
     if (template) {

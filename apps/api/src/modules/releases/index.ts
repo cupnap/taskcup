@@ -248,8 +248,8 @@ class ReleasesController {
 @Module({imports: [QueryModule], controllers: [ReleasesController], providers: [Releases, ReleaseRead, ReleaseDetails, ReleaseApprovals, VersionTransferWorker], exports: [ReleaseRead, Releases, ReleaseDetails]})
 export class featureModule {}
 
-export { fixVersionIssueIds, replacementVersionDefaults, restoreIssueVersionsFrom, validateVersionIds } from './issue-versions';
-export { findVersion, lockVersionCatalogue, insertVersion, presentVersion, publishVersion, missingVersion, versionBusy, versionState, checkVersionDates } from './store';
+export { fixVersionIssueIds, replacementVersionDefaults, syncVersionAssignments, restoreIssueVersionsFrom, validateVersionIds } from './issue-versions';
+export { findVersion, lockVersionCatalogue, lockVersionOperation, requireIdleVersions, insertVersion, presentVersion, publishVersion, missingVersion, versionBusy, versionState, checkVersionDates } from './store';
 export { hasKanbanReleaseIssues, kanbanPendingIssue, mutateBoardVersionMembers } from './board-assignments';
 export { versionOperand, versionSuggestions, versionOperators, versionProjectAccess, versionFunctions } from './query';
 export { queueKanbanTransfer, type KanbanVersionMove } from './transfer';

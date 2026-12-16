@@ -143,3 +143,17 @@ export async function currentComponentDefault(client: IssueConnection, projectId
   );
   return transfer ? transfer.target_id : id;
 }
+
+// Historic assignments include archived components from the same project.
+export async function syncComponentAssignments(tx:Transaction,projectId:string,assignments:{id:string;ids:string[]}[]) {
+  if (!assignments.length) return;
+  const ids=[...new Set(assignments.flatMap(row=>row.ids))];
+  await lockIssueComponents(tx.client,projectId,ids);
+  await requireWritableComponents(tx.client,ids);
+  const values=[projectId,JSON.stringify(assignments)];
+  const pending='jsonb_to_recordset($2::jsonb) d(id uuid,ids uuid[])';
+  await tx.client.query(`DELETE FROM issue_components m USING ${pending} WHERE m.project_id=$1 AND m.issue_id=d.id
+    AND NOT m.component_id=ANY(d.ids)`,values);
+  await tx.client.query(`INSERT INTO issue_components(project_id,issue_id,component_id)
+    SELECT $1,id,unnest(ids) FROM ${pending} ON CONFLICT DO NOTHING`,values);
+}

@@ -57,6 +57,10 @@ test/plans-query-plans.api.test.ts
 test/plugins-field-extensions.api.test.ts
 test/point-lookups.api.test.ts
 test/profile-preferences-plan.api.test.ts
+test/project-environment-rank-plans.api.test.ts
+test/project-environment-scale.api.test.ts
+test/project-sync-plans.api.test.ts
+test/project-sync-scale.api.test.ts
 test/projects-scale.api.test.ts
 test/query-localization-calendar-plan.api.test.ts
 test/query-localization-plan.api.test.ts

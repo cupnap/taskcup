@@ -128,5 +128,5 @@ class ComponentsController {
 
 @Module({imports: [ProjectsModule], controllers: [ComponentsController], providers: [Components, ComponentTransferWorker], exports: [Components]})
 export class featureModule {}
-export {activeComponentOptions, currentComponentDefault, restoreIssueComponentsFrom} from './storage';
+export {activeComponentOptions, currentComponentDefault, syncComponentAssignments, restoreIssueComponentsFrom} from './storage';
 export {Components};

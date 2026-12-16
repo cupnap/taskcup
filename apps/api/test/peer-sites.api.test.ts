@@ -24,7 +24,8 @@ test('connected Jira sites support project-scoped issue links (https://support.a
   assert.equal(site.baseUrl,'https://warehouse.example.test/jira');
   await response(await f.request(f.admin,path,'POST',{...input,baseUrl:site.baseUrl}),409);
   await response(await f.request(f.viewer,path),403);
-  assert.deepEqual((await response<{items:Site[]}>(await f.request(f.viewer,path+'/available'),200)).items,[site]);
+  const availableSite={...site,projectSync:false,projectSyncSetup:false};
+  assert.deepEqual((await response<{items:Site[]}>(await f.request(f.viewer,path+'/available'),200)).items,[availableSite]);
   async function token(scopes:string[]) {
     const {secret}=await response<{secret:string}>(await f.request(f.admin,'/profile/tokens','POST',{
       name:'Подключение площадок '+scopes.join(', '),scopes,
@@ -32,7 +33,7 @@ test('connected Jira sites support project-scoped issue links (https://support.a
     return {authorization:'Bearer '+secret,'content-type':'application/json'};
   }
   const read=await token(['read']);
-  assert.deepEqual((await response<{items:Site[]}>(await fetch(f.base+path+'/available',{headers:read}),200)).items,[site]);
+  assert.deepEqual((await response<{items:Site[]}>(await fetch(f.base+path+'/available',{headers:read}),200)).items,[availableSite]);
   await response(await fetch(f.base+path+'/'+site.id,{method:'PATCH',headers:read,body:'{"version":1,"enabled":false}'}),403);
 
   const binding={siteId:site.id,remoteKey:'ops-392'};

@@ -45,7 +45,7 @@ const patchForm = taskcupUnion([
   issueConfigSchemeInput.extend({version}),
 ]);
 
-class IssueConfiguration {
+export class IssueConfiguration {
   constructor(private readonly db: Database, private readonly access: AccessService) {}
 
   async mutate<T>(actor: Actor, action: Action, change: (tx: Transaction) => Promise<T>, projectId?: string) {
@@ -276,7 +276,7 @@ class ProjectConfigurationController {
 }
 
 @Module({
-  imports: [IssuesModule],
+  exports: [IssueConfiguration], imports: [IssuesModule],
   controllers: [RestMetadata, RestProjectStatuses, MigrationController, CatalogueController, ProjectConfigurationController],
   providers: [IssueConfigMigrationWorker, {provide: IssueConfiguration, inject: [Database, AccessService],
     useFactory: (db: Database, access: AccessService) => new IssueConfiguration(db, access)}],

@@ -14,9 +14,9 @@ async function snapshot(pool: Pool) {
   const projects = await pool.query('SELECT id,key,name,lead_id FROM projects ORDER BY key');
   const levels = await pool.query('SELECT id,project_id,name,principals FROM permission_levels ORDER BY id');
   const issues = await pool.query('SELECT id,project_id,author_id,title,security_level_id FROM issues ORDER BY id');
-  // Comment audience columns are added later by the comment migrations and stay public for these rows.
+  // Comment audience columns and the imported author are added by later migrations and stay empty for these rows.
   const histories = await pool.query(`SELECT to_jsonb(h)-ARRAY['visibility_kind','visibility_target','visibility_project_id',
-    'next_visibility_kind','next_visibility_target','next_visibility_project_id'] AS row FROM issue_history h
+    'next_visibility_kind','next_visibility_target','next_visibility_project_id','external_author'] AS row FROM issue_history h
     WHERE field='securityLevelId' ORDER BY id`);
   return {projects: projects.rows, levels: levels.rows, issues: issues.rows, histories: histories.rows.map(({row}) => row as unknown)};
 }

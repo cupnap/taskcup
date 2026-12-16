@@ -14,7 +14,7 @@ const accessToken=z.string().min(1).max(8192).regex(/^[A-Za-z0-9._~+\/=-]+$/);
 const tokenResponse=z.object({access_token:accessToken,refresh_token:accessToken.optional(),
   token_type:taskcupPipeline(z.string().toLowerCase().pipe(z.literal('bearer'))),expires_in:taskcupNumber().int().positive().max(31_536_000)});
 const resources=z.array(z.object({id:idSchema,url:z.string().check(urlCheck),scopes:z.array(z.string())})).max(200);
-const cloudScope='read:jira-work write:jira-work offline_access';
+const cloudReadScope='read:jira-work read:project:jira read:board-scope:jira-software read:board-scope.admin:jira-software read:sprint:jira-software';
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const unexpected=()=>new ApiError(409,'PEER_SYNC_AUTHORIZATION','Restart authorization for this connected site.');
 type JiraCredential=Extract<StoredCredential,{kind:'jira-oauth'}>;
@@ -42,7 +42,7 @@ export class JiraOAuth implements OnModuleInit {
       const site=await this.store.authorize(tx,actor,projectId,siteId);
       const config=await this.store.configuration(client,siteId,true);
       const credential=await this.store.credentials(client,siteId);
-      if (!site.available || !config || !config.enabled || config.version!==version || credential?.kind!=='jira-oauth')
+      if (!site.available || !config || (!config.enabled && site.provider!=='jira-cloud') || config.version!==version || credential?.kind!=='jira-oauth')
         throw unexpected();
       const state=randomBytes(32).toString('base64url');
       const verifier=randomBytes(48).toString('base64url');
@@ -50,7 +50,7 @@ export class JiraOAuth implements OnModuleInit {
       const cloud=site.provider==='jira-cloud';
       const url=new URL(cloud?this.cloudOrigin('auth')+'/authorize':site.baseUrl+'/rest/oauth2/latest/authorize');
       const parameters=new URLSearchParams({client_id:credential.clientId,state,redirect_uri:redirectUri,
-        response_type:'code',scope:cloud?cloudScope:'WRITE'});
+        response_type:'code',scope:cloud?(cloudReadScope+(config.enabled?' write:jira-work':'')+' offline_access'):'WRITE'});
       if (cloud) {
         parameters.set('audience','api.atlassian.com');
         parameters.set('prompt','consent');
@@ -117,7 +117,7 @@ export class JiraOAuth implements OnModuleInit {
     });
     if (!site?.available) return;
     const config=await this.store.configuration(client,site.id,true);
-    if (!config?.enabled || config.authorization!=='pending') return;
+    if (!config || (!config.enabled && site.provider!=='jira-cloud') || config.authorization!=='pending') return;
     const {rows:[intent]}=await client.query<{ownerId:string}>(`
       SELECT u.id AS "ownerId" FROM peer_sync_configurations c JOIN users u ON u.id=c.oauth_user_id
       WHERE c.site_id=$1 AND c.oauth_request_id=$2 AND ${admittedAccount('u')}`,[site.id,job.requestId]);
@@ -144,11 +144,11 @@ export class JiraOAuth implements OnModuleInit {
         });
         if (!stored) return 'discarded' as const;
       }
-      const cloudId=site.provider==='jira-cloud'?await this.cloudResource(site,grant,signal):undefined;
+      const cloud=site.provider==='jira-cloud'?await this.cloudResource(site,grant,source.config.enabled,signal):{};
       await this.store.db.transaction(async tx=>{
         const current=await this.exchanging(tx,job);
         if (!current) return;
-        await this.store.secrets.put(tx.client,syncSecret(site.id),JSON.stringify({...credential,grant:{...grant,cloudId}}));
+        await this.store.secrets.put(tx.client,syncSecret(site.id),JSON.stringify({...credential,grant:{...grant,...cloud}}));
         await this.finish(tx,site.id,'configured');
         wakeWorkOnCommit(tx.client,peerSyncWork);
         tx.publish({type:'peer-sync.configuration.changed',payload:{projectId:site.projectId,siteId:site.id}});
@@ -172,7 +172,7 @@ export class JiraOAuth implements OnModuleInit {
       grant_type:'refresh_token',refresh_token:grant.refresh,
       ...site.provider==='jira-data-center'&&{redirect_uri:await this.store.redirectUri(this.store.db.pool)},
     });
-    const rotated={...next,cloudId:grant.cloudId};
+    const rotated={...next,cloudId:grant.cloudId,readSprintCatalogue:grant.readSprintCatalogue,readEstimateConfiguration:grant.readEstimateConfiguration};
     const saved=await this.store.db.transaction(async tx=>{
       await this.store.site(tx.client,site.projectId,site.id,'share');
       const current=await this.store.configuration(tx.client,site.id,true);
@@ -214,12 +214,14 @@ export class JiraOAuth implements OnModuleInit {
     return {access,refresh,ownerId,expiresAt:Date.now()+1000*seconds};
   }
 
-  private async cloudResource(site:SyncSite,grant:OAuthGrant,signal:AbortSignal) {
+  private async cloudResource(site:SyncSite,grant:OAuthGrant,writeBack:boolean,signal:AbortSignal) {
     const result=resources.safeParse(await this.json(this.cloudOrigin('api')+'/oauth/token/accessible-resources',
       {headers:{authorization:'Bearer '+grant.access}},signal));
     const matches=result.success?result.data.filter(resource=>resource.url.replace(/\/+$/u,'')===site.baseUrl &&
-      resource.scopes.includes('read:jira-work') && resource.scopes.includes('write:jira-work')):[];
+      resource.scopes.includes('read:jira-work') && (!writeBack || resource.scopes.includes('write:jira-work'))):[];
     if (matches.length!==1) throw new PeerAuthenticationError();
-    return matches[0]!.id;
+    const resource=matches[0]!;
+    return {cloudId:resource.id,readSprintCatalogue:['read:project:jira','read:board-scope:jira-software','read:sprint:jira-software']
+      .every(scope=>resource.scopes.includes(scope)),readEstimateConfiguration:resource.scopes.includes('read:board-scope.admin:jira-software')};
   }
 }

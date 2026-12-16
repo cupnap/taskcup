@@ -9,14 +9,14 @@ import { estimateField, estimateHistoryPredicate, historicalEstimate } from './e
 import { statusRevisions, valueAt, type IssueChange } from './history';
 
 export type SprintInfo = {
-  id: string; name: string; status: SprintStatus;
+  id: string; name: string; status: SprintStatus; importedCompletion?:boolean;
   start: number | null; stop: number | null; plannedStart: number | null; target: number | null;
 };
 
 type SprintRow = ReportIssue & {
   sprintId: string; entered: number; left: number | null;
   startPoints: number | null; endPoints: number | null; outcome: SprintExitOutcome | null;
-  doneAtExit: boolean | null; statusId: string; statusAtExit: string; history: IssueChange[];
+  doneAtExit: boolean | null; importedInterval:boolean; statusId: string; statusAtExit: string; history: IssueChange[];
   estimateAllowed: boolean; laterEstimate: {before: unknown} | null;
 };
 
@@ -42,7 +42,7 @@ function timeline(row: SprintRow, start: number, columns: ReadonlyMap<string, Co
 
 export function readSprints(client: PoolClient, sprintIds: string[], zone: string) {
   return client.query<SprintInfo>(
-    `SELECT id,name,status,
+    `SELECT id,name,status,imported_completion AS "importedCompletion",
       floor(extract(epoch FROM started_at)*1000)::float8 AS start,
       floor(extract(epoch FROM completed_at)*1000)::float8 AS stop,
       extract(epoch FROM (start_date::timestamp AT TIME ZONE $2))::float8*1000 AS "plannedStart",
@@ -85,6 +85,16 @@ export async function readMemberships(
     FROM issue_history v WHERE v.issue_id=i.id AND (${estimatePredicate})
       AND v.created_at>h.left_at ORDER BY v.created_at,v.id LIMIT 1
   ) next_estimate ON true` : '';
+  // A known member without an entry interval or exit outcome would turn a
+  // partial sum into a false sprint total. Restrict this check to visible work.
+  const complete=sprints.some(s=>s.importedCompletion)?`AND s.id NOT IN (
+    SELECT DISTINCT m.sprint_id FROM board_imported_sprint_members m JOIN visible pending ON pending.id=m.issue_id
+    JOIN board_sprints closed ON closed.id=m.sprint_id AND closed.imported_completion
+    WHERE m.sprint_id=ANY(${ids}::uuid[]) AND pending.project_id=closed.project_id AND pending.archived_at IS NULL
+      AND pending.trash_root IS NULL AND NOT EXISTS (SELECT FROM board_sprint_history known
+        WHERE known.sprint_id=m.sprint_id AND known.issue_id=m.issue_id AND known.imported_interval
+          AND known.exit_outcome IN ('done_at_completion','carried_over'))
+  )`:'';
   const {rows} = await client.query<SprintRow>(
     `WITH visible AS NOT MATERIALIZED (${visible})
       SELECT i.id, p.key || '-' || i.number AS key, i.title,h.subtask,${measure.expression} AS points,
@@ -94,7 +104,7 @@ export async function readMemberships(
         floor(extract(epoch FROM h.entered_at)*1000)::float8 AS entered,
         floor(extract(epoch FROM h.left_at)*1000)::float8 AS "left",
         h.start_points AS "startPoints", h.end_points AS "endPoints", h.exit_outcome AS outcome,
-        h.done_at_exit AS "doneAtExit", i.status_id AS "statusId",
+        h.done_at_exit AS "doneAtExit",h.imported_interval AS "importedInterval", i.status_id AS "statusId",
         coalesce(later.old_status,i.status_id::text) AS "statusAtExit",
         coalesce(ch.history,'[]'::jsonb) AS history
       FROM board_sprint_history h JOIN visible i ON i.id=h.issue_id
@@ -114,18 +124,23 @@ export async function readMemberships(
         FROM issue_history v WHERE v.issue_id=i.id AND v.field='statusId' AND v.created_at>h.left_at
         ORDER BY v.created_at,v.id LIMIT 1
       ) later ON true
-      WHERE h.sprint_id=ANY(${ids}::uuid[]) AND ${report} AND i.archived_at IS NULL AND i.trash_root IS NULL
+      WHERE h.sprint_id=ANY(${ids}::uuid[]) AND (NOT s.imported_completion OR h.imported_interval) ${complete} AND ${report} AND i.archived_at IS NULL AND i.trash_root IS NULL
       ORDER BY h.entered_at,h.id`, values,
   );
   const selected = new Map(sprints.map(sprint => [sprint.id, sprint]));
-  const result = new Map<string, Membership[]>();
+  const result = new Map<string, Membership[]>(),insufficient=new Set<string>();
   for (const row of rows) {
     const { sprintId, id, key, title, subtask, points } = row;
     const sprint = selected.get(sprintId)!;
     const start = sprint.start ?? now;
     const currentDone = isBoardDone(columns, row.statusId);
-    const doneAtExit = row.left !== null && columns.has(row.statusAtExit)
+    const doneAtExit = !row.importedInterval && row.left !== null && columns.has(row.statusAtExit)
       ? isBoardDone(columns, row.statusAtExit) : row.doneAtExit;
+    // An exit classification alone cannot reconstruct a historical burn chart.
+    if (replayStatus && row.importedInterval && !row.history.some(change=>change.field==='statusId')) {
+      insufficient.add(sprintId);
+      continue;
+    }
     const status = replayStatus ? timeline(row, start, columns, estimation) : {startDone: currentDone, changes: []};
     const endEstimate = row.laterEstimate ? historicalEstimate(row.laterEstimate.before, estimation) : points;
     const firstEstimate = usesEstimateHistory
@@ -143,5 +158,6 @@ export async function readMemberships(
     if (existing) existing.push(member);
     else result.set(sprintId,[member]);
   }
+  for (const id of insufficient) result.delete(id);
   return result;
 }

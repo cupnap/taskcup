@@ -2,7 +2,7 @@ import {useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {
   peerSyncBindingInput,peerSyncConfigInput,type IssueOptions,type IssueSearchResult,type Page,type PeerSite,
-  type PeerSyncBinding,type PeerSyncConfig,type PeerSyncConfigResult,type PeerSyncCredential,
+  type PeerSyncBinding,type PeerSyncConfig,type PeerSyncConfigResult,
 } from '@taskcup/shared';
 import {command,send} from '../../client';
 import {useText} from '../../i18n';
@@ -11,6 +11,7 @@ import {usePages,useResource,useTask} from '../../ui/hooks';
 import {issueFormText,issuePage,useIssueOptions} from '../issues/api';
 import {IssueDialog,IssuePicker,More} from '../issues/common';
 import {UserSelect} from '../projects/UserSelect';
+import {readSiteCredential,SiteCredentials} from './SiteCredentials';
 import {FieldMappingEditor,readFieldMappings} from './FieldMappingEditor';
 
 const authorizationPolling={
@@ -19,7 +20,7 @@ const authorizationPolling={
 };
 const bindingPolling={interval:3500,until:(page:Page<PeerSyncBinding>|undefined)=>!page?.items.length};
 
-export function SiteSyncDialog({site,path,projectId,close}:{site:PeerSite;path:string;projectId:string;close:()=>void}) {
+export function SiteSyncDialog({site,path,projectId,close,saved}:{site:PeerSite;path:string;projectId:string;close:()=>void;saved:()=>void}) {
   const {t}=useText();
   const configuration=useResource<PeerSyncConfigResult>(path,authorizationPolling);
   const options=useIssueOptions(projectId);
@@ -36,7 +37,7 @@ export function SiteSyncDialog({site,path,projectId,close}:{site:PeerSite;path:s
       <Notice error={error}/>
       {error&&<button type="button" className="btn" onClick={refresh}>{t('workspace.retry')}</button>}
       {loaded&&<SyncConfiguration key={config?.version??0} config={config}
-        options={options.data!} path={path} site={site} redirectUri={configuration.data?.redirectUri??null} refresh={configuration.refresh}/>}
+        options={options.data!} path={path} site={site} redirectUri={configuration.data?.redirectUri??null} refresh={configuration.refresh} saved={saved}/>}
       {config&&<SyncedIssues path={path+'/issues'} projectId={projectId} canAdd={config.enabled&&site.available}/>}
     </div>
   </IssueDialog>;
@@ -64,27 +65,17 @@ function MappingInputs({items,values,prefix}:{items:readonly Keyed[];values:read
   </div>;
 }
 
-function SyncConfiguration({config,options,path,site,redirectUri,refresh}:{
-  config:PeerSyncConfig|null;options:IssueOptions;path:string;site:PeerSite;redirectUri:string|null;refresh:()=>void;
+function SyncConfiguration({config,options,path,site,redirectUri,refresh,saved}:{
+  config:PeerSyncConfig|null;options:IssueOptions;path:string;site:PeerSite;redirectUri:string|null;refresh:()=>void;saved:()=>void;
 }) {
   const {t}=useText();
   const task=useTask();
   const [account,setAccount]=useState(config?.actorId??'');
   const [enabled,setEnabled]=useState(config?.enabled??true);
-  const [method,setMethod]=useState<PeerSyncCredential['kind']>(config?.authentication??'token');
-  const [replace,setReplace]=useState(config===null);
-  const credentialRequired=replace || config?.authentication!==method;
   function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data=new FormData(event.currentTarget);
-    let credential:PeerSyncCredential|undefined;
-    if (credentialRequired) {
-      const value=(name:string)=>issueFormText(data,name);
-      if (method==='token') credential={kind:method,token:value('token'),
-        ...site.provider==='jira-cloud'&&{email:value('email'),cloudId:value('cloudId')||undefined}};
-      if (method==='taskcup-oauth') credential={kind:method};
-      if (method==='jira-oauth') credential={kind:method,clientId:value('clientId'),clientSecret:value('clientSecret')};
-    }
+    const credential=readSiteCredential(data);
     void task.run(async()=>{
       await send(path,'PUT',peerSyncConfigInput,{version:config?.version??0,
         actorId:issueFormText(data,'actorId')||null,enabled,
@@ -96,53 +87,14 @@ function SyncConfiguration({config,options,path,site,redirectUri,refresh}:{
           tql:issueFormText(data,'creationTql')||undefined,
         }:null,remoteProjects:[...new Set(issueFormText(data,'remoteProjects').split(/[\s,]+/u).filter(Boolean))],
         fieldMappings:readFieldMappings(data),linkMappings:readLinkMappings(data)});
-      refresh();
-    });
-  }
-  function authorize() {
-    if (!config) return;
-    void task.run(async()=>{
-      const {url}=await command<{url:string}>(path+'/authorize','POST',{version:config.version});
-      window.location.assign(url);
+      saved();
     });
   }
   return <form className="peer-sites-form peer-sync-config" onSubmit={save}>
     <p className="muted">{t('peer-sync.syncHelp')}</p>
     <UserSelect path={path+'/service-accounts'} name="actorId" label={t('peer-sync.actor')} value={account} onChange={setAccount}
       optional={enabled?undefined:t('peer-sync.noActor')} searchLabel={t('peer-sync.actorSearch')}/>
-    <fieldset className="peer-sync-fieldset">
-      <legend>{t('peer-sync.authentication')}</legend>
-      <Field label={t('peer-sync.method')}>
-        <select value={method} onChange={event=>setMethod(event.target.value as PeerSyncCredential['kind'])}>
-          <option value="token">{t('peer-sync.token')}</option>
-          <option value={site.provider==='taskcup'?'taskcup-oauth':'jira-oauth'}>{t('peer-sync.oauthMethod')}</option>
-        </select>
-      </Field>
-      {credentialRequired&&method==='token'&&<>
-        {site.provider==='jira-cloud'&&<>
-          <Input type="email" name="email" label={t('peer-sync.cloudEmail')} maxLength={254} required/>
-          <Input name="cloudId" label={t('peer-sync.cloudId')} maxLength={36}/>
-        </>}
-        <Input type="password" name="token" label={t('peer-sync.token')} autoComplete="off" maxLength={8192} required/>
-      </>}
-      {credentialRequired&&method==='jira-oauth'&&<>
-        <Input dir="ltr" name="clientId" label={t('peer-sync.clientId')} maxLength={100} required/>
-        <Input type="password" name="clientSecret" label={t('peer-sync.clientSecret')} autoComplete="off" maxLength={8192} required/>
-      </>}
-      {method==='taskcup-oauth'&&<p className="muted">{t('peer-sync.taskcupAuthHelp')} <Link to="/profile/oauth?section=peers">{t('peer-sync.profilePeers')}</Link></p>}
-      {config?.authentication===method&&method!=='taskcup-oauth'&&<label className="peer-sync-toggle">
-        <input type="checkbox" checked={replace} onChange={event=>setReplace(event.target.checked)}/>{t('peer-sync.replaceCredential')}
-      </label>}
-      {redirectUri&&method==='jira-oauth'&&<Input label={t('peer-sync.redirect')} value={redirectUri} readOnly/>}
-      {config?.authentication==='jira-oauth'&&method==='jira-oauth'&&
-        <div className="button-row">
-          <Badge text={t(`peer-sync.authorization.${config.authorization}`)}/>
-          <button type="button" className="btn" onClick={authorize} disabled={!config.enabled||task.busy||credentialRequired}>
-            {t('peer-sync.authorize')}
-          </button>
-        </div>
-      }
-    </fieldset>
+    <SiteCredentials site={site} path={path} config={config} busy={task.busy} redirectUri={redirectUri}/>
     <fieldset className="peer-sync-fieldset">
       <legend>{t('peer-sync.behavior')}</legend>
       <label className="peer-sync-toggle"><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>{t('peer-sync.active')}</label>

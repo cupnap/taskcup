@@ -73,7 +73,7 @@ async function selectedSecurityLevel(
 ) {
   const {rows:[level]} = await client.query<{included:boolean}>(
     `SELECT principals && permission_subjects($3,project_id,$4) AS included
-     FROM permission_levels WHERE id=$1 AND project_id=$2`,[levelId,projectId,actor.id,actor.sysadmin],
+     FROM permission_levels WHERE id=$1 AND project_id=$2 AND NOT system_managed`,[levelId,projectId,actor.id,actor.sysadmin],
   );
   if (!level) throw noLevel();
   if (!level.included)
@@ -114,6 +114,10 @@ export class IssueMoves {
     return this.db.transaction(async tx => {
       const {id} = await this.moveWithin(tx,actor,key,expectedProjectId,input);
       return this.reader.detail(actor,{id},tx.client);
+    }).catch((error:unknown)=>{
+      if (error && typeof error==='object' && 'constraint' in error && error.constraint==='peer_project_held_level_guard')
+        throw new ApiError(409,'CONFLICT','Source access controls this issue security level');
+      throw error;
     });
   }
 
@@ -258,7 +262,9 @@ export class IssueMoves {
     if (source !== null) await this.access.requireProject(actor,'permissions.security',issue.projectId,tx.client,issue.id);
     if (requested || source) await this.access.requireProject(actor,'permissions.security',projectId,tx.client);
     const inherited = type.subtask ? await securityLevel(tx.client,parent!.id) : null;
-    if (source!==null && requested===undefined && inherited===null)
+    const inheritedHold=source && type.subtask && issue.type.subtask && (await tx.client.query(
+      'SELECT FROM permission_levels WHERE id=$1 AND system_managed',[source])).rowCount;
+    if (source!==null && requested===undefined && inherited===null && !inheritedHold)
       throw new ApiError(409,'ISSUE_MOVE_SECURITY_REQUIRED','Choose the security level for the destination project');
     if (!type.subtask && requested) await selectedSecurityLevel(tx.client,actor,projectId,requested);
     if (type.subtask && requested!==undefined && requested!==inherited)

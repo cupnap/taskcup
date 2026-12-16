@@ -91,6 +91,9 @@ function stringSchema(schema: Schema) {
       }
     }
   }
+  // A refinement that counts characters instead of UTF-16 units publishes its limit as metadata.
+  const declared = z.globalRegistry.get(schema)?.maxLength;
+  if (typeof declared === 'number') result.maxLength = Math.min(max,declared);
   return result;
 }
 

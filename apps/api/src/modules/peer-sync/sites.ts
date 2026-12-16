@@ -2,13 +2,16 @@ import {Inject,Injectable} from '@nestjs/common';
 import {createHash} from 'node:crypto';
 import {
   type Actor,type PeerSite,type PeerSiteEdit,type PeerSiteInput,type PeerSiteLink,type PeerSiteOAuth,
-  issueRemoteLinkInputSchema,searchPageSchema,
+  issueRemoteLinkInputSchema,peerPairProviders,searchPageSchema,
 } from '@taskcup/shared';
 import type {PoolClient} from 'pg';
 import {AccessService,ApiError,Database,parse,wakeWorkOnCommit,type Transaction} from '../../core';
 import {byName,queryPage} from '../../core/pagination';
 import {requireLiveMutationToken} from '../../core/token-admission';
 import {RemoteLinks,registerRemoteLinkPresenter} from '../issue-extras';
+import {cutoverPending,recordForcedDisconnect} from './project-cutover';
+import {projectSourceKeys} from './providers/project-keys';
+import {linksFor} from './providers/source-links';
 import {availableTaskcupPeerSql} from '../oauth';
 import {peerSyncWork,resumeStoppedPairs} from './schedule';
 
@@ -48,9 +51,10 @@ export class PeerSites {
   list(projectId:string,input:unknown,onlyAvailable:boolean) {
     const page=parse(searchPageSchema,input);
     return queryPage<PeerSite>(this.db,{
-      sql:`SELECT ${fields} FROM ${relation} WHERE s.project_id=$1
-        AND ($2::text IS NULL OR strpos(lower(s.name),lower($2))>0) ${onlyAvailable?`AND ${available}`:''}`,
-      values:[projectId,page.q],cursorContext:`peer-sync.site:${projectId}:${onlyAvailable}:${page.q??''}`,
+      sql:`SELECT ${fields},(s.provider=ANY($3::text[]) AND EXISTS(SELECT FROM peer_sync_configurations c WHERE c.site_id=s.id)) AS "projectSync",
+        (s.provider=ANY($3::text[]) AND NOT EXISTS(SELECT FROM peer_sync_configurations c WHERE c.site_id=s.id AND c.authorization_state='configured')) AS "projectSyncSetup" FROM ${relation} WHERE s.project_id=$1
+        AND ($2::text IS NULL OR strpos(lower(s.name),lower($2))>0) ${onlyAvailable?`AND ${available} AND s.provider=ANY($4::text[])`:''}`,
+      values:[projectId,page.q,projectSourceKeys,...onlyAvailable?[peerPairProviders]:[]],cursorContext:`peer-sync.site:${projectId}:${onlyAvailable}:${page.q??''}`,
     },page,byName);
   }
 
@@ -119,11 +123,46 @@ export class PeerSites {
     });
   }
 
-  remove(actor:Actor,projectId:string,siteId:string,version:number) {
+  private async sourcePasses(client:PoolClient,siteId:string,lock=false) {
+    const {rows}=await client.query<{siteId:string;projectId:string}>(`SELECT p.site_id AS "siteId",s.project_id AS "projectId"
+      FROM peer_project_passes p JOIN peer_sites s ON s.id=p.site_id WHERE p.source_site_id=$1
+      ORDER BY p.site_id ${lock?'FOR UPDATE OF p':''}`,[siteId]);
+    return rows;
+  }
+
+  private async canForceRemoval(tx:Transaction,actor:Actor,projectId:string,passes:{projectId:string}[]) {
+    const destinations=new Set(passes.map(pass=>pass.projectId));
+    if (!destinations.size) destinations.add(projectId);
+    for (const id of destinations) {
+      if (!await this.access.can(actor,managePeerSites,{projectId:id},tx.client,'write')) return false;
+      if (!await this.access.can(actor,'project.update',{projectId:id},tx.client,'write')) return false;
+    }
+    return true;
+  }
+
+  removal(actor:Actor,projectId:string,siteId:string) {
+    return this.db.transaction(async tx=>{
+      await this.authorize(tx,actor,projectId);
+      await this.read(tx.client,projectId,siteId);
+      const passes=await this.sourcePasses(tx.client,siteId);
+      const {total}=await cutoverPending(tx.client,passes.map(pass=>pass.siteId),true);
+      return {pending:total,canForce:await this.canForceRemoval(tx,actor,projectId,passes)};
+    });
+  }
+
+  remove(actor:Actor,projectId:string,siteId:string,version:number,force=false) {
     return this.db.transaction(async tx=>{
       await this.authorize(tx,actor,projectId);
       const {site}=await this.read(tx.client,projectId,siteId,true);
       if (version!==site.version) throw stale();
+      const passes=await this.sourcePasses(tx.client,siteId,true);
+      if (force && !await this.canForceRemoval(tx,actor,projectId,passes))
+        throw new ApiError(403,'FORBIDDEN','Permission denied');
+      const {bySite}=await cutoverPending(tx.client,passes.map(pass=>pass.siteId),force);
+      for (const pass of passes) {
+        const pending=bySite.get(pass.siteId);
+        if (pending) await recordForcedDisconnect(tx,actor,pass.projectId,pass.siteId,pending);
+      }
       await tx.client.query('DELETE FROM peer_sites WHERE id=$1',[site.id]);
       tx.publish({type:'peer-sync.site.changed',payload:{projectId,siteId:site.id,operation:'deleted'}});
     });
@@ -134,14 +173,15 @@ export class PeerSites {
       // Resolve the destination only after the core issue/link write checks and under the same transaction.
       await this.access.requireProject(actor,viewPeerSites,issue.projectId,client,undefined,'read');
       const {site,oauthPeerId}=await this.read(client,issue.projectId,siteId);
-      if (!site.available) throw missing();
+      const remote=linksFor(site.provider).remoteLink;
+      if (!site.available || !remote) throw missing();
       if (oauthPeerId) await this.peer(client,oauthPeerId);
-      const url=site.baseUrl+'/browse/'+encodeURIComponent(remoteKey);
+      const url=remote.url(site.baseUrl,remoteKey);
       const globalId='peer-site:'+createHash('sha256').update(url).digest('hex');
       // The link exposes the key supplied by the editor. The remote site's own authentication gates its details.
       const title=remoteKey.length<=255?remoteKey:remoteKey.slice(0,113)+'…'+remoteKey.slice(-141);
       return parse(issueRemoteLinkInputSchema,{
-        globalId,application:{name:site.name,type:site.provider==='taskcup'?'com.taskcup.issues':'com.atlassian.jira'},
+        globalId,application:{name:site.name,type:remote.application},
         object:{url,title},
       });
     });

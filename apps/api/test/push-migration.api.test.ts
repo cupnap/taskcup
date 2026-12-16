@@ -24,7 +24,7 @@ test('PWA migrations preserve the demo seed, a legacy issue and its authenticate
       'language_inherited',false,'language_preference',NULL,'regional_formats',NULL,'regional_formats_version',1
       ) || to_jsonb(u) ORDER BY id) FROM users u) AS people,
     (SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM projects p) AS projects,
-    (SELECT jsonb_agg(to_jsonb(i) ORDER BY id) FROM issues i) AS issues,
+    (SELECT jsonb_agg(jsonb_build_object('external_author',NULL) || to_jsonb(i) ORDER BY id) FROM issues i) AS issues,
     (SELECT jsonb_agg(to_jsonb(n) ORDER BY id) FROM notification_schemes n) AS schemes,
     (SELECT jsonb_agg(to_jsonb(s) ORDER BY id) FROM sessions s) AS sessions`).then(result=>result.rows);
   try {

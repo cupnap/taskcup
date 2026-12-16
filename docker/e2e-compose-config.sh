@@ -21,6 +21,7 @@ docker/compose.incidents-test.yaml
 docker/compose.incidents-e2e.yaml
 docker/compose.push-test.yaml
 docker/compose.push-e2e.yaml
+docker/compose.project-source-e2e.yaml
 docker/compose.project-export-test.yaml
 plugins/confluence/compose.test.yaml
 docker/compose.plugins-e2e.yaml'

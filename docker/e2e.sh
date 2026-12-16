@@ -13,6 +13,7 @@ plugin_compose=
 ecosystem_compose=
 ai_compose=
 incidents_compose=
+project_source_compose=
 push_compose=
 project_export_compose=
 export_replica=
@@ -26,7 +27,7 @@ if [ "${TASKCUP_LARGE_EXPORT_TEST:-0}" = 1 ]; then
   done
 fi
 stack() {
-  docker compose -p "$project" -f compose.yaml $mail_compose -f docker/compose.e2e.yaml $plugin_compose $dns_compose $slack_compose $ai_compose $incidents_compose $push_compose $project_export_compose $ecosystem_compose "$@"
+  docker compose -p "$project" -f compose.yaml $mail_compose -f docker/compose.e2e.yaml $plugin_compose $dns_compose $slack_compose $ai_compose $project_source_compose $incidents_compose $push_compose $project_export_compose $ecosystem_compose "$@"
 }
 mkdir -p "$EVIDENCE_DIR"
 # Playwright's own listing includes dependency and teardown projects even for filtered runs.
@@ -77,6 +78,7 @@ for fixture in $fixtures; do
       continue
       ;;
     ai-fixture) ai_compose='-f docker/compose.ai-test.yaml' ;;
+    peer-fixture) project_source_compose='-f docker/compose.project-source-e2e.yaml' ;;
     incidents-fixture) incidents_compose='-f docker/compose.incidents-test.yaml -f docker/compose.incidents-e2e.yaml' ;;
     push-fixture)
       push_compose='-f docker/compose.push-test.yaml -f docker/compose.push-e2e.yaml'
@@ -109,7 +111,7 @@ if [ -n "$ecosystem_compose" ]; then
     PLUGIN="$connector" PLUGIN_OUTPUT="$EVIDENCE_DIR/packages" python3 plugins/tools/build-archive.py
   done
 fi
-if [ -n "$mail_compose$incidents_compose$push_compose" ]; then
+if [ -n "$mail_compose$incidents_compose$project_source_compose$push_compose" ]; then
   MAIL_TEST_PKI=${MAIL_TEST_PKI:-$EVIDENCE_DIR/greenmail-pki}
   export MAIL_TEST_PKI
   docker/mail-test-pki.sh

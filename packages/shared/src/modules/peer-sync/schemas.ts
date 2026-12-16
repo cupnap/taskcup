@@ -1,3 +1,5 @@
+export * from './project';
+import {projectSyncPending} from './project';
 import { taskcupPipeline } from '../../validation-pipeline';
 import { taskcupUnion } from '../../validation-union';
 import { taskcupNumber } from '../../validation-number';
@@ -18,20 +20,36 @@ const jiraBase=taskcupPipeline(z.string().trim().max(1600).superRefine((value,co
   context.addIssue({code:'custom',message:'Provide the HTTPS site address without credentials, query parameters or fragments'});
 }).transform(value=>new URL(value).href.replace(/\/+$/u,'')));
 const jiraProvider=z.enum(['jira-cloud','jira-data-center']);
+const transferProvider=z.enum(['github','trello','azure-devops','linear','youtrack','monday','redmine','gitlab']);
+export const peerPairProviders=['taskcup',...jiraProvider.options] as const;
+export const supportsPeerPairs=(provider:string)=>(peerPairProviders as readonly string[]).includes(provider);
+// Project transfers from these sources write Taskcup edits back through the source connection itself.
+export const sourceWritebackProviders=[...transferProvider.options,'clickup','asana'] as const;
+export const supportsProjectWriteback=(provider:string)=>supportsPeerPairs(provider) || (sourceWritebackProviders as readonly string[]).includes(provider);
+export const peerFixedSiteBases={clickup:'https://api.clickup.com',asana:'https://app.asana.com'} as const;
+const fixedSite=<P extends keyof typeof peerFixedSiteBases>(provider:P)=>z.object({
+  provider:z.literal(provider),name:siteName,baseUrl:z.literal(peerFixedSiteBases[provider]).default(peerFixedSiteBases[provider]),
+}).strict();
 export const peerSiteInputSchema=taskcupUnion([
   z.object({provider:z.literal('taskcup'),name:siteName,oauthPeerId:siteId}).strict(),
   z.object({provider:jiraProvider,name:siteName,baseUrl:jiraBase}).strict(),
+  z.object({provider:transferProvider,name:siteName,baseUrl:jiraBase}).strict(),
+  fixedSite('clickup'),
+  fixedSite('asana'),
 ]);
 const siteVersion=taskcupNumber().int().min(1).max(2147483647);
 export const peerSiteEditSchema=z.object({
   version:siteVersion,name:siteName.optional(),enabled:z.boolean().optional(),
 }).strict().refine(value=>value.name!==undefined || value.enabled!==undefined);
+export const peerSiteRemovalSchema=z.object({pending:projectSyncPending,canForce:z.boolean()});
+export type PeerSiteRemoval=z.infer<typeof peerSiteRemovalSchema>;
 export const peerSiteDeleteSchema=z.object({
+  force:z.literal('true').optional(),
   version:taskcupPipeline(taskcupPipeline(z.string().regex(/^[1-9][0-9]{0,9}$/).transform(Number)).pipe(siteVersion)),
 }).strict();
 export const peerSiteSchema=z.object({
-  id:idSchema,name:siteName,provider:z.enum(['taskcup',...jiraProvider.options]),baseUrl:z.string().check(urlCheck),
-  enabled:z.boolean(),available:z.boolean(),version:siteVersion,
+  id:idSchema,name:siteName,provider:z.enum([...peerPairProviders,...transferProvider.options,'clickup','asana']),baseUrl:z.string().check(urlCheck),
+  enabled:z.boolean(),available:z.boolean(),projectSync:z.boolean().optional(),projectSyncSetup:z.boolean().optional(),version:siteVersion,
 });
 export const peerSiteOAuthSchema=z.object({id:idSchema,name:nameSchema,origin:z.string().check(urlCheck)});
 export const peerSiteLinkSchema=z.object({siteId,remoteKey:issueKeySchema}).strict();
@@ -39,7 +57,8 @@ export const peerSiteLinkSchema=z.object({siteId,remoteKey:issueKeySchema}).stri
 const externalIdentifier=z.string().max(100).regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
 const credentialText=z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/);
 const peerSyncCredential=z.discriminatedUnion('kind',[
-  z.object({kind:z.literal('token'),token:credentialText,email:z.string().email().max(254).optional(),cloudId:siteId.optional()}).strict(),
+  z.object({kind:z.literal('token'),token:credentialText,email:z.string().email().max(254).optional(),cloudId:siteId.optional(),
+    apiKey:externalIdentifier.optional()}).strict(),
   z.object({kind:z.literal('taskcup-oauth')}).strict(),
   z.object({kind:z.literal('jira-oauth'),clientId:externalIdentifier,clientSecret:credentialText}).strict(),
 ]);

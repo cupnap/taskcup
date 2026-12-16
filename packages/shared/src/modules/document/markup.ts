@@ -1,6 +1,7 @@
 import { markdownToDocument } from './markdown-in';
 import { documentLimits, type RichDocument } from './model';
 import { checkDocument, type DocumentCheck } from './validate';
+import { characterLength } from './size';
 import { looksLikeWiki, wikiToDocument } from './wiki';
 import { importMarkdownChecklist, newImportedTaskId } from './markup-checklist';
 import { nodes } from './walk';
@@ -8,7 +9,7 @@ import { nodes } from './walk';
 export const markupMaxLength = documentLimits.maxText;
 
 export function parseMarkup(source: string, syntax: 'auto' | 'markdown' | 'wiki' = 'auto'): DocumentCheck {
-  if (source.length > markupMaxLength) {
+  if (characterLength(source) > markupMaxLength) {
     return {ok: false, problem: {code: 'DOCUMENT_TOO_LARGE', message: 'Markup is too long', path: [], limit: 'text'}};
   }
   const wiki = syntax === 'wiki' || (syntax === 'auto' && looksLikeWiki(source));

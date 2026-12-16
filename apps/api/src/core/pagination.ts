@@ -151,13 +151,13 @@ function decode(
   throw fallback?.restart?.() ?? new ApiError(400, 'INVALID_INPUT', 'Invalid page cursor');
 }
 
-export async function sealPageCursor(db:Database, context:string, values:(string|null)[], connection = db.pool) {
+export async function sealPageCursor(db:Database, context:string, values:(string|null)[], connection:Pick<PoolClient,'query'> = db.pool) {
   const data = Buffer.from(JSON.stringify(values)).toString('base64url');
   return data + '.' + signature(await clusterSigningKey(db,connection),context,data);
 }
 
-export async function openPageCursor(db:Database, context:string, cursor:string, size:number, legacySize?:number) {
-  return decode(cursor,await clusterSigningKey(db),context,size,legacySize);
+export async function openPageCursor(db:Database, context:string, cursor:string, size:number, legacySize?:number, connection:Pick<PoolClient,'query'> = db.pool) {
+  return decode(cursor,await clusterSigningKey(db,connection),context,size,legacySize);
 }
 
 export async function readPageCursor<T>(

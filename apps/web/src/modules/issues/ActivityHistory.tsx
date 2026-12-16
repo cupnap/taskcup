@@ -8,6 +8,10 @@ import {useWorklogDuration} from '../worklog/presentation';
 import {useCommentAudienceLabel, type CommentAudienceOption} from './CommentControls';
 
 const labels: Record<string, MessageKey> = {
+  'source.type':'issues.field.type','source.status':'issues.field.status','source.priority':'issues.field.priority',
+  'source.assignee':'issues.field.assignee','source.reporter':'issues.field.author','source.components':'components.field',
+  'source.fixVersions':'import.field.fixVersions','source.affectedVersions':'releases.affectedVersions',
+  'source.sprint':'import.field.sprint','source.estimate':'boards.storyPoints',
   title: 'issues.field.title',
   description: 'issues.field.description',
   typeId: 'issues.field.type',

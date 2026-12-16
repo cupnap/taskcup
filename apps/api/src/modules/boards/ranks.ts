@@ -10,7 +10,7 @@ const asNumber = (rank: string) => BigInt('0x' + rank);
 const asRank = (rank: bigint) => rank.toString(16).padStart(24, '0');
 const missingIssue = () => new ApiError(404, 'NOT_FOUND', 'Issue or rank anchor not found');
 
-function spacedRanks(lower: bigint, upper: bigint, count: number) {
+export function spacedRanks(lower: bigint, upper: bigint, count: number) {
   // Only odd values are eligible. Default ranks derived from issue numbers are even.
   const first = (lower + 1n) / 2n;
   const slots = upper / 2n - first;
@@ -29,16 +29,16 @@ export class BoardRanks {
   async move(tx: Transaction, projectId: string, issueIds: string[], anchors: RankAnchors) {
     let {ids, lower, upper} = await this.bounds(tx, projectId, issueIds, anchors);
     let ranks = spacedRanks(lower, upper, ids.length);
-    let rebalanced: string[] = [];
+    let priorRanks: RankedIssue[] = [];
     if (!ranks && !anchors.beforeRank && !anchors.afterRank) {
-      rebalanced = await this.rebalance(tx, projectId, lower, issueIds.length);
+      priorRanks = await this.rebalance(tx, projectId, lower, issueIds.length);
       ({ids, lower, upper} = await this.bounds(tx, projectId, issueIds, anchors));
       ranks = spacedRanks(lower, upper, ids.length);
     }
     if (!ranks) throw new ApiError(409, 'RANK_RANGE_EXHAUSTED', 'Unable to allocate ranks here. Refresh and move the issues again.');
-    await this.save(tx, projectId, ids, ranks);
+    await this.setOverrides(tx, projectId, ids, ranks);
     const moved = new Set(issueIds);
-    return {ranks, rebalanced: rebalanced.filter(id => !moved.has(id))};
+    return {ranks, priorRanks, rebalanced: priorRanks.map(r => r.id).filter(id => !moved.has(id))};
   }
 
   private async bounds(
@@ -104,13 +104,14 @@ export class BoardRanks {
       const ids = changed.map(({id}) => id);
       // Old and replacement ranks can overlap while PostgreSQL updates the indexes.
       await tx.client.query('SET CONSTRAINTS issues_board_rank_unique DEFERRED');
-      await this.save(tx, projectId, ids, changed.map(({rank}) => rank));
+      await this.setOverrides(tx, projectId, ids, changed.map(({rank}) => rank));
       await tx.client.query('SET CONSTRAINTS issues_board_rank_unique IMMEDIATE');
-      return ids;
+      const changedIds=new Set(ids);
+      return inside.filter(row=>changedIds.has(row.id));
     }
   }
 
-  private async save({client}: Transaction, projectId: string, ids: string[], ranks: string[]) {
+  async setOverrides({client}: Transaction, projectId: string, ids: string[], ranks: (string|null)[]) {
     const {rowCount} = await client.query(
       `UPDATE issues i SET board_rank_override=r.rank
         FROM unnest($2::uuid[],$3::text[]) AS r(id,rank)

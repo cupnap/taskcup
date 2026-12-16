@@ -6,10 +6,10 @@ import {dateTimeCheck} from '../../validation';
 import { externalAuthorSchema,idSchema,pageSchema,type ExternalAuthor } from '../../common';
 import {worklogSchema, type Worklog} from '../worklog/schemas';
 import type { IssuePerson } from './schemas';
-import { richDocumentSchema, richTextSchema, type RichDocument } from '../document/schemas';
+import { plainDocumentTextSchema, richDocumentSchema, richTextSchema, type RichDocument } from '../document/schemas';
 import type { IssueMention } from '../notification/mentions';
 
-export const issueCommentTextSchema = z.string().max(20000).regex(/^[^\0\p{Cs}]*$/u)
+export const issueCommentTextSchema = plainDocumentTextSchema
   .refine((body) => body.trim().length > 0, 'Comment must contain text');
 const commentBody = z.object({body: richTextSchema(issueCommentTextSchema), visibility:commentVisibilitySchema.optional()}).strict();
 export const createIssueCommentSchema = commentBody.extend({captcha:captchaSchema.optional().describe('Required for anonymous comments. Obtain a challenge from POST /issues/{issueKey}/comments/captcha.')});

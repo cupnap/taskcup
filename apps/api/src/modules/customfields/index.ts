@@ -21,11 +21,13 @@ import {GlobalFieldTransfers, ProjectFieldTransfers} from './transfer-routes';
 import {CustomFieldContexts, GlobalFieldContexts, ProjectFieldContexts} from './contexts';
 import {FieldConfigurationService, FieldConfigurations, FieldConfigurationSchemes, ProjectFieldConfiguration} from './schemes';
 import {pluginFieldTypes} from './plugin-types';
-export {applyTypeMigrationFields, assertTypeMigrationDefaults, restoreCustomFieldValuesFrom} from './values';
+export {validatedValue} from './validation';
+export {pendingFieldTransfers} from './transfer';
+export {storeProjectFieldChanges,applyTypeMigrationFields, assertTypeMigrationDefaults, restoreCustomFieldValuesFrom} from './values';
 import './group-references';
 import './query';
 
-export {CustomFieldDefinitions};
+export {CustomFieldContexts,CustomFieldDefinitions};
 export {fieldContextCanNarrow, fieldIsUnused} from './optimizer';
 export {moveCustomVersionBatch, retireCustomVersionDefaults} from './version-retirement';
 export {currentOptionNames} from './option-names';

@@ -19,7 +19,7 @@ const seedSnapshot = async (db: Pool) => {
     ['keyboard_shortcuts','increased_contrast','keyboard_shortcuts_set','increased_contrast_set',
       'regional_formats','regional_formats_version','language_inherited','language_preference'],
     ['form_count','open_form_count','submitted_form_count','locked_form_count',
-      'external_link_count','linked_page_count','linked_design_count','security_scope_xid'],
+      'external_link_count','linked_page_count','linked_design_count','security_scope_xid','external_author'],
   ]);
   return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 };
@@ -64,8 +64,10 @@ test('additive migration preserves the actual demo seed, existing issue and read
           (NULL::int,NULL::int,NULL::int,NULL::int)) AS "badFormCounts",
       EXISTS (SELECT FROM issues WHERE (external_link_count,linked_page_count,linked_design_count)
         IS DISTINCT FROM (0,0,0)) AS "badLinkCounts",
-      EXISTS (SELECT FROM issues WHERE security_scope_xid IS NOT NULL) AS "badSecurityScope"`);
-    assert.deepEqual(defaults.rows,[{badPreferences:false,badRegionalFormats:false,badFormCounts:false,badLinkCounts:false,badSecurityScope:false}]);
+      EXISTS (SELECT FROM issues WHERE security_scope_xid IS NOT NULL) AS "badSecurityScope",
+      EXISTS (SELECT FROM issues WHERE external_author IS NOT NULL) AS "badExternalAuthor"`);
+    assert.deepEqual(defaults.rows,[{badPreferences:false,badRegionalFormats:false,badFormCounts:false,badLinkCounts:false,badSecurityScope:false,
+      badExternalAuthor:false}]);
     const migration = await db.query('SELECT count(*)::int AS count FROM observability_exports');
     assert.deepEqual(migration.rows,[{count:0}]);
 

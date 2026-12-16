@@ -14,8 +14,10 @@ test('outbox notifications can migrate while an old replica serves traffic', asy
     assert.equal(await recorded(pool, migration), false);
     await pool.query("INSERT INTO cluster_nodes(release,state) VALUES('scheduler-leases','ready')");
     await pool.query("INSERT INTO outbox_events(type,payload) VALUES('test.oldReplica','{}')");
-    await migrate(pool, undefined, {rolling:true});
+    // Later schema work is not classified for a rolling upgrade. It runs after the old replica drains.
+    await migrate(pool, '4411', {rolling:true});
     assert.equal(await recorded(pool, migration), true);
+    await pool.query("UPDATE cluster_nodes SET state='draining' WHERE release='scheduler-leases'");
   });
   t.after(() => f.close());
   const {rows} = await f.db.pool.query<{tgname:string}>(`SELECT tgname FROM pg_trigger

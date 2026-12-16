@@ -1,4 +1,4 @@
-import {idSchema} from '@taskcup/shared';
+import {idSchema,type PeerSite} from '@taskcup/shared';
 import type {RemoteIssue} from './remote';
 import type {Config} from './sync-store';
 
@@ -13,7 +13,7 @@ export function remoteInScope(config:Pick<Config,'remoteProjects'|'creation'>,is
   return allowed.has(project.id.toLowerCase()) || (project.key!==undefined && allowed.has(project.key.toLowerCase()));
 }
 
-export function mayQueueRemoteKey(config:Scope,provider:'taskcup'|'jira-cloud'|'jira-data-center',key:string) {
+export function mayQueueRemoteKey(config:Scope,provider:PeerSite['provider'],key:string) {
   const projectKey=key.slice(0,key.lastIndexOf('-')).toLowerCase();
   // An ID-based allowlist is resolved by the worker from the issue's own project.
   return allowedProjects(config).some(project=>project===projectKey ||

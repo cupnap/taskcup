@@ -15,13 +15,13 @@ import {rejected, response} from './issues-fixture';
 
 const snapshot = (db: Pool) => db.query(`
   SELECT p.id,p.key,p.name,p.lead_id,
-    (SELECT jsonb_agg(jsonb_build_object('target_start',NULL::date,'target_end',NULL::date,'security_scope_xid',NULL::text) || to_jsonb(i)-ARRAY['worklog_original','worklog_remaining','worklog_spent','worklog_ratio','worklog_spent_initialized',
+    (SELECT jsonb_agg(jsonb_build_object('target_start',NULL::date,'target_end',NULL::date,'security_scope_xid',NULL::text,'external_author',NULL::text) || to_jsonb(i)-ARRAY['worklog_original','worklog_remaining','worklog_spent','worklog_ratio','worklog_spent_initialized',
       'attachment_count','attachments_count','team_id','archived_at','trash_root','trash_parent_id',
       'status_category_changed_at','query_status_entered_at','query_status_dates_copied','rest_id',
       'form_count','open_form_count','submitted_form_count','locked_form_count',
       'external_link_count','linked_design_count','linked_page_count'] ORDER BY i.number)
       FROM issues i WHERE i.project_id=p.id) AS issues,
-    (SELECT jsonb_agg(to_jsonb(h)-ARRAY['worklog_restriction','archive_job_id','reference_project_id','visibility_kind','visibility_target','visibility_project_id','next_visibility_kind','next_visibility_target','next_visibility_project_id'] ORDER BY h.id) FROM issue_history h
+    (SELECT jsonb_agg(jsonb_build_object('external_author',NULL::text) || to_jsonb(h)-ARRAY['worklog_restriction','archive_job_id','reference_project_id','visibility_kind','visibility_target','visibility_project_id','next_visibility_kind','next_visibility_target','next_visibility_project_id'] ORDER BY h.id) FROM issue_history h
        JOIN issues i ON i.id=h.issue_id WHERE i.project_id=p.id) AS history
   FROM projects p ORDER BY p.key`).then(result => result.rows);
 

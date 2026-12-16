@@ -9,7 +9,7 @@ services:
       COOKIE_SECURE: "false"
       PUSH_TEST_PROVIDER: ${PUSH_TEST_PROVIDER:-}
       # Fixture overlays only start services. Keep the API allowlist independent of their merge order.
-      OUTBOUND_ALLOWLIST: ai-fixture,confluence-e2e,figma-e2e,greenmail,incidents-fixture,loom-e2e,plugin-comments,push-fixture,slack-fixture,vcs-gitlab,webhook-receiver
+      OUTBOUND_ALLOWLIST: ai-fixture,confluence-e2e,figma-e2e,greenmail,incidents-fixture,loom-e2e,peer-fixture,plugin-comments,push-fixture,slack-fixture,vcs-gitlab,webhook-receiver
     command: ["sh", "-ec", "pnpm --filter @taskcup/api migrate && exec pnpm --filter @taskcup/api start"]
   postgres:
     ports: !reset []

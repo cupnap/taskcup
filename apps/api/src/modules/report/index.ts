@@ -311,13 +311,17 @@ class Reports {
     const memberships = await readMemberships(client,this.access,actor,sprints,now,projectId,matched,
       columns, estimation, query.kind === 'burndown' || query.kind === 'burnup');
     if (query.kind === 'velocity') {
-      return { kind: query.kind, ...metric, points: sprints.reverse().map(({id,name,start}) => ({
+      return { kind: query.kind, ...metric, points: sprints.reverse().filter(s=>!s.importedCompletion || memberships.has(s.id)).map(({id,name,start}) => ({
         sprintId:id,name,...velocity(memberships.get(id) ?? [],start ?? now),
       })) };
     }
-    const {id,start,stop,plannedStart,target} = sprints[0]!;
+    const {id,start,stop,plannedStart,target,importedCompletion} = sprints[0]!;
     const members = memberships.get(id) ?? [];
     if (query.kind === 'sprint') return {kind:query.kind,sprintId:id,...metric,...sprintGroups(members,start ?? now)};
+    if (importedCompletion && !members.length) {
+      const empty={sprintId:id,unit,...metric,...(calendar && {timeZone:zone}),points:[]};
+      return query.kind==='burnup'?{kind:query.kind,...empty,guideline:[]}:{kind:query.kind,...empty};
+    }
     const end = stop ?? now;
     const idealStart = start === null ? now : plannedStart ?? start;
     const idealEnd = start === null ? end : Math.max(idealStart, target ?? end);

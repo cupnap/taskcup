@@ -744,7 +744,7 @@ for(const provider of ['jira-cloud','jira-data-center'] as const) {
     assert.equal(authorize.pathname,provider==='jira-cloud'?'/authorize':'/rest/oauth2/latest/authorize');
     const redirectUri=authorize.searchParams.get('redirect_uri');
     assert.equal(redirectUri,initial.redirectUri);
-    assert.equal(authorize.searchParams.get('scope'),provider==='jira-cloud'?'read:jira-work write:jira-work offline_access':'WRITE');
+    assert.equal(authorize.searchParams.get('scope'),provider==='jira-cloud'?'read:jira-work read:project:jira read:board-scope:jira-software read:board-scope.admin:jira-software read:sprint:jira-software write:jira-work offline_access':'WRITE');
     await fixture('authorize','PUT',{redirectUri,challenge:authorize.searchParams.get('code_challenge'),holdRefresh:true});
     t.after(async()=>{await fixture('release-refresh','PUT',{});});
     const callback=(cookie:string,state:string)=>fetch(f.base+'/peer-sync/oauth/callback?'+new URLSearchParams({

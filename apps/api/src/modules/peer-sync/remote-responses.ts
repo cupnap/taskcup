@@ -1,4 +1,4 @@
-import {taskcupPipeline, taskcupUnion,taskcupRecord,taskcupNumber,urlCheck,idSchema,issueKeySchema,worklogSchema} from '@taskcup/shared';
+import {taskcupPipeline, taskcupUnion,taskcupRecord,taskcupNumber,urlCheck,idSchema,issueDescriptionSchema,issueKeySchema,worklogSchema} from '@taskcup/shared';
 import {z} from 'zod';
 import type {PeerAuthor} from './attribution';
 import {moderationReceipt} from './comment-moderation';
@@ -24,7 +24,7 @@ export const jiraIssue=z.object({id,key:issueKeySchema,fields:z.object({
   status:z.object({id,name:statusName.optional()}),updated:date,security:z.object({id}).nullish(),
   project:z.object({id,key:id.optional()}).nullish(),
 }).passthrough()});
-export const taskcupIssue=z.object({id:idSchema,key:issueKeySchema,title,description:z.string().max(20_000),descriptionVersion:taskcupNumber().int(),
+export const taskcupIssue=z.object({id:idSchema,key:issueKeySchema,title,description:issueDescriptionSchema,descriptionVersion:taskcupNumber().int(),
   labels,dueDate,priorityId:idSchema,statusId:idSchema,updatedAt:date,createdAt:date.optional(),
   archived:z.boolean().optional(),archivedAt:date.optional(),
   itemVersions:itemVersionsSchema.optional(),mapped:mappedValuesSchema.optional(),statusName:statusName.optional(),writeVersion:peerTimestamp.optional(),
@@ -38,7 +38,7 @@ const marketComment=z.object({
   id,body:z.unknown().optional(),created:date,updated:date,visibility:z.unknown().optional(),jsdPublic:z.boolean().optional(),author:z.unknown().optional(),
   properties:z.array(z.object({key:z.string(),value:z.unknown().optional()})).optional(),
 });
-export const taskcupComment=z.object({id:idSchema,body:z.string().max(20_000),version:taskcupNumber().int(),createdAt:date,editedAt:date.nullable(),
+export const taskcupComment=z.object({id:idSchema,body:issueDescriptionSchema,version:taskcupNumber().int(),createdAt:date,editedAt:date.nullable(),
   author:z.object({name:z.string()}).optional(),externalAuthor:z.object({name:z.string()}).optional(),internal:z.boolean().optional()});
 export const taskcupPeerCommentSchema=taskcupComment.extend({source:idSchema.optional(),redactedAt:peerTimestamp.optional(),moderationReceipt:moderationReceipt.optional(),withheld:z.boolean().optional()});
 export const jiraCommentPage=z.object({startAt:taskcupNumber().int().nonnegative(),total:taskcupNumber().int().nonnegative(),comments:z.array(marketComment)});

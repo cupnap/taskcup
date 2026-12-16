@@ -30,7 +30,7 @@ export const details = (language?: string, parent = 'i.parent_id') => `
     'category',s.category,'color',s.color,'isDefault',s.is_default) AS status,
   jsonb_build_object('id',r.id,'name',${constantText('r', language)},'position',r.position,'isDefault',r.id=priority_scheme.default_id,
     'icon',r.icon,'color',r.color,'description',${constantText('r', language, 'description')}) AS priority,
-  jsonb_build_object('id',a.id,'name',a.name) AS author,
+  jsonb_build_object('id',a.id,'name',coalesce(i.external_author,a.name)) AS author,
   CASE WHEN u.id IS NOT NULL THEN jsonb_strip_nulls(
     jsonb_build_object('id',u.id,'name',u.name,'active',nullif(u.active,true))
   ) END AS assignee`;

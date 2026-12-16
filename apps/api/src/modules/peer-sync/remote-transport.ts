@@ -17,8 +17,8 @@ export class PeerTransport {
 
   private constructor(
     readonly site:SyncSite,store:PeerSyncStore,private readonly authorization:string,
-    private readonly signal:AbortSignal,private readonly check:()=>Promise<void>,cloudOrigin:string,cloudId?:string,
-    private readonly recheckCredential?:()=>Promise<void>,
+    private readonly signal:AbortSignal,private readonly check:()=>Promise<void>,cloudOrigin:string,readonly cloudId?:string,
+    private readonly recheckCredential?:()=>Promise<void>,readonly readSprintCatalogue=true,readonly readEstimateConfiguration=true,
   ) {
     this.outbound=siteOutbound(store.db.pool);
     this.taskcup=site.provider==='taskcup';
@@ -46,16 +46,41 @@ export class PeerTransport {
       });
     }
     const grant=await oauth.access(site,config,credential,signal);
-    return new PeerTransport(site,store,'Bearer '+grant.access,signal,check,cloudOrigin,grant.cloudId,()=>oauth.assertOwner(grant.ownerId));
+    return new PeerTransport(site,store,'Bearer '+grant.access,signal,check,cloudOrigin,grant.cloudId,()=>oauth.assertOwner(grant.ownerId),grant.readSprintCatalogue===true,grant.readEstimateConfiguration===true);
   }
 
-  async request(url:string,options:OutboundOptions={},missingOkay=false) {
+  private async options(options:OutboundOptions) {
     this.signal.throwIfAborted();
     if (options.method && options.method!=='GET') await this.check();
     await this.recheckCredential?.();
-    const reply=await this.outbound.request(url,{...options,
+    return {...options,
       headers:{authorization:this.authorization,...this.taskcup&&{'x-taskcup-request':'1'},...options.headers},
-      maxRedirects:0,signal:AbortSignal.any([this.signal,AbortSignal.timeout(requestTimeout)])});
+      maxRedirects:0,signal:AbortSignal.any([this.signal,AbortSignal.timeout(requestTimeout)])};
+  }
+
+  async readPage(path:string) {
+    return this.outbound.request(this.api+path,await this.options({maxResponseBytes:8*1024*1024}));
+  }
+
+  async readAgilePage(path:string) {
+    return this.outbound.request(this.api.replace(/\/rest\/api\/3$/u,'/rest/agile/1.0')+path,
+      await this.options({maxResponseBytes:8*1024*1024}));
+  }
+
+  async readPostPage(path:'/comment/list?expand=properties'|'/changelog/bulkfetch'|'/issue/bulkfetch',body:unknown) {
+    return this.outbound.request(this.api+path,await this.options({...this.write('POST',body),maxResponseBytes:8*1024*1024}));
+  }
+
+  async readHeaders(path:string) {
+    return this.outbound.request(this.api+path,await this.options({captureBytes:1}));
+  }
+
+  async readStream(path:string,maxResponseBytes:number) {
+    return this.outbound.download(this.api+path,{...await this.options({}),maxRedirects:3,maxResponseBytes});
+  }
+
+  async request(url:string,options:OutboundOptions={},missingOkay=false) {
+    const reply=await this.outbound.request(url,await this.options(options));
     const served=Date.parse(String(reply.headers.date??''));
     if (Number.isFinite(served)) this.clock={remote:served,local:Date.now()};
     if (reply.status===401 || reply.status===403) throw new PeerAuthenticationError(reply.status===401);

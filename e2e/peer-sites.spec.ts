@@ -162,6 +162,10 @@ test('project synchronization settings save workflow mappings and hide stored cr
   await captureScreen(page,'peer-sync','map-link-directions',['light','dark'],()=>directions.scrollIntoViewIfNeeded());
   await dialog.getByLabel('Токен API',{exact:true}).fill('fixture-token-hidden');
   await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Изменения сохранены',{exact:true})).toBeVisible();
+  await expect(open).toBeFocused();
+  await open.click();
   await expect(dialog.getByText('Добавьте пару задач, чтобы начать синхронизацию.')).toBeVisible();
   await expect(dialog.getByLabel('Токен API',{exact:true})).toHaveCount(0);
   await expect(dialog.getByLabel('Синхронизировать задачи')).not.toBeChecked();

@@ -16,13 +16,14 @@ import {SecretStore} from '../secrets';
 import type {ItemCursors} from './item-versions';
 import {peerSyncWork,resumeStoppedPairs} from './schedule';
 import {availablePeerSite,managePeerSites} from './sites';
+import {requirePeerPairs} from './pair-support';
 
 type Connection=Pick<Transaction['client'],'query'>;
 export type SyncSite={
   id:string;projectId:string;provider:PeerSite['provider'];baseUrl:string;
   oauthPeerId:string|null;available:boolean;version:number;
 };
-export type OAuthGrant={access:string;refresh?:string;expiresAt:number;cloudId?:string;ownerId:string};
+export type OAuthGrant={access:string;refresh?:string;expiresAt:number;cloudId?:string;readSprintCatalogue?:boolean;readEstimateConfiguration?:boolean;ownerId:string};
 export type StoredCredential=Extract<PeerSyncCredential,{kind:'token'}>
   | {kind:'taskcup-oauth';ownerId:string}
   | (Extract<PeerSyncCredential,{kind:'jira-oauth'}> & {grant?:OAuthGrant});
@@ -142,6 +143,7 @@ export class PeerSyncStore {
       const site=await this.authorize(tx,actor,projectId,siteId);
       const previous=await this.configuration(client,siteId,true);
       if ((previous?.version??0)!==input.version || previous?.version===2147483647) throw stale();
+      if (input.enabled) requirePeerPairs(site.provider);
       if (input.actorId && (input.enabled || input.actorId!==previous?.actorId)) {
         const principal=await this.principal(client,input.actorId,true);
         if (!await this.access.can(principal,'project.view',{projectId},client,'read')) throw notFound();
@@ -215,9 +217,10 @@ export class PeerSyncStore {
 
   private async setCredential(tx:Transaction,site:SyncSite,actor:Actor,credential:PeerSyncCredential) {
     if ((credential.kind==='taskcup-oauth' && (site.provider!=='taskcup' || actor.token || !actor.sessionId)) ||
-        (credential.kind==='jira-oauth' && site.provider==='taskcup') ||
+        (credential.kind==='jira-oauth' && !site.provider.startsWith('jira-')) ||
         (credential.kind==='token' && site.provider!=='jira-cloud' && (credential.email || credential.cloudId)) ||
-        (credential.kind==='token' && site.provider==='jira-cloud' && !credential.email))
+        (credential.kind==='token' && site.provider==='jira-cloud' && !credential.email) ||
+        (credential.kind==='token' && Boolean(credential.apiKey)!==(site.provider==='trello')))
       throw new ApiError(400,'INVALID_INPUT','This authentication method is incompatible with the site');
     const stored:StoredCredential=credential.kind==='taskcup-oauth'?{...credential,ownerId:actor.id}:credential;
     await this.secrets.put(tx.client,syncSecret(site.id),JSON.stringify(stored));

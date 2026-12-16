@@ -167,3 +167,17 @@ export async function moveVersionMembers(
   });
   return ids;
 }
+
+// A project transfer can restore an archived version to its original issues.
+export async function syncVersionAssignments(tx:Transaction,projectId:string,assignments:{id:string;field:IssueVersionField;ids:string[]}[]) {
+  if (!assignments.length) return;
+  const ids=[...new Set(assignments.flatMap(row=>row.ids))];
+  await lockVersionReferences(tx.client,ids);
+  await requireIdleVersions(tx.client,ids,true);
+  const values=[projectId,JSON.stringify(assignments)];
+  const pending='jsonb_to_recordset($2::jsonb) d(id uuid,field text,ids uuid[])';
+  await tx.client.query(`DELETE FROM release_issue_versions m USING ${pending} WHERE m.project_id=$1 AND m.issue_id=d.id
+    AND m.field=d.field AND NOT m.version_id=ANY(d.ids)`,values);
+  await tx.client.query(`INSERT INTO release_issue_versions(project_id,issue_id,field,version_id)
+    SELECT $1,id,field,unnest(ids) FROM ${pending} ON CONFLICT DO NOTHING`,values);
+}

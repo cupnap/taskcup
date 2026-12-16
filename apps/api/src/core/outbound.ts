@@ -6,7 +6,7 @@ import {checkServerIdentity,connect as connectTls} from 'node:tls';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { destinationHost, isInternalAddress, outboundAllowlist, outboundConfig, outboundUrl, pinnedAddress, requireOutgoingDomain, type OutboundPolicyStore, type DestinationResolver } from './outbound-policy';
-import type { IncomingHttpHeaders } from 'node:http';
+import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { ApiError } from './errors';
 import {resolveOutboundSocket} from './outbound-socket';
 
@@ -64,12 +64,27 @@ function exactUploadLength(length: number) {
   });
 }
 
+type TransferResponse=OutboundResponse & {stream?:Readable};
+
+function responseStream(response:IncomingMessage,maxBytes:number) {
+  let received=0;
+  const bounded=new Transform({
+    transform(chunk:Buffer,_encoding,callback) {
+      received+=chunk.length;
+      callback(received>maxBytes?sizeError():null,chunk);
+    },
+  });
+  // Backpressure and cancellation propagate to the socket, including when a consumer abandons a download.
+  void pipeline(response,bounded).catch(()=>{});
+  return bounded;
+}
+
 function send(url: URL, address:string, method:string, headers:Record<string,string>, body:string|Buffer|undefined,
-  config: ReturnType<typeof outboundConfig>, signal: AbortSignal, captureBytes?: number, upload?: OutboundOptions['upload']) {
+  config: ReturnType<typeof outboundConfig>, signal: AbortSignal, captureBytes?: number, upload?: OutboundOptions['upload'], stream=false) {
   const tls = url.protocol === 'https:';
   const host = destinationHost(url);
   // The transport receives an IP literal. Host, TLS SNI and certificate verification use the URL authority.
-  return new Promise<OutboundResponse>((resolve,reject) => {
+  return new Promise<TransferResponse>((resolve,reject) => {
     let writing: Promise<void> | undefined;
     const request = (tls ? https : http).request({
       hostname:address, port:url.port || (tls ? 443 : 80), path:url.pathname + url.search, method, signal,
@@ -77,6 +92,18 @@ function send(url: URL, address:string, method:string, headers:Record<string,str
       agent:false, servername:tls && !isIP(host) ? host : undefined,
       rejectUnauthorized:true,
     }, response => {
+      if (stream) {
+        const status=response.statusCode!;
+        const result={status,headers:response.headers,body:Buffer.alloc(0)};
+        if (status<200 || status>=300) {
+          resolve(result);
+          response.destroy();
+        } else if (Number(response.headers['content-length'])>config.maxBytes) {
+          reject(sizeError());
+          response.destroy();
+        } else resolve({...result,stream:responseStream(response,config.maxBytes)});
+        return;
+      }
       const chunks: Buffer[] = [];
       let bytes = 0;
       function tooLarge() {
@@ -173,7 +200,15 @@ export class OutboundClient {
     return url.toString();
   }
 
-  async request(input:string, options:OutboundOptions = {}): Promise<OutboundResponse> {
+  request(input:string, options:OutboundOptions = {}): Promise<OutboundResponse> {
+    return this.transfer(input,options,false);
+  }
+
+  download(input:string,options:Pick<OutboundOptions,'headers'|'maxRedirects'|'signal'> & {maxResponseBytes:number}) {
+    return this.transfer(input,options,true);
+  }
+
+  private async transfer(input:string, options:OutboundOptions,stream:boolean): Promise<TransferResponse> {
     let url = outboundUrl(input);
     const maxRedirects = options.maxRedirects ?? 0;
     let method = options.method ?? 'GET';
@@ -198,14 +233,18 @@ export class OutboundClient {
       options.captureBytes < 1)) throw invalid();
     const captureBytes = options.captureBytes === undefined ? undefined : Math.min(options.captureBytes, config.maxBytes);
     const abort = new AbortController();
-    const signal = options.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal;
+    const signals=[abort.signal];
+    if (options.signal) signals.push(options.signal);
+    // Keep the deadline active while the caller consumes the returned stream.
+    if (stream) signals.push(AbortSignal.timeout(config.timeoutMs));
+    const signal=AbortSignal.any(signals);
     if (signal.aborted) throw timeout();
     const deadline = new Promise<never>((_,reject) => signal.addEventListener('abort',()=>reject(timeout()),{once:true}));
     const timer = setTimeout(() => abort.abort(),upload?.timeoutMs ?? config.timeoutMs);
     try {
       for (let hop = 0; ; hop++) {
         const address = await Promise.race([this.address(url,config),deadline]);
-        const result = await Promise.race([send(url,address,method,headers,body,config,signal,captureBytes,upload),deadline]);
+        const result = await Promise.race([send(url,address,method,headers,body,config,signal,captureBytes,upload,stream),deadline]);
         const location = result.headers.location;
         if (!location || !redirectStatuses.has(result.status) || !maxRedirects) return result;
         if (hop >= maxRedirects) throw redirectError();
