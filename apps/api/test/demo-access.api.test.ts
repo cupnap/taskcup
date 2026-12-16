@@ -196,7 +196,7 @@ test('demo mutation inventory is reviewed and every other registered mutation is
     assert.ok(response.status === 403 || response.status === 404, `${verb} ${path} returned ${response.status}`);
     await response.body?.cancel();
   }
-  assert.equal(createHash('sha256').update(declared).digest('hex'), '30ab88c25bd27e39d63f15d2c6b3e77d2a07961d7fb4f07f3868110521b6c919');
+  assert.equal(createHash('sha256').update(declared).digest('hex'), 'f58960bef5fe491ba91338a7c1af7fdf2f012bcff0c181f3aab1278118e96ce8');
 });
 
 type Visit = {user_id:string; project_id:string; key:string};
@@ -311,6 +311,27 @@ test('demo denies outbound destinations before DNS resolution', async t => {
   await assert.rejects(http.check('https://disabled.example.test'), forbidden);
   assert.equal(lookups,0);
   await assert.rejects(resolveOutboundSocket(db.pool,'127.0.0.1',2525), forbidden);
+});
+
+test('a demo visitor deletes a comment the way the browser asks and still cannot send a form', async t => {
+  enable(t);
+  const {base, db, close} = await createUnconfiguredTestServer();
+  t.after(close);
+  const {cookie} = await visitor(base);
+  const {rows:[visit]} = await db.pool.query<{key:string}>(
+    'SELECT p.key FROM demo_visits d JOIN projects p ON p.id=d.project_id');
+  const url = base+'/issues/'+visit!.key+'-1/comments';
+  const headers = {...sameOrigin,cookie};
+  const created = await fetch(url,{method:'POST',headers,body:JSON.stringify({body:'Delivery moved to Friday'})});
+  assert.equal(created.status,201);
+  const {id} = await created.json() as {id:string};
+  const form = await fetch(url+'/'+id,{method:'DELETE',body:'confirm=1',
+    headers:{...headers,'content-type':'application/x-www-form-urlencoded'}});
+  assert.equal(form.status,415);
+  // The web client declares JSON on every change, including a DELETE that carries no body.
+  const deleted = await fetch(url+'/'+id,{method:'DELETE',headers});
+  assert.ok(deleted.ok,deleted.status+' '+await deleted.text());
+  assert.equal((await db.pool.query('SELECT FROM issue_comments WHERE body=$1',['Delivery moved to Friday'])).rowCount,0);
 });
 
 test('demo charges concurrent writes atomically and refuses oversized and compressed requests', async t => {

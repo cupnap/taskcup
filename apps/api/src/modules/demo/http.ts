@@ -77,8 +77,10 @@ export function registerDemoHttp(app: NestExpressApplication) {
         return next('router');
       }
       if (!sameOrigin(req)) return next(csrf());
-      if (req.is('application/json')) return demoActionBody(req, res, error => next(error ?? 'router'));
-      if (req.is('application/x-www-form-urlencoded') || req.headers['content-type'])
+      const json = req.is('application/json');
+      if (json) return demoActionBody(req, res, error => next(error ?? 'router'));
+      // Express answers null for a request without a body, such as DELETE, whatever type it declares.
+      if (json === false && req.headers['content-type'])
         return next(new ApiError(415,'UNSUPPORTED_MEDIA_TYPE','Expected application/json'));
       next('router');
     });
