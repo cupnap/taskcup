@@ -85,7 +85,7 @@
     ],
     [
       "Importation",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT et d’autres."
+      "Des projets entiers depuis Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps et Redmine. Après le transfert, Taskcup continue à récupérer les modifications faites dans l’outil d’origine. Vous pouvez aussi importer des fichiers CSV et JSON, ou des exports de Trac, Bugzilla, MantisBT et d’autres."
     ],
     [
       "IA facultative",
@@ -135,8 +135,8 @@
       "Les tests automatisés couvrent les autorisations, les mises à niveau et les installations avec 200 000 tickets. Taskcup n’a pas encore servi longtemps en production. Faites des sauvegardes et testez votre workflow sur une copie."
     ],
     [
-      "Pour certains outils, la migration ne se fait que par CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine et d’autres disposent de leur propre importateur. Pour Jira, Linear et YouTrack, importez les tickets par CSV puis reconfigurez vos workflows et vos tableaux."
+      "Depuis Jira Server et Data Center, la migration ne se fait que par CSV",
+      "Pour ces deux versions, vous pouvez importer les tickets par CSV. Les projets de Jira Cloud et de dix autres outils sont transférés directement, et Taskcup continue à récupérer les modifications qui y sont faites. Par défaut, il n’écrit rien dans la source, mais vous pouvez l’autoriser à y envoyer les modifications du titre, de la description et de la date d’échéance (pour GitHub, seulement du titre et de la description). Dans les deux cas, vous devrez reconfigurer vos workflows et vos tableaux."
     ],
     [
       "Les traductions ont été faites par l’IA",
@@ -154,8 +154,8 @@
       "Vous pouvez déjà installer Taskcup depuis le navigateur et l’ouvrir comme une application. Nous voulons maintenant vérifier tous les écrans sur de vrais iPhone et téléphones Android."
     ],
     [
-      "Quitter Jira sans passer par CSV",
-      "Nous prévoyons de transférer directement les projets, avec leur historique, leurs workflows et leurs tableaux."
+      "Les workflows et les tableaux de Jira",
+      "Les projets de Jira Cloud peuvent déjà être transférés directement, avec leur historique. Nous prévoyons maintenant de transférer aussi leurs workflows et leurs tableaux."
     ]
   ],
   "nextP": "Ce sont des projets sans date, et leur ordre dépend de vos demandes.",
@@ -209,7 +209,7 @@
       "Inclus",
       "États et règles de transition",
       "Incluse",
-      "Trello, Asana, ClickUp, GitHub Issues et d’autres",
+      "Jira Cloud, Linear, YouTrack, Trello et d’autres",
       "Non, navigateur uniquement"
     ],
     "Jira": [

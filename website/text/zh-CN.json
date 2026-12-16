@@ -85,7 +85,7 @@
     ],
     [
       "导入",
-      "可从 CSV、JSON、Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine、Trac、Bugzilla、MantisBT 等导入。"
+      "可从 Jira Cloud、Linear、YouTrack、Trello、Asana、ClickUp、monday.com、GitHub Issues、GitLab、Azure DevOps 和 Redmine 迁移整个项目。迁移之后，Taskcup 会继续从来源获取更改。也可以导入 CSV 和 JSON 文件，或从 Trac、Bugzilla、MantisBT 等工具导出的数据。"
     ],
     [
       "按需启用 AI",
@@ -135,8 +135,8 @@
       "我们用自动化测试检查权限、升级和有 20 万个事项的安装环境。目前还没有长期在生产环境运行的经验，请做好备份，先用副本试跑你自己的工作流。"
     ],
     [
-      "部分工具只能通过 CSV 迁移",
-      "Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine 等有专用导入工具。Jira、Linear 和 YouTrack 的事项可通过 CSV 导入，之后需要重新设置工作流和看板。"
+      "Jira Server 和 Data Center 只能通过 CSV 迁移",
+      "这两个版本的事项可通过 CSV 导入。Jira Cloud 和另外十种工具的项目可以直接迁移，之后 Taskcup 会继续从来源获取更改。默认情况下，它不会向来源写入任何内容，但你可以允许它把对标题、描述和截止日期的修改发送回去（GitHub 仅限标题和描述）。无论哪种方式，都需要重新设置工作流和看板。"
     ],
     [
       "翻译由 AI 完成",
@@ -154,8 +154,8 @@
       "现在就可以从浏览器安装 Taskcup，像应用一样打开。接下来，我们想在真实的 iPhone 和安卓手机上逐一检查所有界面。"
     ],
     [
-      "不用 CSV 也能从 Jira 迁移",
-      "我们计划直接从 Jira 迁移项目，把历史记录、工作流和看板一起带过来。"
+      "迁移 Jira 的工作流和看板",
+      "Jira Cloud 的项目现在已经可以连同历史记录一起直接迁移。接下来，我们计划把工作流和看板也一起带过来。"
     ]
   ],
   "nextP": "这些计划没有具体日期，先后顺序取决于大家的需求。",
@@ -209,7 +209,7 @@
       "包含",
       "状态和转换规则",
       "包含",
-      "Trello、Asana、ClickUp、GitHub Issues 等",
+      "Jira Cloud、Linear、YouTrack、Trello 等",
       "无，仅支持浏览器"
     ],
     "Jira": [

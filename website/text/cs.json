@@ -85,7 +85,7 @@
     ],
     [
       "Import",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT a další."
+      "Celé projekty z nástrojů Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps a Redmine. Po převodu z nich Taskcup dál načítá změny. Importovat můžete i soubory CSV a JSON nebo exporty z nástrojů Trac, Bugzilla, MantisBT a dalších."
     ],
     [
       "AI podle potřeby",
@@ -135,8 +135,8 @@
       "Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii."
     ],
     [
-      "Z některých nástrojů lze úlohy převést jen přes CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine a další mají vlastní import. Ze systémů Jira, Linear a YouTrack můžete úlohy převést přes CSV a pak pracovní postupy a tabule nastavit znovu."
+      "Z Jira Server a Data Center lze úlohy převést jen přes CSV",
+      "Z Jira Cloud a deseti dalších nástrojů se celé projekty převádějí přímo a Taskcup z nich dál načítá změny. Ve výchozím nastavení do zdroje nic nezapisuje, můžete mu ale povolit, aby tam odesílal úpravy názvu, popisu a termínu dokončení (u GitHubu jen názvu a popisu). V obou případech je potřeba pracovní postupy a tabule nastavit znovu."
     ],
     [
       "Překlady vytvořila AI",
@@ -154,8 +154,8 @@
       "Taskcup už teď můžete nainstalovat z prohlížeče a otevírat jako aplikaci. Dále chceme projít všechny obrazovky na skutečných iPhonech a telefonech s Androidem."
     ],
     [
-      "Přechod z Jiry bez CSV",
-      "Plánujeme převádět projekty přímo, i s historií, pracovními postupy a tabulemi."
+      "Pracovní postupy a tabule z Jiry",
+      "Projekty z Jira Cloud už lze převést přímo, i s historií. Dále plánujeme převádět i jejich pracovní postupy a tabule."
     ]
   ],
   "nextP": "Jsou to plány bez termínů a pořadí záleží na tom, o co si řeknete.",
@@ -209,7 +209,7 @@
       "Součástí",
       "Stavy a pravidla přechodů",
       "Součástí",
-      "Trello, Asana, ClickUp, GitHub Issues a další",
+      "Jira Cloud, Linear, YouTrack, Trello a další",
       "Ne, jen v prohlížeči"
     ],
     "Jira": [

@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Bezplatný nástroj pro správu úloh s otevřeným kódem. Má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání a evidenci času. Běží na vašem serveru a počet uživatelů není omezený.","url":"https://cupnap.github.io/taskcup/cs/","inLanguage":"cs","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Bezplatný nástroj pro správu úloh s otevřeným kódem. Má tabule, sprinty, pracovní postupy, automatizaci, vyhledávání a evidenci času. Běží na vašem serveru a počet uživatelů není omezený.","url":"https://cupnap.github.io/taskcup/cs/","inLanguage":"cs","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Přeskočit na obsah</a>
@@ -84,7 +84,7 @@
     <div><dt>Chat a e-mail</dt><dd>Slack a Microsoft Teams, oznámení e-mailem a vytváření úloh z příchozích zpráv.</dd></div>
     <div><dt>Přístup</dt><dd>Schémata oprávnění, úrovně zabezpečení úloh, přihlášení přes OIDC a SAML, synchronizace adresáře, přístupové klíče a druhý faktor.</dd></div>
     <div><dt>Rozšíření</dt><dd>API REST a GraphQL, server MCP pro asistenty AI, izolované pluginy a SDK. Doplňky pro VS Code, IDE JetBrains, Gmail a Outlook.</dd></div>
-    <div><dt>Import</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT a další.</dd></div>
+    <div><dt>Import</dt><dd>Celé projekty z nástrojů Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps a Redmine. Po převodu z nich Taskcup dál načítá změny. Importovat můžete i soubory CSV a JSON nebo exporty z nástrojů Trac, Bugzilla, MantisBT a dalších.</dd></div>
     <div><dt>AI podle potřeby</dt><dd>Souhrny a návrhy dotazů využívají váš vlastní endpoint pro OpenAI, Anthropic nebo Ollamu. OpenAI a Ollama umožňují i vyhledávání podle významu. AI je vypnutá, dokud ji správce nezapne.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Limity</th><th scope="col">Kde běží</th><th scope="col">Zdrojový kód</th><th scope="col">Přihlášení přes SAML</th><th scope="col">Pracovní postup</th><th scope="col">Automatizace</th><th scope="col">Import</th><th scope="col">Aplikace pro iOS a Android</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 MB pro soubory</td><td>Cloud dodavatele</td><td>Uzavřený</td><td>Placené</td><td>Vlastní stavy</td><td>5 aktivních pravidel, 100 akcí měsíčně</td><td>Jira, Asana, Trello, monday.com a další</td><td>Ano</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Žádné</td><td>Váš server</td><td>Otevřený, <span class="nb">AGPL-3.0</span></td><td>Součástí</td><td>Stavy a pravidla přechodů</td><td>Součástí</td><td>Trello, Asana, ClickUp, GitHub Issues a další</td><td>Ne, jen v prohlížeči</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Žádné</td><td>Váš server</td><td>Otevřený, <span class="nb">AGPL-3.0</span></td><td>Součástí</td><td>Stavy a pravidla přechodů</td><td>Součástí</td><td>Jira Cloud, Linear, YouTrack, Trello a další</td><td>Ne, jen v prohlížeči</td></tr>
       <tr><th scope="row">Jira</th><td>10 lidí</td><td>Cloud dodavatele</td><td>Uzavřený</td><td>Placené</td><td>Stavy a pravidla přechodů</td><td>150 kroků měsíčně</td><td>Trello, Asana, ostatní přes CSV</td><td>Ano</td></tr>
       <tr><th scope="row">Linear</th><td>250 úloh</td><td>Cloud dodavatele</td><td>Uzavřený</td><td>Placené</td><td>Vlastní stavy</td><td>Platba podle využití</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Ano</td></tr>
       <tr><th scope="row">OpenProject</th><td>Neuvedeny</td><td>Váš server</td><td>Otevřený, <span class="nb">GPL-3.0</span></td><td>Placené</td><td>Stavy a přechody podle role</td><td>Placená</td><td>Jira Server a Data Center, beta</td><td>Beta</td></tr>
@@ -156,7 +156,7 @@
   <h2>Co si přečíst, než s týmem přejdete na Taskcup</h2>
   <div class="cols">
     <div><h3>Taskcup je ještě mladý</h3><p>Automatické testy prověřují oprávnění, aktualizace i instalace s 200 000 úlohami. Dlouhodobý provoz v produkci nás teprve čeká. Dělejte si proto zálohy a vlastní pracovní postup si vyzkoušejte na kopii.</p></div>
-    <div><h3>Z některých nástrojů lze úlohy převést jen přes CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine a další mají vlastní import. Ze systémů Jira, Linear a YouTrack můžete úlohy převést přes CSV a pak pracovní postupy a tabule nastavit znovu.</p></div>
+    <div><h3>Z Jira Server a Data Center lze úlohy převést jen přes CSV</h3><p>Z Jira Cloud a deseti dalších nástrojů se celé projekty převádějí přímo a Taskcup z nich dál načítá změny. Ve výchozím nastavení do zdroje nic nezapisuje, můžete mu ale povolit, aby tam odesílal úpravy názvu, popisu a termínu dokončení (u GitHubu jen názvu a popisu). V obou případech je potřeba pracovní postupy a tabule nastavit znovu.</p></div>
     <div><h3>Překlady vytvořila AI</h3><p>Celé rozhraní i celý tento web jsou dostupné v 15 jazycích. Některé formulace můžou pořád znít nepřirozeně. Pokud na takovou narazíte, opravte ji na GitHubu. <a href="development/">Jak jsme vybírali jazyky</a></p></div>
     <div><h3>Server spravujete vy</h3><p>Aktualizace, zálohy i přístup z internetu jsou na vás. Příručka popisuje každý z těchto kroků.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Co bude dál</h2>
   <dl class="list">
     <div><dt>Pohodlí na telefonu</dt><dd>Taskcup už teď můžete nainstalovat z prohlížeče a otevírat jako aplikaci. Dále chceme projít všechny obrazovky na skutečných iPhonech a telefonech s Androidem.</dd></div>
-    <div><dt>Přechod z Jiry bez CSV</dt><dd>Plánujeme převádět projekty přímo, i s historií, pracovními postupy a tabulemi.</dd></div>
+    <div><dt>Pracovní postupy a tabule z Jiry</dt><dd>Projekty z Jira Cloud už lze převést přímo, i s historií. Dále plánujeme převádět i jejich pracovní postupy a tabule.</dd></div>
   </dl>
   <p>Jsou to plány bez termínů a pořadí záleží na tom, o co si řeknete. <a href="https://github.com/cupnap/taskcup/issues">Navrhnout nápad na GitHubu</a></p>
 </section>

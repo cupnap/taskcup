@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Pelacak tugas gratis dengan kode sumber terbuka, papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu. Berjalan di server Anda sendiri, berapa pun jumlah penggunanya.","url":"https://cupnap.github.io/taskcup/id/","inLanguage":"id","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Pelacak tugas gratis dengan kode sumber terbuka, papan, sprint, alur kerja, otomatisasi, pencarian, dan pelacakan waktu. Berjalan di server Anda sendiri, berapa pun jumlah penggunanya.","url":"https://cupnap.github.io/taskcup/id/","inLanguage":"id","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Langsung ke isi</a>
@@ -84,7 +84,7 @@
     <div><dt>Obrolan dan email</dt><dd>Integrasi Slack dan Microsoft Teams, notifikasi lewat email, dan pembuatan tugas dari pesan masuk.</dd></div>
     <div><dt>Akses</dt><dd>Skema izin, tingkat keamanan tugas, masuk lewat OIDC dan SAML, sinkronisasi direktori, kunci sandi, dan faktor kedua.</dd></div>
     <div><dt>Ekstensi</dt><dd>API REST dan GraphQL, server MCP untuk asisten AI, plugin yang berjalan di lingkungan terisolasi, dan SDK. Ada juga ekstensi untuk VS Code, IDE JetBrains, Gmail, dan Outlook.</dd></div>
-    <div><dt>Impor</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT, dan lainnya.</dd></div>
+    <div><dt>Impor</dt><dd>Proyek utuh dari Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps, dan Redmine. Setelah dipindahkan, Taskcup terus mengambil perubahan dari sana. Anda juga bisa mengimpor file CSV dan JSON, atau hasil ekspor dari Trac, Bugzilla, MantisBT, dan lainnya.</dd></div>
     <div><dt>AI opsional</dt><dd>Buat ringkasan dan draf kueri lewat endpoint OpenAI, Anthropic, atau Ollama Anda sendiri. Pencarian berdasarkan makna tersedia lewat OpenAI atau Ollama. Fitur AI baru berjalan setelah administrator mengaktifkannya.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Batas</th><th scope="col">Lokasi</th><th scope="col">Kode sumber</th><th scope="col">Masuk via SAML</th><th scope="col">Alur kerja</th><th scope="col">Otomatisasi</th><th scope="col">Impor</th><th scope="col">Aplikasi iOS dan Android</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 MB untuk berkas</td><td>Cloud penyedia</td><td>Tertutup</td><td>Berbayar</td><td>Status kustom</td><td>5 aturan aktif, 100 tindakan per bulan</td><td>Jira, Asana, Trello, monday.com, dan lainnya</td><td>Ada</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Tanpa batas</td><td>Server Anda</td><td>Terbuka, <span class="nb">AGPL-3.0</span></td><td>Termasuk</td><td>Status dan aturan transisi</td><td>Termasuk</td><td>Trello, Asana, ClickUp, GitHub Issues, dan lainnya</td><td>Tidak, hanya lewat peramban</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Tanpa batas</td><td>Server Anda</td><td>Terbuka, <span class="nb">AGPL-3.0</span></td><td>Termasuk</td><td>Status dan aturan transisi</td><td>Termasuk</td><td>Jira Cloud, Linear, YouTrack, Trello, dan lainnya</td><td>Tidak, hanya lewat peramban</td></tr>
       <tr><th scope="row">Jira</th><td>10 orang</td><td>Cloud penyedia</td><td>Tertutup</td><td>Berbayar</td><td>Status dan aturan transisi</td><td>150 langkah per bulan</td><td>Trello, Asana, sisanya lewat CSV</td><td>Ada</td></tr>
       <tr><th scope="row">Linear</th><td>250 tugas</td><td>Cloud penyedia</td><td>Tertutup</td><td>Berbayar</td><td>Status kustom</td><td>Bayar sesuai pemakaian</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Ada</td></tr>
       <tr><th scope="row">OpenProject</th><td>Tidak disebutkan</td><td>Server Anda</td><td>Terbuka, <span class="nb">GPL-3.0</span></td><td>Berbayar</td><td>Status dan transisi menurut peran</td><td>Berbayar</td><td>Jira Server dan Data Center, masih beta</td><td>Masih beta</td></tr>
@@ -156,7 +156,7 @@
   <h2>Baca ini sebelum mengajak tim pindah</h2>
   <div class="cols">
     <div><h3>Taskcup masih muda</h3><p>Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data.</p></div>
-    <div><h3>Dari beberapa pelacak, tugas hanya bisa dipindah lewat CSV</h3><p>Ada impor khusus dari Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, dan lainnya. Dari Jira, Linear, dan YouTrack, Anda bisa memindahkan tugas lewat CSV, lalu menyiapkan kembali alur kerja dan papan.</p></div>
+    <div><h3>Dari Jira Server dan Data Center, tugas hanya bisa dipindah lewat CSV</h3><p>Dari Jira Cloud dan sepuluh pelacak lain, seluruh proyek bisa dipindahkan langsung, lalu Taskcup terus mengambil perubahan dari sana. Secara bawaan, Taskcup tidak menulis apa pun ke sumber, tetapi Anda bisa mengizinkannya mengirim perubahan judul, deskripsi, dan tenggat ke sana (untuk GitHub, hanya judul dan deskripsi). Dalam kedua kasus, Anda perlu menyiapkan kembali alur kerja dan papan.</p></div>
     <div><h3>Terjemahannya dibuat oleh AI</h3><p>Antarmuka dan situs ini tersedia lengkap dalam 15 bahasa. Beberapa kalimat mungkin masih terdengar janggal. Kalau menemukannya, perbaiki di GitHub. <a href="development/">Cara kami memilih bahasa</a></p></div>
     <div><h3>Anda yang mengelola server</h3><p>Pemutakhiran, pencadangan, dan akses dari internet adalah tanggung jawab Anda. Panduan menjelaskan ketiganya.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Rencana berikutnya</h2>
   <dl class="list">
     <div><dt>Nyaman di ponsel</dt><dd>Taskcup sudah bisa dipasang dari peramban dan dibuka seperti aplikasi. Berikutnya kami ingin memeriksa semua layar di iPhone dan ponsel Android sungguhan.</dd></div>
-    <div><dt>Pindah dari Jira tanpa CSV</dt><dd>Kami berencana memindahkan proyek secara langsung, lengkap dengan riwayat, alur kerja, dan papannya.</dd></div>
+    <div><dt>Alur kerja dan papan dari Jira</dt><dd>Proyek dari Jira Cloud sudah bisa dipindahkan langsung, lengkap dengan riwayatnya. Berikutnya kami berencana memindahkan alur kerja dan papannya juga.</dd></div>
   </dl>
   <p>Ini rencana tanpa tanggal, dan urutannya bergantung pada permintaan Anda. <a href="https://github.com/cupnap/taskcup/issues">Usulkan ide di GitHub</a></p>
 </section>

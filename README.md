@@ -17,7 +17,7 @@ Try it in your browser: the [live demo](https://demo.cupnap.com/) opens a sample
 - **Integrations**: GitHub, GitLab, Bitbucket and Gitea; Slack and Microsoft Teams; incoming and outgoing mail; webhooks; CRM and incident tools; extensions for VS Code, JetBrains IDEs, Gmail and Outlook.
 - **Extensibility**: REST API with OpenAPI, GraphQL, an MCP server, OAuth 2.1, sandboxed plugins and a plugin SDK.
 - **Administration and security**: SSO (OIDC and SAML), directory sync, two-factor sign-in and passkeys, audit log, IP allowlists, secret detection, encrypted backup and restore.
-- **Import** from CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla and others. Issues from Jira, Linear and YouTrack can be moved through CSV.
+- **Import** of whole projects from Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps and Redmine. Taskcup then keeps picking up changes from the source. By default it writes nothing back, but you can allow it to send edits to the title, description and due date (for GitHub, only the title and description). Issues from Jira Server and Data Center can be moved through CSV. You can also import CSV and JSON files, or exports from Trac, Bugzilla and others.
 - **Optional AI features** with your own OpenAI, Anthropic or Ollama endpoint. Off until an administrator configures them.
 
 Taskcup includes a documented Jira-compatible REST API for migrations and existing clients. Open `/api/openapi.json` on your installation to see the supported routes. Issue search uses TQL.

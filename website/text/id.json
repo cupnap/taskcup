@@ -85,7 +85,7 @@
     ],
     [
       "Impor",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT, dan lainnya."
+      "Proyek utuh dari Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps, dan Redmine. Setelah dipindahkan, Taskcup terus mengambil perubahan dari sana. Anda juga bisa mengimpor file CSV dan JSON, atau hasil ekspor dari Trac, Bugzilla, MantisBT, dan lainnya."
     ],
     [
       "AI opsional",
@@ -135,8 +135,8 @@
       "Tes otomatis mencakup izin, pemutakhiran, dan instalasi dengan 200.000 tugas. Taskcup belum pernah dipakai lama di lingkungan produksi. Simpan cadangan dan coba alur kerja Anda dengan salinan data."
     ],
     [
-      "Dari beberapa pelacak, tugas hanya bisa dipindah lewat CSV",
-      "Ada impor khusus dari Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, dan lainnya. Dari Jira, Linear, dan YouTrack, Anda bisa memindahkan tugas lewat CSV, lalu menyiapkan kembali alur kerja dan papan."
+      "Dari Jira Server dan Data Center, tugas hanya bisa dipindah lewat CSV",
+      "Dari Jira Cloud dan sepuluh pelacak lain, seluruh proyek bisa dipindahkan langsung, lalu Taskcup terus mengambil perubahan dari sana. Secara bawaan, Taskcup tidak menulis apa pun ke sumber, tetapi Anda bisa mengizinkannya mengirim perubahan judul, deskripsi, dan tenggat ke sana (untuk GitHub, hanya judul dan deskripsi). Dalam kedua kasus, Anda perlu menyiapkan kembali alur kerja dan papan."
     ],
     [
       "Terjemahannya dibuat oleh AI",
@@ -154,8 +154,8 @@
       "Taskcup sudah bisa dipasang dari peramban dan dibuka seperti aplikasi. Berikutnya kami ingin memeriksa semua layar di iPhone dan ponsel Android sungguhan."
     ],
     [
-      "Pindah dari Jira tanpa CSV",
-      "Kami berencana memindahkan proyek secara langsung, lengkap dengan riwayat, alur kerja, dan papannya."
+      "Alur kerja dan papan dari Jira",
+      "Proyek dari Jira Cloud sudah bisa dipindahkan langsung, lengkap dengan riwayatnya. Berikutnya kami berencana memindahkan alur kerja dan papannya juga."
     ]
   ],
   "nextP": "Ini rencana tanpa tanggal, dan urutannya bergantung pada permintaan Anda.",
@@ -209,7 +209,7 @@
       "Termasuk",
       "Status dan aturan transisi",
       "Termasuk",
-      "Trello, Asana, ClickUp, GitHub Issues, dan lainnya",
+      "Jira Cloud, Linear, YouTrack, Trello, dan lainnya",
       "Tidak, hanya lewat peramban"
     ],
     "Jira": [

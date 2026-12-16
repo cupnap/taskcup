@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Darmowy system zgłoszeń z otwartym kodem. Ma tablice, sprinty, przepływy pracy, automatyzację, wyszukiwanie i ewidencję czasu. Działa na własnym serwerze bez limitu użytkowników.","url":"https://cupnap.github.io/taskcup/pl/","inLanguage":"pl","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Darmowy system zgłoszeń z otwartym kodem. Ma tablice, sprinty, przepływy pracy, automatyzację, wyszukiwanie i ewidencję czasu. Działa na własnym serwerze bez limitu użytkowników.","url":"https://cupnap.github.io/taskcup/pl/","inLanguage":"pl","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Przejdź do treści</a>
@@ -84,7 +84,7 @@
     <div><dt>Czat i poczta</dt><dd>Slack i Microsoft Teams, powiadomienia e-mail i zgłoszenia tworzone z przychodzących wiadomości.</dd></div>
     <div><dt>Dostęp</dt><dd>Schematy uprawnień, poziomy bezpieczeństwa zgłoszeń, logowanie przez OIDC i SAML, synchronizacja katalogu, klucze dostępu i drugi składnik uwierzytelniania.</dd></div>
     <div><dt>Rozszerzenia</dt><dd>API REST i GraphQL, serwer MCP dla asystentów AI, izolowane wtyczki i SDK. Dodatki do VS Code, środowisk IDE firmy JetBrains oraz aplikacji Gmail i Outlook.</dd></div>
-    <div><dt>Import</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT i inne.</dd></div>
+    <div><dt>Import</dt><dd>Całe projekty przeniesiesz z systemów Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps i Redmine. Po przeniesieniu Taskcup nadal pobiera stamtąd zmiany. Możesz też zaimportować pliki CSV i JSON albo dane wyeksportowane z systemów Trac, Bugzilla, MantisBT i innych.</dd></div>
     <div><dt>Opcjonalne funkcje AI</dt><dd>Streszczenia i szkice zapytań możesz przygotować przez własny endpoint OpenAI, Anthropic lub Ollama. OpenAI i Ollama umożliwiają też wyszukiwanie semantyczne. Funkcje AI są wyłączone, dopóki administrator ich nie włączy.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Limity</th><th scope="col">Gdzie działa</th><th scope="col">Kod źródłowy</th><th scope="col">Logowanie przez SAML</th><th scope="col">Przepływ pracy</th><th scope="col">Automatyzacja</th><th scope="col">Import</th><th scope="col">Aplikacja na iOS i Androida</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 MB na pliki</td><td>Chmura dostawcy</td><td>Zamknięty</td><td>Płatne</td><td>Własne statusy</td><td>5 aktywnych reguł, 100 akcji miesięcznie</td><td>Jira, Asana, Trello, monday.com i inne</td><td>Tak</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Brak</td><td>Własny serwer</td><td>Otwarty, <span class="nb">AGPL-3.0</span></td><td>W pakiecie</td><td>Statusy i reguły przejść</td><td>W pakiecie</td><td>Trello, Asana, ClickUp, GitHub Issues i inne</td><td>Nie, tylko w przeglądarce</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Brak</td><td>Własny serwer</td><td>Otwarty, <span class="nb">AGPL-3.0</span></td><td>W pakiecie</td><td>Statusy i reguły przejść</td><td>W pakiecie</td><td>Jira Cloud, Linear, YouTrack, Trello i inne</td><td>Nie, tylko w przeglądarce</td></tr>
       <tr><th scope="row">Jira</th><td>10 osób</td><td>Chmura dostawcy</td><td>Zamknięty</td><td>Płatne</td><td>Statusy i reguły przejść</td><td>150 kroków miesięcznie</td><td>Trello, Asana, reszta przez CSV</td><td>Tak</td></tr>
       <tr><th scope="row">Linear</th><td>250 zgłoszeń</td><td>Chmura dostawcy</td><td>Zamknięty</td><td>Płatne</td><td>Własne statusy</td><td>Opłata za użycie</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Tak</td></tr>
       <tr><th scope="row">OpenProject</th><td>Nie podano</td><td>Własny serwer</td><td>Otwarty, <span class="nb">GPL-3.0</span></td><td>Płatne</td><td>Statusy i przejścia według roli</td><td>Płatne</td><td>Jira Server i Data Center, w wersji beta</td><td>Wersja beta</td></tr>
@@ -156,7 +156,7 @@
   <h2>Przeczytaj przed migracją zespołu</h2>
   <div class="cols">
     <div><h3>Taskcup jest jeszcze młody</h3><p>Automatyczne testy sprawdzają uprawnienia, aktualizacje i instalacje z 200 000 zgłoszeń. Długotrwałe użytkowanie na produkcji dopiero przed nami, więc rób kopie zapasowe i wypróbuj swój przepływ pracy na kopii.</p></div>
-    <div><h3>Z niektórych systemów przeniesiesz zgłoszenia tylko przez CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine i inne mają osobne narzędzia importu. Z Jiry, Lineara i YouTracka możesz przenieść zgłoszenia przez CSV, a następnie od nowa skonfigurować przepływy pracy i tablice.</p></div>
+    <div><h3>Z Jira Server i Data Center przeniesiesz zgłoszenia tylko przez CSV</h3><p>Z Jira Cloud i dziesięciu innych systemów całe projekty przenosi się bezpośrednio, a Taskcup nadal pobiera stamtąd zmiany. Domyślnie niczego nie zapisuje w źródle, ale możesz zezwolić na wysyłanie tam zmian tytułu, opisu i terminu (w przypadku GitHuba tylko tytułu i opisu). W obu przypadkach przepływy pracy i tablice trzeba skonfigurować od nowa.</p></div>
     <div><h3>Tłumaczenia przygotowała AI</h3><p>Cały interfejs i cała witryna są dostępne w 15 językach. Niektóre sformułowania mogą wciąż brzmieć nienaturalnie. Jeśli na takie trafisz, popraw je na GitHubie. <a href="development/">Jak wybraliśmy języki</a></p></div>
     <div><h3>Samodzielnie zarządzasz serwerem</h3><p>Ty odpowiadasz za aktualizacje, kopie zapasowe i dostęp z internetu. Instrukcja opisuje każdy z tych tematów.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Co dalej</h2>
   <dl class="list">
     <div><dt>Wygoda na telefonie</dt><dd>Już teraz możesz zainstalować Taskcup z przeglądarki i otwierać go jak aplikację. Potem chcemy sprawdzić wszystkie ekrany na prawdziwych iPhone’ach i telefonach z Androidem.</dd></div>
-    <div><dt>Przejście z Jiry bez CSV</dt><dd>Planujemy przenosić projekty bezpośrednio, razem z historią, przepływami pracy i tablicami.</dd></div>
+    <div><dt>Przepływy pracy i tablice z Jiry</dt><dd>Projekty z Jira Cloud można już przenosić bezpośrednio, razem z historią. Teraz planujemy przenosić także ich przepływy pracy i tablice.</dd></div>
   </dl>
   <p>To plany bez terminów, a kolejność zależy od tego, o co poprosisz. <a href="https://github.com/cupnap/taskcup/issues">Zaproponuj pomysł na GitHubie</a></p>
 </section>

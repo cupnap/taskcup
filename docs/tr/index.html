@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini bir araya getiren ücretsiz ve açık kaynaklı bir iş kaydı takip aracı. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.","url":"https://cupnap.github.io/taskcup/tr/","inLanguage":"tr","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Panoları, sprintleri, iş akışlarını, otomasyonu, aramayı ve zaman takibini bir araya getiren ücretsiz ve açık kaynaklı bir iş kaydı takip aracı. Kendi sunucunuzda çalışır ve kullanıcı sayısını sınırlamaz.","url":"https://cupnap.github.io/taskcup/tr/","inLanguage":"tr","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe geçin</a>
@@ -84,7 +84,7 @@
     <div><dt>Sohbet ve e-posta</dt><dd>Slack ve Microsoft Teams’i bağlayabilir, e-posta bildirimleri alabilir ve gelen iletilerden iş kaydı oluşturabilirsiniz.</dd></div>
     <div><dt>Erişim</dt><dd>İzin şemalarını ve iş kayıtlarının güvenlik düzeylerini ayarlayabilirsiniz. OIDC ve SAML ile oturum açma, dizin eşitleme, geçiş anahtarları ve ikinci kimlik doğrulama faktörü desteklenir.</dd></div>
     <div><dt>Eklentiler</dt><dd>REST ve GraphQL API’lerini, yapay zekâ yardımcılarına yönelik MCP sunucusunu, yalıtılmış ortamda çalışan eklentileri ve SDK’yı kullanabilirsiniz. VS Code, JetBrains IDE’leri, Gmail ve Outlook için de eklentiler var.</dd></div>
-    <div><dt>İçe aktarma</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT ve başka kaynaklardan veri alabilirsiniz.</dd></div>
+    <div><dt>İçe aktarma</dt><dd>Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps ve Redmine’daki projeleri bütün olarak aktarabilirsiniz. Aktarımdan sonra da Taskcup oradaki değişiklikleri almayı sürdürür. Ayrıca CSV ve JSON dosyalarını ya da Trac, Bugzilla, MantisBT ve başka araçlardan dışa aktardığınız verileri içe aktarabilirsiniz.</dd></div>
     <div><dt>İsteğe bağlı yapay zekâ</dt><dd>Kendi OpenAI, Anthropic veya Ollama uç noktanızı kullanarak özetler ve sorgu taslakları oluşturabilir, OpenAI veya Ollama ile anlamsal arama yapabilirsiniz. Yönetici açana kadar bu özellikler kapalıdır.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Sınırlar</th><th scope="col">Nerede çalışır</th><th scope="col">Kaynak kodu</th><th scope="col">SAML girişi</th><th scope="col">İş akışı</th><th scope="col">Otomasyon</th><th scope="col">İçe aktarma</th><th scope="col">iOS/Android uygulaması</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>Dosyalar için 60 MB</td><td>Sağlayıcının bulutu</td><td>Kapalı</td><td>Ücretli</td><td>Özel durumlar</td><td>5 etkin kural, ayda 100 eylem</td><td>Jira, Asana, Trello, monday.com ve diğerleri</td><td>Var</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Yok</td><td>Kendi sunucunuz</td><td>Açık, <span class="nb">AGPL-3.0</span></td><td>Dahil</td><td>Durumlar ve geçiş kuralları</td><td>Dahil</td><td>Trello, Asana, ClickUp, GitHub Issues ve diğerleri</td><td>Yok, yalnızca tarayıcı</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Yok</td><td>Kendi sunucunuz</td><td>Açık, <span class="nb">AGPL-3.0</span></td><td>Dahil</td><td>Durumlar ve geçiş kuralları</td><td>Dahil</td><td>Jira Cloud, Linear, YouTrack, Trello ve diğerleri</td><td>Yok, yalnızca tarayıcı</td></tr>
       <tr><th scope="row">Jira</th><td>10 kişi</td><td>Sağlayıcının bulutu</td><td>Kapalı</td><td>Ücretli</td><td>Durumlar ve geçiş kuralları</td><td>Ayda 150 adım</td><td>Trello ve Asana, geri kalanı CSV ile</td><td>Var</td></tr>
       <tr><th scope="row">Linear</th><td>250 iş kaydı</td><td>Sağlayıcının bulutu</td><td>Kapalı</td><td>Ücretli</td><td>Özel durumlar</td><td>Kullanım başına ücret</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Var</td></tr>
       <tr><th scope="row">OpenProject</th><td>Belirtilmemiş</td><td>Kendi sunucunuz</td><td>Açık, <span class="nb">GPL-3.0</span></td><td>Ücretli</td><td>Role göre durumlar ve geçişler</td><td>Ücretli</td><td>Jira Server ve Data Center, beta</td><td>Beta</td></tr>
@@ -156,7 +156,7 @@
   <h2>Ekibiniz Taskcup’a geçmeden önce bunları okuyun</h2>
   <div class="cols">
     <div><h3>Taskcup henüz genç</h3><p>Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin.</p></div>
-    <div><h3>Bazı araçlardan aktarım yalnızca CSV ile mümkün</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine ve diğerleri için ayrı içe aktarma yolları var. Jira, Linear ve YouTrack’ten iş kayıtlarını CSV ile aktarabilir, ardından iş akışlarını ve panoları yeniden kurabilirsiniz.</p></div>
+    <div><h3>Jira Server ve Data Center’dan aktarım yalnızca CSV ile mümkün</h3><p>Bu ikisinden iş kayıtlarını CSV ile aktarabilirsiniz. Jira Cloud’daki ve başka on araçtaki projeler doğrudan aktarılır, Taskcup sonrasında da oradaki değişiklikleri almayı sürdürür. Varsayılan olarak kaynağa hiçbir şey yazmaz, ancak başlık, açıklama ve son tarih düzenlemelerini oraya göndermesine izin verebilirsiniz (GitHub’da yalnızca başlık ve açıklama). Her iki durumda da iş akışlarını ve panoları yeniden kurmanız gerekir.</p></div>
     <div><h3>Çevirileri yapay zekâ yaptı</h3><p>Arayüzün ve bu sitenin tamamı 15 dilde var. Bazı ifadeler hâlâ kulağa doğal gelmeyebilir. Böyle bir ifadeye rastlarsanız GitHub’da düzeltin. <a href="development/">Dilleri nasıl seçtik?</a></p></div>
     <div><h3>Sunucuyu siz yönetirsiniz</h3><p>Güncellemeler, yedekler ve internetten erişim sizin sorumluluğunuzda. Kılavuz her birini anlatıyor.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Sırada ne var</h2>
   <dl class="list">
     <div><dt>Telefonda rahat kullanım</dt><dd>Taskcup’ı şimdiden tarayıcıdan yükleyip uygulama gibi açabilirsiniz. Sırada tüm ekranları gerçek iPhone ve Android telefonlarda gözden geçirmek var.</dd></div>
-    <div><dt>Jira’dan CSV’siz geçiş</dt><dd>Projeleri geçmişleri, iş akışları ve panolarıyla birlikte doğrudan aktarmayı planlıyoruz.</dd></div>
+    <div><dt>Jira’daki iş akışları ve panolar</dt><dd>Jira Cloud projeleri artık geçmişleriyle birlikte doğrudan aktarılabiliyor. Sırada bunların iş akışlarını ve panolarını da aktarmak var.</dd></div>
   </dl>
   <p>Bunlar tarihi belli olmayan planlar. Sıralama sizden gelen isteklere bağlı. <a href="https://github.com/cupnap/taskcup/issues">GitHub’da bir fikir önerin</a></p>
 </section>

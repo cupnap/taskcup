@@ -85,7 +85,7 @@
     ],
     [
       "Importação",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT e outros."
+      "Projetos inteiros do Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps e Redmine. Depois da migração, o Taskcup continua buscando as alterações feitas lá. Você também pode importar arquivos CSV e JSON, ou exportações do Trac, Bugzilla, MantisBT e outros."
     ],
     [
       "IA, se quiser",
@@ -135,8 +135,8 @@
       "Os testes automatizados cobrem permissões, atualizações e instalações com 200.000 itens. O Taskcup ainda não tem um histórico longo de uso em produção. Por isso, faça backups e teste seu fluxo de trabalho em uma cópia."
     ],
     [
-      "De alguns gerenciadores, só dá para migrar por CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine e outros têm importadores próprios. De Jira, Linear e YouTrack, você pode trazer os itens por CSV. Depois, configure de novo os fluxos de trabalho e os quadros."
+      "Do Jira Server e do Data Center, só dá para migrar por CSV",
+      "Desses dois, você pode trazer os itens por CSV. Os projetos do Jira Cloud e de outros dez gerenciadores são migrados diretamente, e o Taskcup continua buscando as alterações feitas lá. Por padrão, ele não grava nada na origem, mas você pode permitir que envie as edições de título, descrição e data de entrega (no GitHub, só de título e descrição). Nos dois casos, configure de novo os fluxos de trabalho e os quadros."
     ],
     [
       "As traduções foram feitas pela IA",
@@ -154,8 +154,8 @@
       "Você já pode instalar o Taskcup pelo navegador e abri-lo como aplicativo. Agora queremos revisar todas as telas em iPhones e celulares Android de verdade."
     ],
     [
-      "Migração do Jira sem CSV",
-      "Planejamos migrar projetos diretamente, incluindo histórico, fluxos de trabalho e quadros."
+      "Fluxos de trabalho e quadros do Jira",
+      "Os projetos do Jira Cloud já podem ser migrados diretamente, com o histórico. Agora planejamos migrar também os fluxos de trabalho e os quadros deles."
     ]
   ],
   "nextP": "São planos sem datas, e a ordem depende do que as pessoas pedirem.",
@@ -209,7 +209,7 @@
       "Incluído",
       "Status e regras de transição",
       "Incluída",
-      "Trello, Asana, ClickUp, GitHub Issues e outros",
+      "Jira Cloud, Linear, YouTrack, Trello e outros",
       "Não, só no navegador"
     ],
     "Jira": [

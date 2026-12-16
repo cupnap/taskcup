@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="site.css">
 <script src="theme.js"></script>
 <script src="language.js" data-languages="en es de ja fr pt-BR ru it nl pl tr id zh-CN fa cs"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Free, open-source issue tracker with boards, sprints, workflows, automation, search and time tracking. Runs on your own server for any number of people.","url":"https://cupnap.github.io/taskcup/","inLanguage":"en","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Free, open-source issue tracker with boards, sprints, workflows, automation, search and time tracking. Runs on your own server for any number of people.","url":"https://cupnap.github.io/taskcup/","inLanguage":"en","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -85,7 +85,7 @@
     <div><dt>Chat and mail</dt><dd>Slack and Microsoft Teams, notifications by mail, and issues created from incoming messages.</dd></div>
     <div><dt>Access</dt><dd>Permission schemes, issue security levels, OIDC and SAML sign-in, directory sync, passkeys and a second factor.</dd></div>
     <div><dt>Extensions</dt><dd>REST and GraphQL APIs, an MCP server for AI assistants, sandboxed plugins and an SDK. Add-ons for VS Code, JetBrains IDEs, Gmail and Outlook.</dd></div>
-    <div><dt>Import</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT and others.</dd></div>
+    <div><dt>Import</dt><dd>Whole projects from Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps and Redmine. After the first transfer, Taskcup keeps picking up changes from there. You can also import CSV and JSON files, or exports from Trac, Bugzilla, MantisBT and others.</dd></div>
     <div><dt>AI, if you want it</dt><dd>Summaries and query drafts through your own OpenAI, Anthropic or Ollama endpoint, plus search by meaning through OpenAI or Ollama. It stays off until an administrator turns it on.</dd></div>
   </dl>
 </section>
@@ -106,7 +106,7 @@
     <thead><tr><td></td><th scope="col">Limits</th><th scope="col">Where it runs</th><th scope="col">Source code</th><th scope="col">SAML sign-in</th><th scope="col">Workflow</th><th scope="col">Automation</th><th scope="col">Import</th><th scope="col">iOS and Android app</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 MB for files</td><td>Vendor’s cloud</td><td>Closed</td><td>Paid</td><td>Custom statuses</td><td>5 active rules, 100 actions a month</td><td>Jira, Asana, Trello, monday.com and others</td><td>Yes</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>None</td><td>Your server</td><td>Open, <span class="nb">AGPL-3.0</span></td><td>Included</td><td>Statuses and transition rules</td><td>Included</td><td>Trello, Asana, ClickUp, GitHub Issues and others</td><td>No, browser only</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>None</td><td>Your server</td><td>Open, <span class="nb">AGPL-3.0</span></td><td>Included</td><td>Statuses and transition rules</td><td>Included</td><td>Jira Cloud, Linear, YouTrack, Trello and others</td><td>No, browser only</td></tr>
       <tr><th scope="row">Jira</th><td>10 people</td><td>Vendor’s cloud</td><td>Closed</td><td>Paid</td><td>Statuses and transition rules</td><td>150 steps a month</td><td>Trello, Asana, the rest through CSV</td><td>Yes</td></tr>
       <tr><th scope="row">Linear</th><td>250 issues</td><td>Vendor’s cloud</td><td>Closed</td><td>Paid</td><td>Custom statuses</td><td>Pay per use</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Yes</td></tr>
       <tr><th scope="row">OpenProject</th><td>None stated</td><td>Your server</td><td>Open, <span class="nb">GPL-3.0</span></td><td>Paid</td><td>Statuses and transitions by role</td><td>Paid</td><td>Jira Server and Data Center, in beta</td><td>In beta</td></tr>
@@ -157,7 +157,7 @@
   <h2>Read this before you move your team</h2>
   <div class="cols">
     <div><h3>Taskcup is still young</h3><p>Automated tests cover permissions, upgrades and installations with 200,000 issues. Long production use is still ahead, so keep backups and try your own process on a copy.</p></div>
-    <div><h3>Some trackers move over only through CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine and others have their own import. From Jira, Linear and YouTrack you can bring issues as CSV, then set up workflows and boards again.</p></div>
+    <div><h3>Jira Server and Data Center move over only through CSV</h3><p>From these two you can bring issues as CSV. Projects from Jira Cloud and ten other trackers move over directly, and Taskcup keeps picking up changes from there. By default it writes nothing back to the source, but you can allow it to send edits to the title, description and due date (for GitHub, only the title and description). Either way, you set up workflows and boards again.</p></div>
     <div><h3>AI made the translations</h3><p>The interface and this website are complete in 15 languages. Some phrases may still sound unnatural. If you notice one, correct it on GitHub. <a href="development/">How we chose the languages</a></p></div>
     <div><h3>You run the server</h3><p>Updates, backups and access from the internet are your job. The guide describes each of them.</p></div>
   </div>
@@ -166,7 +166,7 @@
   <h2>What comes next</h2>
   <dl class="list">
     <div><dt>Phone-friendly</dt><dd>You can already install Taskcup from the browser and open it like an app. Next, we want to go through every screen on real iPhones and Android phones.</dd></div>
-    <div><dt>Moving from Jira without CSV</dt><dd>We plan to bring projects over directly, together with their history, workflows and boards.</dd></div>
+    <div><dt>Workflows and boards from Jira</dt><dd>Projects from Jira Cloud already move over directly, together with their history. Next, we plan to bring their workflows and boards as well.</dd></div>
   </dl>
   <p>These are plans without dates, and the order depends on what people ask for. <a href="https://github.com/cupnap/taskcup/issues">Suggest an idea on GitHub</a></p>
 </section>

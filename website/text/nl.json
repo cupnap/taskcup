@@ -85,7 +85,7 @@
     ],
     [
       "Importeren",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT en meer."
+      "Hele projecten uit Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps en Redmine. Na het overzetten blijft Taskcup wijzigingen daaruit ophalen. Je kunt ook CSV- en JSON-bestanden importeren, of exports uit Trac, Bugzilla, MantisBT en andere trackers."
     ],
     [
       "AI als je dat wilt",
@@ -135,8 +135,8 @@
       "Geautomatiseerde tests controleren rechten, upgrades en installaties met 200.000 werkitems. Er is nog geen ervaring met langdurig gebruik in productie. Maak daarom back-ups en probeer je eigen workflow uit op een kopie."
     ],
     [
-      "Bij sommige trackers kun je alleen via CSV overstappen",
-      "Voor Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine en andere is er een eigen importfunctie. Uit Jira, Linear en YouTrack neem je werkitems mee via CSV. Workflows en borden stel je opnieuw in."
+      "Vanuit Jira Server en Data Center kun je alleen via CSV overstappen",
+      "Uit deze twee neem je werkitems mee via CSV. Projecten uit Jira Cloud en tien andere trackers zet je rechtstreeks over, en Taskcup blijft wijzigingen daaruit ophalen. Standaard schrijft Taskcup niets terug naar de bron, maar je kunt toestaan dat het wijzigingen in titel, beschrijving en vervaldatum daarheen stuurt (bij GitHub alleen titel en beschrijving). In beide gevallen stel je workflows en borden opnieuw in."
     ],
     [
       "AI maakte de vertalingen",
@@ -154,8 +154,8 @@
       "Je kunt Taskcup nu al vanuit de browser installeren en als app openen. Daarna willen we alle schermen nalopen op echte iPhones en Android-telefoons."
     ],
     [
-      "Overstappen van Jira zonder CSV",
-      "We willen projecten rechtstreeks overzetten, met geschiedenis, workflows en borden."
+      "Workflows en borden uit Jira",
+      "Projecten uit Jira Cloud kun je al rechtstreeks overzetten, met hun geschiedenis. Daarna willen we ook hun workflows en borden overzetten."
     ]
   ],
   "nextP": "Dit zijn plannen zonder datum. De volgorde hangt af van waar je om vraagt.",
@@ -209,7 +209,7 @@
       "Inbegrepen",
       "Statussen en overgangsregels",
       "Inbegrepen",
-      "Trello, Asana, ClickUp, GitHub Issues en meer",
+      "Jira Cloud, Linear, YouTrack, Trello en meer",
       "Nee, alleen in de browser"
     ],
     "Jira": [

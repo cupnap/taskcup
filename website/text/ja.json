@@ -85,7 +85,7 @@
     ],
     [
       "インポート",
-      "CSV、JSON、Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine、Trac、Bugzilla、MantisBT などからインポートできます。"
+      "Jira Cloud、Linear、YouTrack、Trello、Asana、ClickUp、monday.com、GitHub Issues、GitLab、Azure DevOps、Redmine からプロジェクトを丸ごと移行できます。移行後も、Taskcup は移行元の変更を取り込み続けます。CSV や JSON のファイル、Trac、Bugzilla、MantisBT などから書き出したデータもインポートできます。"
     ],
     [
       "必要に応じて使える AI",
@@ -135,8 +135,8 @@
       "権限やアップグレード、課題が20万件ある環境でのインストールを自動テストで確認しています。長期の本番運用はこれからなので、バックアップを取り、環境のコピーでチームのワークフローを試してください。"
     ],
     [
-      "CSV 経由でしか移行できないツールもあります",
-      "Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine などには、専用のインポート機能があります。Jira、Linear、YouTrack からは CSV で課題を取り込めますが、ワークフローとボードは再設定が必要です。"
+      "Jira Server と Data Center からは CSV 経由でしか移行できません",
+      "この2つからは、CSV で課題を取り込めます。Jira Cloud とほかの10種類のツールからはプロジェクトを直接移行でき、Taskcup はその後も移行元の変更を取り込み続けます。初期設定では移行元に何も書き込みませんが、タイトル、説明、期限の編集を移行元に送るよう許可することもできます（GitHub はタイトルと説明のみ）。どちらの場合も、ワークフローとボードは再設定が必要です。"
     ],
     [
       "翻訳は AI が行いました",
@@ -154,8 +154,8 @@
       "Taskcup は今でもブラウザーからインストールして、アプリのように開けます。次は、iPhone と Android の実機ですべての画面を見直す予定です。"
     ],
     [
-      "CSV を使わない Jira からの移行",
-      "履歴、ワークフロー、ボードも含めて、プロジェクトを直接移行できるようにする計画です。"
+      "Jira のワークフローとボードの移行",
+      "Jira Cloud のプロジェクトは、すでに履歴も含めて直接移行できます。次は、ワークフローとボードも移行できるようにする計画です。"
     ]
   ],
   "nextP": "時期は未定です。順番は皆さんのご要望に応じて決めます。",
@@ -209,7 +209,7 @@
       "標準搭載",
       "ステータスとトランジションのルール",
       "標準搭載",
-      "Trello、Asana、ClickUp、GitHub Issues など",
+      "Jira Cloud、Linear、YouTrack、Trello など",
       "なし（ブラウザーのみ）"
     ],
     "Jira": [

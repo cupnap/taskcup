@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Бесплатный трекер задач с открытым кодом: доски, спринты, процессы, автоматизация, поиск и учёт времени. Работает на вашем сервере, число людей не ограничено.","url":"https://cupnap.github.io/taskcup/ru/","inLanguage":"ru","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Бесплатный трекер задач с открытым кодом: доски, спринты, процессы, автоматизация, поиск и учёт времени. Работает на вашем сервере, число людей не ограничено.","url":"https://cupnap.github.io/taskcup/ru/","inLanguage":"ru","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -84,7 +84,7 @@
     <div><dt>Чат и почта</dt><dd>Slack и Microsoft Teams, уведомления по почте и создание задач из входящих писем.</dd></div>
     <div><dt>Доступ</dt><dd>Схемы прав, уровни безопасности задач, вход через OIDC и SAML, синхронизация с каталогом сотрудников, ключи доступа и второй фактор.</dd></div>
     <div><dt>Расширения</dt><dd>REST и GraphQL API, сервер MCP для ИИ-помощников, изолированные плагины и SDK. Дополнения для VS Code, сред JetBrains, Gmail и Outlook.</dd></div>
-    <div><dt>Импорт</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT и другие.</dd></div>
+    <div><dt>Импорт</dt><dd>Проекты целиком из Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps и Redmine. После переноса Taskcup продолжает забирать оттуда изменения. Ещё можно загрузить файлы CSV и JSON или выгрузки из Trac, Bugzilla, MantisBT и других трекеров.</dd></div>
     <div><dt>ИИ по желанию</dt><dd>Пересказ задач и черновики запросов через ваш адрес OpenAI, Anthropic или Ollama, а через OpenAI или Ollama ещё и поиск по смыслу. Пока администратор не включит ИИ, он выключен.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Лимиты</th><th scope="col">Где работает</th><th scope="col">Исходный код</th><th scope="col">Вход через SAML</th><th scope="col">Процессы</th><th scope="col">Автоматизация</th><th scope="col">Импорт</th><th scope="col">Приложение для iOS и Android</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 МБ на файлы</td><td>В облаке разработчика</td><td>Закрыт</td><td>Платно</td><td>Свои статусы</td><td>5 активных правил, 100 действий в месяц</td><td>Jira, Asana, Trello, monday.com и другие</td><td>Есть</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Нет</td><td>На вашем сервере</td><td>Открыт, <span class="nb">AGPL-3.0</span></td><td>Есть</td><td>Статусы и правила переходов</td><td>Есть</td><td>Trello, Asana, ClickUp, GitHub Issues и другие</td><td>Нет, только браузер</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Нет</td><td>На вашем сервере</td><td>Открыт, <span class="nb">AGPL-3.0</span></td><td>Есть</td><td>Статусы и правила переходов</td><td>Есть</td><td>Jira Cloud, Linear, YouTrack, Trello и другие</td><td>Нет, только браузер</td></tr>
       <tr><th scope="row">Jira</th><td>10 человек</td><td>В облаке разработчика</td><td>Закрыт</td><td>Платно</td><td>Статусы и правила переходов</td><td>150 шагов в месяц</td><td>Trello, Asana, остальное через CSV</td><td>Есть</td></tr>
       <tr><th scope="row">Linear</th><td>250 задач</td><td>В облаке разработчика</td><td>Закрыт</td><td>Платно</td><td>Свои статусы</td><td>Оплата по расходу</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Есть</td></tr>
       <tr><th scope="row">OpenProject</th><td>Не указаны</td><td>На вашем сервере</td><td>Открыт, <span class="nb">GPL-3.0</span></td><td>Платно</td><td>Статусы и переходы по ролям</td><td>Платно</td><td>Jira Server и Data Center, бета-версия</td><td>Бета-версия</td></tr>
@@ -156,7 +156,7 @@
   <h2>Прочитайте, прежде чем переводить команду</h2>
   <div class="cols">
     <div><h3>Taskcup ещё молод</h3><p>Автоматические тесты проверяют права, обновления и установки на 200 000 задач, но долгой работы в реальных командах пока не было. Поэтому делайте резервные копии и сначала попробуйте свой процесс на пробной установке.</p></div>
-    <div><h3>Из некоторых трекеров перенос только через CSV</h3><p>Для Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine и других есть готовый импорт. Из Jira, Linear и YouTrack задачи можно перенести через CSV, а процессы и доски придётся настроить заново.</p></div>
+    <div><h3>Из Jira Server и Data Center перенос только через CSV</h3><p>Из этих двух систем через CSV можно перенести задачи. Проекты из Jira Cloud и ещё десяти трекеров переносятся напрямую, и Taskcup дальше забирает оттуда изменения. По умолчанию Taskcup ничего не записывает в источник, но вы можете разрешить отправлять туда правки названия, описания и срока (для GitHub — только названия и описания). В любом случае процессы и доски придётся настроить заново.</p></div>
     <div><h3>Переводил ИИ</h3><p>Интерфейс и этот сайт целиком есть на 15 языках. Некоторые фразы могут звучать неестественно. Если заметите такую, поправьте её на GitHub. <a href="development/">Как мы выбирали языки</a></p></div>
     <div><h3>Сервером управляете вы</h3><p>Обновления, резервные копии и доступ из интернета настраиваете вы сами. Каждый из этих шагов есть в инструкции.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Что дальше</h2>
   <dl class="list">
     <div><dt>Удобство на телефоне</dt><dd>Taskcup уже сейчас можно установить из браузера и открывать как приложение. Дальше мы хотим пройтись по всем экранам на настоящих iPhone и Android-телефонах.</dd></div>
-    <div><dt>Переезд из Jira без CSV</dt><dd>Мы планируем переносить проекты напрямую, вместе с историей, процессами и досками.</dd></div>
+    <div><dt>Процессы и доски из Jira</dt><dd>Проекты из Jira Cloud уже переносятся напрямую, вместе с историей. Дальше мы планируем переносить также их процессы и доски.</dd></div>
   </dl>
   <p>Это планы без сроков, а порядок зависит от того, о чём вы попросите. <a href="https://github.com/cupnap/taskcup/issues">Предложить идею на GitHub</a></p>
 </section>

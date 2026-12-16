@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"ボード、スプリント、ワークフロー、自動化、検索、時間管理を備えた、無料のオープンソース課題管理ツールです。自分のサーバーで、人数を問わず使えます。","url":"https://cupnap.github.io/taskcup/ja/","inLanguage":"ja","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"ボード、スプリント、ワークフロー、自動化、検索、時間管理を備えた、無料のオープンソース課題管理ツールです。自分のサーバーで、人数を問わず使えます。","url":"https://cupnap.github.io/taskcup/ja/","inLanguage":"ja","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">本文へ移動</a>
@@ -84,7 +84,7 @@
     <div><dt>チャットとメール</dt><dd>Slack や Microsoft Teams と連携できます。メールで通知を受け取ったり、受信メッセージから課題を作ったりできます。</dd></div>
     <div><dt>アクセス管理</dt><dd>権限スキームと課題のセキュリティレベルを設定できます。OIDC や SAML でのログイン、ディレクトリ同期、パスキー、2要素認証にも対応しています。</dd></div>
     <div><dt>拡張機能</dt><dd>REST API と GraphQL API のほか、AI アシスタント向けの MCP サーバー、サンドボックスで動くプラグイン、SDK が使えます。VS Code、JetBrains の IDE、Gmail、Outlook 向けのアドオンもあります。</dd></div>
-    <div><dt>インポート</dt><dd>CSV、JSON、Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine、Trac、Bugzilla、MantisBT などからインポートできます。</dd></div>
+    <div><dt>インポート</dt><dd>Jira Cloud、Linear、YouTrack、Trello、Asana、ClickUp、monday.com、GitHub Issues、GitLab、Azure DevOps、Redmine からプロジェクトを丸ごと移行できます。移行後も、Taskcup は移行元の変更を取り込み続けます。CSV や JSON のファイル、Trac、Bugzilla、MantisBT などから書き出したデータもインポートできます。</dd></div>
     <div><dt>必要に応じて使える AI</dt><dd>自分で用意した OpenAI、Anthropic、Ollama のエンドポイントで、要約やクエリの下書きを作れます。OpenAI と Ollama では、意味に基づく検索もできます。AI 機能は、管理者が有効にするまではオフです。</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">制限</th><th scope="col">動作環境</th><th scope="col">ソースコード</th><th scope="col">SAML ログイン</th><th scope="col">ワークフロー</th><th scope="col">自動化</th><th scope="col">インポート</th><th scope="col">iOS・Android アプリ</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>ファイルは60 MBまで</td><td>提供元のクラウド</td><td>非公開</td><td>有料</td><td>カスタムステータス</td><td>有効なルール5件、月100アクション</td><td>Jira、Asana、Trello、monday.com など</td><td>あり</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>なし</td><td>自分のサーバー</td><td>公開、<span class="nb">AGPL-3.0</span></td><td>標準搭載</td><td>ステータスとトランジションのルール</td><td>標準搭載</td><td>Trello、Asana、ClickUp、GitHub Issues など</td><td>なし（ブラウザーのみ）</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>なし</td><td>自分のサーバー</td><td>公開、<span class="nb">AGPL-3.0</span></td><td>標準搭載</td><td>ステータスとトランジションのルール</td><td>標準搭載</td><td>Jira Cloud、Linear、YouTrack、Trello など</td><td>なし（ブラウザーのみ）</td></tr>
       <tr><th scope="row">Jira</th><td>10人</td><td>提供元のクラウド</td><td>非公開</td><td>有料</td><td>ステータスとトランジションのルール</td><td>月150ステップ</td><td>Trello、Asana。その他は CSV 経由</td><td>あり</td></tr>
       <tr><th scope="row">Linear</th><td>250件の課題</td><td>提供元のクラウド</td><td>非公開</td><td>有料</td><td>カスタムステータス</td><td>従量課金</td><td>Jira、Asana、GitHub Issues、Shortcut</td><td>あり</td></tr>
       <tr><th scope="row">OpenProject</th><td>記載なし</td><td>自分のサーバー</td><td>公開、<span class="nb">GPL-3.0</span></td><td>有料</td><td>ロール別のステータスとトランジション</td><td>有料</td><td>Jira Server と Data Center（ベータ版）</td><td>ベータ版</td></tr>
@@ -156,7 +156,7 @@
   <h2>チームで移行する前にお読みください</h2>
   <div class="cols">
     <div><h3>Taskcup はまだ新しいソフトウェアです</h3><p>権限やアップグレード、課題が20万件ある環境でのインストールを自動テストで確認しています。長期の本番運用はこれからなので、バックアップを取り、環境のコピーでチームのワークフローを試してください。</p></div>
-    <div><h3>CSV 経由でしか移行できないツールもあります</h3><p>Trello、Asana、monday.com、ClickUp、GitHub Issues、Redmine などには、専用のインポート機能があります。Jira、Linear、YouTrack からは CSV で課題を取り込めますが、ワークフローとボードは再設定が必要です。</p></div>
+    <div><h3>Jira Server と Data Center からは CSV 経由でしか移行できません</h3><p>この2つからは、CSV で課題を取り込めます。Jira Cloud とほかの10種類のツールからはプロジェクトを直接移行でき、Taskcup はその後も移行元の変更を取り込み続けます。初期設定では移行元に何も書き込みませんが、タイトル、説明、期限の編集を移行元に送るよう許可することもできます（GitHub はタイトルと説明のみ）。どちらの場合も、ワークフローとボードは再設定が必要です。</p></div>
     <div><h3>翻訳は AI が行いました</h3><p>インターフェースもこのサイトも、15言語に完全対応しています。まだ不自然な言い回しがあるかもしれません。見つけたら GitHub で直してください。<a href="development/">言語の選び方</a></p></div>
     <div><h3>サーバーは自分たちで運用します</h3><p>アップデート、バックアップ、インターネットからのアクセスは自分たちで管理します。それぞれの手順はガイドに載っています。</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>今後の予定</h2>
   <dl class="list">
     <div><dt>スマートフォンでの使いやすさ</dt><dd>Taskcup は今でもブラウザーからインストールして、アプリのように開けます。次は、iPhone と Android の実機ですべての画面を見直す予定です。</dd></div>
-    <div><dt>CSV を使わない Jira からの移行</dt><dd>履歴、ワークフロー、ボードも含めて、プロジェクトを直接移行できるようにする計画です。</dd></div>
+    <div><dt>Jira のワークフローとボードの移行</dt><dd>Jira Cloud のプロジェクトは、すでに履歴も含めて直接移行できます。次は、ワークフローとボードも移行できるようにする計画です。</dd></div>
   </dl>
   <p>時期は未定です。順番は皆さんのご要望に応じて決めます。 <a href="https://github.com/cupnap/taskcup/issues">GitHub でアイデアを提案する</a></p>
 </section>

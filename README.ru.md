@@ -17,7 +17,7 @@
 - **Интеграции**: GitHub, GitLab, Bitbucket и Gitea; Slack и Microsoft Teams; входящая и исходящая почта; вебхуки; CRM и системы инцидентов; расширения для VS Code, JetBrains, Gmail и Outlook.
 - **Расширение**: REST API с OpenAPI, GraphQL, сервер MCP, OAuth 2.1, изолированные плагины и SDK для них.
 - **Администрирование и безопасность**: вход через OIDC и SAML, синхронизация каталога, двухфакторный вход и passkeys, журнал аудита, списки разрешённых IP, поиск секретов в тексте, шифрованные копии и восстановление.
-- **Импорт** из CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla и других. Задачи из Jira, Linear и YouTrack переносятся через CSV.
+- **Импорт** проектов целиком из Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps и Redmine. Дальше Taskcup сам забирает изменения из источника. По умолчанию он ничего туда не записывает, но вы можете разрешить отправлять правки названия, описания и срока (для GitHub — только названия и описания). Задачи из Jira Server и Data Center переносятся через CSV. Ещё можно загрузить файлы CSV и JSON или выгрузки из Trac, Bugzilla и других трекеров.
 - **ИИ по желанию** через ваш доступ к OpenAI, Anthropic или Ollama. Выключен, пока администратор его не настроит.
 
 В Taskcup есть совместимый с Jira REST API для переноса данных и работы с существующими клиентами. Поддерживаемые маршруты описаны в `/api/openapi.json` на вашей установке. Поиск задач работает на TQL.

@@ -85,7 +85,7 @@
     ],
     [
       "Importazione",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT e altri."
+      "Progetti interi da Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps e Redmine. Dopo il trasferimento, Taskcup continua a recuperare le modifiche fatte lì. Puoi importare anche file CSV e JSON, oppure esportazioni da Trac, Bugzilla, MantisBT e altri."
     ],
     [
       "IA, se la vuoi",
@@ -135,8 +135,8 @@
       "I test automatici coprono permessi, aggiornamenti e installazioni con 200.000 attività. Taskcup deve ancora affrontare periodi di utilizzo prolungato in produzione. Per questo fai i backup e prova il tuo flusso di lavoro su una copia."
     ],
     [
-      "Da alcuni strumenti si migra solo via CSV",
-      "Per Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine e altri c’è un importatore dedicato. Da Jira, Linear e YouTrack puoi importare le attività in CSV, quindi riconfigurare flussi di lavoro e bacheche."
+      "Da Jira Server e Data Center si migra solo via CSV",
+      "Da questi due puoi importare le attività in CSV. I progetti di Jira Cloud e di altri dieci strumenti si trasferiscono direttamente, e Taskcup continua a recuperare le modifiche fatte lì. Per impostazione predefinita non scrive nulla nell’origine, ma puoi consentirgli di inviare le modifiche a titolo, descrizione e data di scadenza (per GitHub, solo a titolo e descrizione). In entrambi i casi dovrai riconfigurare flussi di lavoro e bacheche."
     ],
     [
       "Le traduzioni le ha fatte l’IA",
@@ -154,8 +154,8 @@
       "Puoi già installare Taskcup dal browser e usarlo come un’app. Poi vogliamo passare in rassegna ogni schermata su iPhone e telefoni Android reali."
     ],
     [
-      "Migrare da Jira senza CSV",
-      "Vogliamo trasferire direttamente i progetti, con la cronologia, i flussi di lavoro e le bacheche."
+      "Flussi di lavoro e bacheche da Jira",
+      "I progetti di Jira Cloud si possono già trasferire direttamente, con la cronologia. Ora vogliamo trasferire anche i loro flussi di lavoro e le loro bacheche."
     ]
   ],
   "nextP": "Sono piani senza date e l’ordine dipende da quello che ci chiederai.",
@@ -209,7 +209,7 @@
       "Incluso",
       "Stati e regole di transizione",
       "Inclusa",
-      "Trello, Asana, ClickUp, GitHub Issues e altri",
+      "Jira Cloud, Linear, YouTrack, Trello e altri",
       "No, solo browser"
     ],
     "Jira": [

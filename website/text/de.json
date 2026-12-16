@@ -85,7 +85,7 @@
     ],
     [
       "Import",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT und weitere."
+      "Ganze Projekte aus Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps und Redmine. Nach der Übertragung holt Taskcup weiterhin Änderungen von dort ab. Außerdem können Sie CSV- und JSON-Dateien sowie Exporte aus Trac, Bugzilla, MantisBT und weiteren Trackern importieren."
     ],
     [
       "KI auf Wunsch",
@@ -135,8 +135,8 @@
       "Automatisierte Tests prüfen Berechtigungen, Upgrades und Installationen mit 200.000 Vorgängen. Taskcup hat noch keinen längeren Produktiveinsatz hinter sich. Legen Sie deshalb Sicherungskopien an und probieren Sie Ihren Workflow auf einer Kopie aus."
     ],
     [
-      "Bei manchen Trackern geht der Umzug nur per CSV",
-      "Für Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine und andere gibt es einen eigenen Import. Aus Jira, Linear und YouTrack können Sie Vorgänge per CSV übernehmen. Workflows und Boards richten Sie anschließend neu ein."
+      "Aus Jira Server und Data Center geht der Umzug nur per CSV",
+      "Aus diesen beiden können Sie Vorgänge per CSV übernehmen. Projekte aus Jira Cloud und zehn weiteren Trackern ziehen direkt um, und Taskcup holt weiterhin Änderungen von dort ab. Standardmäßig schreibt Taskcup nichts in die Quelle zurück. Sie können aber erlauben, dass Änderungen an Titel, Beschreibung und Fälligkeitsdatum dorthin gesendet werden (bei GitHub nur Titel und Beschreibung). In beiden Fällen richten Sie Workflows und Boards neu ein."
     ],
     [
       "Die Übersetzungen hat die KI erstellt",
@@ -154,8 +154,8 @@
       "Schon jetzt können Sie Taskcup aus dem Browser installieren und wie eine App öffnen. Als Nächstes wollen wir alle Ansichten auf echten iPhones und Android-Geräten durchgehen."
     ],
     [
-      "Umzug aus Jira ohne CSV",
-      "Wir wollen Projekte direkt übernehmen, mitsamt Verlauf, Workflows und Boards."
+      "Workflows und Boards aus Jira",
+      "Projekte aus Jira Cloud lassen sich bereits direkt mitsamt Verlauf übernehmen. Als Nächstes wollen wir auch deren Workflows und Boards übertragen."
     ]
   ],
   "nextP": "Das sind Pläne ohne Termine, und die Reihenfolge hängt davon ab, was Sie sich wünschen.",
@@ -209,7 +209,7 @@
       "Enthalten",
       "Status und Übergangsregeln",
       "Enthalten",
-      "Trello, Asana, ClickUp, GitHub Issues und weitere",
+      "Jira Cloud, Linear, YouTrack, Trello und weitere",
       "Nein, nur im Browser"
     ],
     "Jira": [

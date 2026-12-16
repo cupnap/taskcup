@@ -16,4 +16,6 @@ On your installation, `/api/openapi.json` documents the REST API, including rout
 
 Use `key in descendantsOf("SHIP-17")` in TQL to find issues below an issue in the hierarchy. In automation, a template expression such as `{{inputs.deliveryAt.isoDate}}` produces a date in YYYY-MM-DD format in UTC. The work relationships graph is available as `workGraph` at `/api/work-graph/graphql` and through the MCP tool `getWorkGraphContext`.
 
-Limits: issues from Jira, Linear and YouTrack can be moved through CSV only. There is no mobile app. The interface comes in 15 languages, translated by AI from English.
+Whole projects can be transferred from Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps and Redmine. Taskcup then keeps picking up changes from the source. By default it writes nothing back, but it can be allowed to send edits to the title, description and due date (for GitHub, only the title and description).
+
+Limits: issues from Jira Server and Data Center can be moved through CSV only. Workflows and boards are not transferred. There is no mobile app. The interface comes in 15 languages, translated by AI from English.

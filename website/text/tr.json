@@ -85,7 +85,7 @@
     ],
     [
       "İçe aktarma",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT ve başka kaynaklardan veri alabilirsiniz."
+      "Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps ve Redmine’daki projeleri bütün olarak aktarabilirsiniz. Aktarımdan sonra da Taskcup oradaki değişiklikleri almayı sürdürür. Ayrıca CSV ve JSON dosyalarını ya da Trac, Bugzilla, MantisBT ve başka araçlardan dışa aktardığınız verileri içe aktarabilirsiniz."
     ],
     [
       "İsteğe bağlı yapay zekâ",
@@ -135,8 +135,8 @@
       "Otomatik testler izinleri, yükseltmeleri ve 200.000 iş kaydı içeren kurulumları kapsıyor. Üretim ortamında uzun süreli kullanım deneyimi henüz yok. Yedek alın ve kendi iş akışınızı bir kopyada deneyin."
     ],
     [
-      "Bazı araçlardan aktarım yalnızca CSV ile mümkün",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine ve diğerleri için ayrı içe aktarma yolları var. Jira, Linear ve YouTrack’ten iş kayıtlarını CSV ile aktarabilir, ardından iş akışlarını ve panoları yeniden kurabilirsiniz."
+      "Jira Server ve Data Center’dan aktarım yalnızca CSV ile mümkün",
+      "Bu ikisinden iş kayıtlarını CSV ile aktarabilirsiniz. Jira Cloud’daki ve başka on araçtaki projeler doğrudan aktarılır, Taskcup sonrasında da oradaki değişiklikleri almayı sürdürür. Varsayılan olarak kaynağa hiçbir şey yazmaz, ancak başlık, açıklama ve son tarih düzenlemelerini oraya göndermesine izin verebilirsiniz (GitHub’da yalnızca başlık ve açıklama). Her iki durumda da iş akışlarını ve panoları yeniden kurmanız gerekir."
     ],
     [
       "Çevirileri yapay zekâ yaptı",
@@ -154,8 +154,8 @@
       "Taskcup’ı şimdiden tarayıcıdan yükleyip uygulama gibi açabilirsiniz. Sırada tüm ekranları gerçek iPhone ve Android telefonlarda gözden geçirmek var."
     ],
     [
-      "Jira’dan CSV’siz geçiş",
-      "Projeleri geçmişleri, iş akışları ve panolarıyla birlikte doğrudan aktarmayı planlıyoruz."
+      "Jira’daki iş akışları ve panolar",
+      "Jira Cloud projeleri artık geçmişleriyle birlikte doğrudan aktarılabiliyor. Sırada bunların iş akışlarını ve panolarını da aktarmak var."
     ]
   ],
   "nextP": "Bunlar tarihi belli olmayan planlar. Sıralama sizden gelen isteklere bağlı.",
@@ -209,7 +209,7 @@
       "Dahil",
       "Durumlar ve geçiş kuralları",
       "Dahil",
-      "Trello, Asana, ClickUp, GitHub Issues ve diğerleri",
+      "Jira Cloud, Linear, YouTrack, Trello ve diğerleri",
       "Yok, yalnızca tarayıcı"
     ],
     "Jira": [

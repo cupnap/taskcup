@@ -85,7 +85,7 @@
     ],
     [
       "Import",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT and others."
+      "Whole projects from Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps and Redmine. After the first transfer, Taskcup keeps picking up changes from there. You can also import CSV and JSON files, or exports from Trac, Bugzilla, MantisBT and others."
     ],
     [
       "AI, if you want it",
@@ -135,8 +135,8 @@
       "Automated tests cover permissions, upgrades and installations with 200,000 issues. Long production use is still ahead, so keep backups and try your own process on a copy."
     ],
     [
-      "Some trackers move over only through CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine and others have their own import. From Jira, Linear and YouTrack you can bring issues as CSV, then set up workflows and boards again."
+      "Jira Server and Data Center move over only through CSV",
+      "From these two you can bring issues as CSV. Projects from Jira Cloud and ten other trackers move over directly, and Taskcup keeps picking up changes from there. By default it writes nothing back to the source, but you can allow it to send edits to the title, description and due date (for GitHub, only the title and description). Either way, you set up workflows and boards again."
     ],
     [
       "AI made the translations",
@@ -154,8 +154,8 @@
       "You can already install Taskcup from the browser and open it like an app. Next, we want to go through every screen on real iPhones and Android phones."
     ],
     [
-      "Moving from Jira without CSV",
-      "We plan to bring projects over directly, together with their history, workflows and boards."
+      "Workflows and boards from Jira",
+      "Projects from Jira Cloud already move over directly, together with their history. Next, we plan to bring their workflows and boards as well."
     ]
   ],
   "nextP": "These are plans without dates, and the order depends on what people ask for.",
@@ -209,7 +209,7 @@
       "Included",
       "Statuses and transition rules",
       "Included",
-      "Trello, Asana, ClickUp, GitHub Issues and others",
+      "Jira Cloud, Linear, YouTrack, Trello and others",
       "No, browser only"
     ],
     "Jira": [

@@ -85,7 +85,7 @@
     ],
     [
       "Import",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT i inne."
+      "Całe projekty przeniesiesz z systemów Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps i Redmine. Po przeniesieniu Taskcup nadal pobiera stamtąd zmiany. Możesz też zaimportować pliki CSV i JSON albo dane wyeksportowane z systemów Trac, Bugzilla, MantisBT i innych."
     ],
     [
       "Opcjonalne funkcje AI",
@@ -135,8 +135,8 @@
       "Automatyczne testy sprawdzają uprawnienia, aktualizacje i instalacje z 200 000 zgłoszeń. Długotrwałe użytkowanie na produkcji dopiero przed nami, więc rób kopie zapasowe i wypróbuj swój przepływ pracy na kopii."
     ],
     [
-      "Z niektórych systemów przeniesiesz zgłoszenia tylko przez CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine i inne mają osobne narzędzia importu. Z Jiry, Lineara i YouTracka możesz przenieść zgłoszenia przez CSV, a następnie od nowa skonfigurować przepływy pracy i tablice."
+      "Z Jira Server i Data Center przeniesiesz zgłoszenia tylko przez CSV",
+      "Z Jira Cloud i dziesięciu innych systemów całe projekty przenosi się bezpośrednio, a Taskcup nadal pobiera stamtąd zmiany. Domyślnie niczego nie zapisuje w źródle, ale możesz zezwolić na wysyłanie tam zmian tytułu, opisu i terminu (w przypadku GitHuba tylko tytułu i opisu). W obu przypadkach przepływy pracy i tablice trzeba skonfigurować od nowa."
     ],
     [
       "Tłumaczenia przygotowała AI",
@@ -154,8 +154,8 @@
       "Już teraz możesz zainstalować Taskcup z przeglądarki i otwierać go jak aplikację. Potem chcemy sprawdzić wszystkie ekrany na prawdziwych iPhone’ach i telefonach z Androidem."
     ],
     [
-      "Przejście z Jiry bez CSV",
-      "Planujemy przenosić projekty bezpośrednio, razem z historią, przepływami pracy i tablicami."
+      "Przepływy pracy i tablice z Jiry",
+      "Projekty z Jira Cloud można już przenosić bezpośrednio, razem z historią. Teraz planujemy przenosić także ich przepływy pracy i tablice."
     ]
   ],
   "nextP": "To plany bez terminów, a kolejność zależy od tego, o co poprosisz.",
@@ -209,7 +209,7 @@
       "W pakiecie",
       "Statusy i reguły przejść",
       "W pakiecie",
-      "Trello, Asana, ClickUp, GitHub Issues i inne",
+      "Jira Cloud, Linear, YouTrack, Trello i inne",
       "Nie, tylko w przeglądarce"
     ],
     "Jira": [

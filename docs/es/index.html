@@ -32,7 +32,7 @@
 <link rel="preload" href="../fonts/GolosText-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
 <script src="../theme.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.2.0","description":"Gestor de incidencias gratuito y de código abierto con tableros, sprints, flujos de trabajo, automatización, búsqueda y seguimiento del tiempo. Funciona en tu servidor, sin límite de usuarios.","url":"https://cupnap.github.io/taskcup/es/","inLanguage":"es","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Taskcup","applicationCategory":"BusinessApplication","operatingSystem":"Linux, macOS, Windows (Docker)","softwareVersion":"1.3.0","description":"Gestor de incidencias gratuito y de código abierto con tableros, sprints, flujos de trabajo, automatización, búsqueda y seguimiento del tiempo. Funciona en tu servidor, sin límite de usuarios.","url":"https://cupnap.github.io/taskcup/es/","inLanguage":"es","license":"https://www.gnu.org/licenses/agpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -84,7 +84,7 @@
     <div><dt>Chat y correo</dt><dd>Slack y Microsoft Teams, notificaciones por correo y creación de incidencias a partir de mensajes entrantes.</dd></div>
     <div><dt>Acceso</dt><dd>Esquemas de permisos, niveles de seguridad de las incidencias, inicio de sesión con OIDC y SAML, sincronización de directorios, claves de acceso y segundo factor.</dd></div>
     <div><dt>Extensiones</dt><dd>API REST y GraphQL, servidor MCP para asistentes de IA, plugins aislados y SDK. Extensiones para VS Code, los IDE de JetBrains, Gmail y Outlook.</dd></div>
-    <div><dt>Importación</dt><dd>CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT y otros.</dd></div>
+    <div><dt>Importación</dt><dd>Puedes importar proyectos completos de Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps y Redmine. Después del primer traslado, Taskcup sigue incorporando los cambios que se hacen allí. También puedes importar archivos CSV y JSON, o exportaciones de Trac, Bugzilla, MantisBT y otros.</dd></div>
     <div><dt>IA, si la quieres</dt><dd>Puedes generar resúmenes y borradores de consultas con tu propio endpoint de OpenAI, Anthropic u Ollama. Con OpenAI u Ollama también puedes buscar por significado. La IA está desactivada hasta que un administrador la active.</dd></div>
   </dl>
 </section>
@@ -105,7 +105,7 @@
     <thead><tr><td></td><th scope="col">Límites</th><th scope="col">Alojamiento</th><th scope="col">Código fuente</th><th scope="col">Inicio de sesión con SAML</th><th scope="col">Flujo de trabajo</th><th scope="col">Automatización</th><th scope="col">Importación</th><th scope="col">App para iOS y Android</th></tr></thead>
     <tbody>
       <tr><th scope="row">ClickUp</th><td>60 MB para archivos</td><td>Nube del proveedor</td><td>Cerrado</td><td>De pago</td><td>Estados personalizados</td><td>5 reglas activas, 100 acciones al mes</td><td>Jira, Asana, Trello, monday.com y otros</td><td>Sí</td></tr>
-      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Sin límites</td><td>Tu servidor</td><td>Abierto, <span class="nb">AGPL-3.0</span></td><td>Incluido</td><td>Estados y reglas de transición</td><td>Incluida</td><td>Trello, Asana, ClickUp, GitHub Issues y otros</td><td>No, solo navegador</td></tr>
+      <tr class="own"><th scope="row"><span class="badge"><svg aria-hidden="true" viewBox="11 17 44 33"><mask id="brandmark-cutout"><rect width="64" height="64" fill="white"/><path class="brandmark-check" d="M20.5 33.5l5 5 9.5-10.5" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="brandmark-handle" d="M41 25.5h3.5a6.8 6.8 0 0 1 0 13.6h-3.5" fill="none" stroke-width="5"/><path d="M12 21a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v17a10 10 0 0 1-10 10h-10a10 10 0 0 1-10-10z" fill="currentColor" mask="url(#brandmark-cutout)"/></svg></span>Taskcup</th><td>Sin límites</td><td>Tu servidor</td><td>Abierto, <span class="nb">AGPL-3.0</span></td><td>Incluido</td><td>Estados y reglas de transición</td><td>Incluida</td><td>Jira Cloud, Linear, YouTrack, Trello y otros</td><td>No, solo navegador</td></tr>
       <tr><th scope="row">Jira</th><td>10 personas</td><td>Nube del proveedor</td><td>Cerrado</td><td>De pago</td><td>Estados y reglas de transición</td><td>150 pasos al mes</td><td>Trello, Asana, el resto por CSV</td><td>Sí</td></tr>
       <tr><th scope="row">Linear</th><td>250 incidencias</td><td>Nube del proveedor</td><td>Cerrado</td><td>De pago</td><td>Estados personalizados</td><td>Pago por uso</td><td>Jira, Asana, GitHub Issues, Shortcut</td><td>Sí</td></tr>
       <tr><th scope="row">OpenProject</th><td>No se indican</td><td>Tu servidor</td><td>Abierto, <span class="nb">GPL-3.0</span></td><td>De pago</td><td>Estados y transiciones por rol</td><td>De pago</td><td>Jira Server y Data Center, en beta</td><td>En beta</td></tr>
@@ -156,7 +156,7 @@
   <h2>Antes de migrar a Taskcup con tu equipo</h2>
   <div class="cols">
     <div><h3>Taskcup todavía es joven</h3><p>Las pruebas automatizadas cubren permisos, actualizaciones e instalaciones con 200 000 incidencias. Taskcup aún no tiene un historial de uso prolongado en producción. Haz copias de seguridad y prueba tu flujo de trabajo en una copia.</p></div>
-    <div><h3>De algunos gestores solo se puede migrar por CSV</h3><p>Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine y otros tienen su propio importador. Desde Jira, Linear y YouTrack puedes importar incidencias por CSV y volver a configurar los flujos de trabajo y los tableros.</p></div>
+    <div><h3>De Jira Server y Data Center solo se puede migrar por CSV</h3><p>Desde estos dos puedes importar incidencias por CSV. Los proyectos de Jira Cloud y de otros diez gestores se migran directamente, y Taskcup sigue incorporando los cambios que se hacen allí. De forma predeterminada, Taskcup no escribe nada en el origen, pero puedes permitirle enviar cambios en el título, la descripción y la fecha límite (en GitHub, solo en el título y la descripción). En ambos casos tendrás que volver a configurar los flujos de trabajo y los tableros.</p></div>
     <div><h3>Las traducciones las hizo la IA</h3><p>La interfaz y este sitio están disponibles por completo en 15 idiomas. Puede que alguna frase suene poco natural. Si encuentras una, corrígela en GitHub. <a href="development/">Cómo elegimos los idiomas</a></p></div>
     <div><h3>Tú administras el servidor</h3><p>Tú te encargas de las actualizaciones, las copias de seguridad y el acceso desde internet. La guía explica los tres pasos.</p></div>
   </div>
@@ -165,7 +165,7 @@
   <h2>Próximos pasos</h2>
   <dl class="list">
     <div><dt>Comodidad en el móvil</dt><dd>Ya puedes instalar Taskcup desde el navegador y abrirlo como una aplicación. Ahora queremos revisar todas las pantallas en iPhones y móviles Android reales.</dd></div>
-    <div><dt>Migrar desde Jira sin CSV</dt><dd>Queremos importar los proyectos directamente, con su historial, sus flujos de trabajo y sus tableros.</dd></div>
+    <div><dt>Flujos de trabajo y tableros de Jira</dt><dd>Los proyectos de Jira Cloud ya se pueden migrar directamente, con su historial. Ahora queremos importar también sus flujos de trabajo y sus tableros.</dd></div>
   </dl>
   <p>Son planes sin fechas y el orden depende de lo que nos pidan. <a href="https://github.com/cupnap/taskcup/issues">Proponer una idea en GitHub</a></p>
 </section>

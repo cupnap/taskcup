@@ -85,7 +85,7 @@
     ],
     [
       "Importación",
-      "CSV, JSON, Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine, Trac, Bugzilla, MantisBT y otros."
+      "Puedes importar proyectos completos de Jira Cloud, Linear, YouTrack, Trello, Asana, ClickUp, monday.com, GitHub Issues, GitLab, Azure DevOps y Redmine. Después del primer traslado, Taskcup sigue incorporando los cambios que se hacen allí. También puedes importar archivos CSV y JSON, o exportaciones de Trac, Bugzilla, MantisBT y otros."
     ],
     [
       "IA, si la quieres",
@@ -135,8 +135,8 @@
       "Las pruebas automatizadas cubren permisos, actualizaciones e instalaciones con 200 000 incidencias. Taskcup aún no tiene un historial de uso prolongado en producción. Haz copias de seguridad y prueba tu flujo de trabajo en una copia."
     ],
     [
-      "De algunos gestores solo se puede migrar por CSV",
-      "Trello, Asana, monday.com, ClickUp, GitHub Issues, Redmine y otros tienen su propio importador. Desde Jira, Linear y YouTrack puedes importar incidencias por CSV y volver a configurar los flujos de trabajo y los tableros."
+      "De Jira Server y Data Center solo se puede migrar por CSV",
+      "Desde estos dos puedes importar incidencias por CSV. Los proyectos de Jira Cloud y de otros diez gestores se migran directamente, y Taskcup sigue incorporando los cambios que se hacen allí. De forma predeterminada, Taskcup no escribe nada en el origen, pero puedes permitirle enviar cambios en el título, la descripción y la fecha límite (en GitHub, solo en el título y la descripción). En ambos casos tendrás que volver a configurar los flujos de trabajo y los tableros."
     ],
     [
       "Las traducciones las hizo la IA",
@@ -154,8 +154,8 @@
       "Ya puedes instalar Taskcup desde el navegador y abrirlo como una aplicación. Ahora queremos revisar todas las pantallas en iPhones y móviles Android reales."
     ],
     [
-      "Migrar desde Jira sin CSV",
-      "Queremos importar los proyectos directamente, con su historial, sus flujos de trabajo y sus tableros."
+      "Flujos de trabajo y tableros de Jira",
+      "Los proyectos de Jira Cloud ya se pueden migrar directamente, con su historial. Ahora queremos importar también sus flujos de trabajo y sus tableros."
     ]
   ],
   "nextP": "Son planes sin fechas y el orden depende de lo que nos pidan.",
@@ -209,7 +209,7 @@
       "Incluido",
       "Estados y reglas de transición",
       "Incluida",
-      "Trello, Asana, ClickUp, GitHub Issues y otros",
+      "Jira Cloud, Linear, YouTrack, Trello y otros",
       "No, solo navegador"
     ],
     "Jira": [
