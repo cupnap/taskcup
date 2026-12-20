@@ -103,7 +103,7 @@ export class JqlController {
 
   private async reference(req: ActorRequest, projectIds: string[] | undefined, collapsed: boolean, signal: AbortSignal) {
     const {catalog,functions,labels} = await this.queries.referenceData(req.actor,projectIds,signal);
-    const fields = [...catalog.values()];
+    const fields = [...catalog.values()].filter(field => !field.quoted || !field.closed);
     return {
       visibleFieldNames: fields.flatMap(field => {
         if (field.quoted && !collapsed && fields.some(candidate => candidate.label === field.name && candidate.name.startsWith('cf['))) return [];

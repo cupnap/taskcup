@@ -164,6 +164,7 @@ const expectedUser = (id: string): User => ({
     'views.personal.write',
     'webhook.manage',
     'workflow.admin',
+    'workflow.rule.skip',
     'worklog.settings.manage',
     'worklog.settings.read',
     'worklog.timesheet.read',

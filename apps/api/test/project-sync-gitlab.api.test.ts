@@ -3,7 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {Logger} from '@nestjs/common';
 import {test,type TestContext} from 'node:test';
 import {buffer,text as readText} from 'node:stream/consumers';
-import {documentReferences,type ProjectSyncMapping,type ProjectSyncPreview,type RichDocument} from '@taskcup/shared';
+import {documentReferences,type ProjectSyncMapping,type ProjectSyncPreview,type ProjectSyncReportPage,type RichDocument} from '@taskcup/shared';
 import {issueFixture,response} from './issues-fixture';
 import {until,withWebhookEnv} from './fixtures/webhooks';
 import {PeerSyncStore,type SyncSite} from '../src/modules/peer-sync/sync-store';
@@ -130,7 +130,7 @@ test(gitlabDocs+'rest/troubleshooting/ reports missing access as authorization o
 test(gitlabDocs+'notes/ and graphql/reference/#timelog keep internal notes and private uploads out of the public audience',async t=>{
   const {source}=await connect(t);
   const environment=await source.environment!(sourceProject);
-  assert.deepEqual(environment.fields?.map(field=>field.id),['weight']);
+  assert.deepEqual(environment.fields?.map(field=>field.id),['weight','other-assignees']);
   assert.deepEqual(environment.versions?.map(version=>version.name),['Spring stocktake']);
   assert.deepEqual(environment.sprints?.map(sprint=>[sprint.id,sprint.state]),[['53','active']]);
   const [parent,task]=(await source.issues(sourceProject,start,{...context,environment})).items;
@@ -193,6 +193,39 @@ test('https://docs.gitlab.com/api/graphql/reference/#timelog an entry without sp
   assert.deepEqual(worklogs.problems,[]);
 });
 
+// https://docs.gitlab.com/user/project/issues/multiple_assignees_for_issues/ (Premium): `assignees` lists everyone, `assignee` only the first.
+test(gitlabDocs+'issues/ names the assignees beyond the first that have no Taskcup account',async t=>{
+  const {f,preview,action,settled,issues}=await transfer(t,({data})=>{Object.assign(data.parent,{assignees:[data.auditor,data.planner]});});
+  await settled();
+  assert.deepEqual(preview.fields?.filter(field=>field.id==='other-assignees').map(({kind,used,action})=>[kind,used,action]),[['users',1,'create']]);
+  const report=await response<ProjectSyncReportPage>(await f.request(f.admin,action+'/report?remoteProject='+sourceProject.id),200);
+  assert.deepEqual(report.items.filter(row=>row.reason==='other-assignees').map(row=>[row.issueKey,row.values]),
+    [['WAREHOUSE-1',['Warehouse Planner (@planner)']]]);
+  assert.deepEqual((await issues()).map(row=>row.key),['WAREHOUSE-1','WAREHOUSE-2']);
+});
+
+test(gitlabDocs+'iterations/ finished iterations become completed sprints with their dates and issues',async t=>{
+  const {f,action,settled,issues}=await transfer(t,state=>{
+    const {data}=state;
+    data.iterations.unshift(data.closedIteration);
+    state.issues.push(data.issue(504,4,{title:'Repair the dock scale',state:'closed',closed_at:'2025-01-10T09:12:00.000Z',closed_by:data.planner,
+      iteration:data.closedIteration}));
+  });
+  await settled();
+  const {rows:sprints}=await f.db.pool.query(`SELECT s.name,s.status,s.start_date::text AS start,s.end_date::text AS "end",s.completed_at AS completed,
+    array(SELECT i.number FROM board_imported_sprint_members m JOIN issues i ON i.id=m.issue_id WHERE m.sprint_id=s.id ORDER BY i.number) AS issues
+    FROM board_sprints s JOIN projects p ON p.id=s.project_id WHERE p.key=$1 ORDER BY s.start_date`,[sourceProject.key]);
+  assert.deepEqual(sprints,[
+    {name:'2024-12-30 – 2025-01-12',status:'completed',start:'2024-12-30',end:'2025-01-12',completed:new Date('2025-01-12T23:59:59.999Z'),issues:[4]},
+    {name:'2025-01-13 – 2025-01-26',status:'active',start:'2025-01-13',end:'2025-01-26',completed:null,issues:[1]},
+  ]);
+  const card=await response<{extensions:{sprintNames?:string[]}}>(await f.request(f.admin,'/issues/WAREHOUSE-4'),200);
+  assert.deepEqual(card.extensions.sprintNames,['2024-12-30 – 2025-01-12']);
+  assert.equal((await issues()).length,3);
+  const report=await response<ProjectSyncReportPage>(await f.request(f.admin,action+'/report?remoteProject='+sourceProject.id),200);
+  assert.deepEqual(report.items.filter(row=>row.sourceId.startsWith('sprint:')),[]);
+});
+
 // GitLab serves an upload to whoever knows its secret, so the secret is a credential wherever a file is only named.
 test(gitlabDocs+'project_markdown_uploads/ secrets stay out of the report, its CSV file, the log and the record identifiers',async t=>{
   const logged:unknown[][]=[];
@@ -224,4 +257,28 @@ test(gitlabDocs+'project_markdown_uploads/ secrets stay out of the report, its C
   await settled();
   assert.deepEqual(await files(),before,'a repeated pass recognizes the file it copied');
   assert.equal((await f.db.pool.query('SELECT FROM issue_attachments WHERE issue_id=$1',[(await issues())[0]!.id])).rowCount,1);
+});
+
+const foreignParent={id:9007,iid:7,project:'logistics/yard/docks'};
+test('https://docs.gitlab.com/api/graphql/reference/#workitem a task of an issue in another project is transferred with its parent named',async t=>{
+  const {f,settled,issues,action}=await transfer(t,state=>{state.foreignParent=foreignParent;});
+  await settled();
+  assert.deepEqual((await issues()).map(row=>[row.key,row.parent]),[['WAREHOUSE-1',null],['WAREHOUSE-2',null]]);
+  const report=await response<ProjectSyncReportPage>(await f.request(f.admin,action+'/report?remoteProject='+sourceProject.id),200);
+  assert.deepEqual(report.items.filter(row=>row.reason.endsWith('-parent')).map(row=>[row.reason,row.issueKey]),[['external-parent','WAREHOUSE-2']]);
+  const {rows}=await f.db.pool.query<{title:string}>("SELECT data->'object'->>'title' AS title FROM issue_remote_links");
+  assert.deepEqual(rows,[{title:'logistics/yard/docks#7'}]);
+});
+
+test('a parent in another GitLab project becomes a link to its page',async t=>{
+  const {f,settled}=await transfer(t,state=>{state.foreignParent=foreignParent;});
+  await settled();
+  const {rows}=await f.db.pool.query<{url:string}>("SELECT data->'object'->>'url' AS url FROM issue_remote_links");
+  assert.deepEqual(rows.map(row=>new URL(row.url).pathname),['/logistics/yard/docks/-/issues/7']);
+});
+
+test('https://docs.gitlab.com/user/tasks/ a task without a parent is transferred as an issue of its own',async t=>{
+  const {settled,issues}=await transfer(t,state=>{state.issues.push(state.data.issue(504,4,{title:'Sweep the ramp',issue_type:'task',type:'TASK'}));});
+  await settled();
+  assert.deepEqual((await issues()).map(row=>[row.key,row.parent]),[['WAREHOUSE-1',null],['WAREHOUSE-2','1'],['WAREHOUSE-4',null]]);
 });

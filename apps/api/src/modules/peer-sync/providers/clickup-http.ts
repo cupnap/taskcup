@@ -1,8 +1,11 @@
+import {replyJson} from './writeback-text';
 import {z} from 'zod';
 import type {IncomingHttpHeaders} from 'node:http';
-import {siteOutbound} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
 import {SourceFailure,type SourcePerson} from '../project-source';
+import {RequestShare} from '../request-share';
 import {rejected} from './source-http';
+import {notePause,pauseFor} from './source-pause';
 import {sourcePerson} from './source-people';
 import type {PeerSyncStore,StoredCredential,SyncSite} from '../sync-store';
 
@@ -14,6 +17,8 @@ export const invalid=()=>new SourceFailure('invalid-response');
 export const count=z.number().int().safe().nonnegative();
 export const numericId=z.string().regex(/^[1-9]\d{0,19}$/u);
 export const taskId=z.string().regex(/^[0-9a-z]{1,40}$/u);
+// Comments, files and time entries.
+export const recordId=z.string().min(1).max(128).regex(/^[A-Za-z0-9_.:-]+$/u);
 export const millis=z.union([z.string().regex(/^\d{1,15}$/u).transform(Number),count]);
 export const nullableMillis=millis.nullable();
 export const label=z.string().min(1).max(1024).regex(/^[^\0\p{Cc}]+$/u);
@@ -46,15 +51,23 @@ function retryAfter(headers:IncomingHttpHeaders) {
 export function checkStatus(status:number,headers:IncomingHttpHeaders) {
   if (status===401) throw new SourceFailure('authorization');
   if ([403,404,410].includes(status)) throw new SourceFailure('unavailable');
-  if (status===429 || status>=500) throw new SourceFailure('retry',retryAfter(headers));
+  if (status===429 || status>=500) {
+    const wait=retryAfter(headers);
+    // What was read before a refusal is kept, and the wait it asks for must not be lost with the failure.
+    pauseFor(wait);
+    throw new SourceFailure('retry',wait);
+  }
   if (status<200 || status>=300) throw rejected(status);
+  notePause(headers);
 }
 
+export type ClickUpReader=Pick<ClickUpClient,'get'>;
 export class ClickUpClient {
+  readonly requests=new RequestShare();
   private readonly outbound;
   private readonly api:string;
   private constructor(store:PeerSyncStore,readonly site:SyncSite,private readonly authorization:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.api=site.baseUrl.replace(/\/+$/u,'')+'/api/v2';
   }
 
@@ -76,6 +89,7 @@ export class ClickUpClient {
       if (Array.isArray(value)) for (const item of value) url.searchParams.append(key,item);
       else url.searchParams.set(key,String(value));
     }
+    this.requests.take();
     const reply=await this.outbound.request(url.href,{headers:this.headers(url),maxRedirects:0,maxResponseBytes,
       signal:AbortSignal.any([this.signal,AbortSignal.timeout(requestTimeout)])});
     checkStatus(reply.status,reply.headers);
@@ -87,7 +101,7 @@ export class ClickUpClient {
   }
 
   // ClickUp answers 401 both for a revoked token and for a task the user may not edit. A readable account tells them apart.
-  async write(path:string,body:Record<string,unknown>) {
+  async write(path:string,body:Record<string,unknown>):Promise<unknown> {
     const url=new URL(this.api+path);
     const reply=await this.outbound.request(url.href,{method:'PUT',headers:{...this.headers(url),'content-type':'application/json'},
       body:JSON.stringify(body),maxRedirects:0,maxResponseBytes,signal:AbortSignal.any([this.signal,AbortSignal.timeout(requestTimeout)])});
@@ -96,16 +110,18 @@ export class ClickUpClient {
       throw new SourceFailure('write-denied');
     }
     checkStatus(reply.status,reply.headers);
+    return replyJson(reply.body);
   }
 
   async get(path:string,query?:Query) {
     return (await this.exchange(path,query)).body;
   }
 
-  // The source clock, read from the API's Date header, bounds each incremental window.
+  // The source clock, read from the API's Date header, bounds each incremental window. The header has whole seconds, and the
+  // tasks of the current one have to fall inside the window.
   async clock() {
     const {served}=await this.exchange('/user');
-    return served??Date.now();
+    return served===undefined?Date.now():served+999;
   }
 
   async download(location:string,maxBytes:number) {

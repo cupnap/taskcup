@@ -1,5 +1,5 @@
 import {Controller,Get,Header,HttpCode,Inject,Post,Req,StreamableFile} from '@nestjs/common';
-import {idSchema,projectSyncControl,projectSyncPasses,projectSyncPreview,projectSyncProjects,projectSyncQuery,projectSyncRemap,projectSyncSelection,
+import {idSchema,projectSyncControl,projectSyncPasses,projectSyncPreview,projectSyncPreviewRequest,projectSyncProjects,projectSyncQuery,projectSyncRemap,projectSyncSelection,
   projectSyncReport,projectSyncReportQuery,projectSyncStart,projectSyncStatus} from '@taskcup/shared';
 import {ApiError,parse,Require,UnscopedParams,type ActorRequest} from '../../core';
 import {chargeRead,ManualReadQuota} from '../../core/api-admission';
@@ -21,6 +21,8 @@ async function remoteResult<T>(result:Promise<T>) {
     if (error.reason==='incomplete-search') throw new ApiError(503,'PROJECT_SOURCE_INCOMPLETE_SEARCH','Jira reported incomplete search results. Retry the project transfer.');
     if (error.reason==='invalid-cursor') throw new ApiError(400,'INVALID_INPUT','Reload the project list');
     if (error.reason==='write-denied') throw new ApiError(409,'PROJECT_WRITEBACK_PERMISSION','The source credential cannot change issues in this project. Grant it write access and try again.');
+    if (error.reason==='unavailable' && error.detail==='project')
+      throw new ApiError(409,'PROJECT_SOURCE_NOT_FOUND','The source has no such project or does not show it to the connected account. Check the project and the access of the account.');
     throw new ApiError(503,'PROJECT_SOURCE_UNAVAILABLE','The source is temporarily unavailable');
   }
 }
@@ -70,9 +72,9 @@ export class ProjectPassController {
 
   @Post('preview') @UnscopedParams('peerSiteId') @Header('Cache-Control','no-store') @ApiResponse(projectSyncPreview) @HttpCode(200)
   preview(@Req() req:ActorRequest,@ApiParam('projectId',idSchema) project:string,@ApiParam('peerSiteId',idSchema) site:string,
-    @ApiBody(projectSyncSelection) input:unknown) {
-    const scope=selection(req,project,site),data=parse(projectSyncSelection,input);
-    return remoteResult(this.passes.preview(scope,data.remoteProject));
+    @ApiBody(projectSyncPreviewRequest) input:unknown) {
+    const scope=selection(req,project,site),data=parse(projectSyncPreviewRequest,input);
+    return remoteResult(this.passes.preview(scope,data.remoteProject,data.columns));
   }
 
   @Post('start') @UnscopedParams('peerSiteId') @Header('Cache-Control','no-store') @ApiResponse(projectSyncStatus) @HttpCode(200)

@@ -12,6 +12,7 @@ import {lockIssueConfiguration, lockProjectIssueConfiguration} from '../../core/
 import {byName, queryPage} from '../../core/pagination';
 import {validatePrincipals} from '../../core/permission-principals';
 import {requireLiveMutationToken} from '../../core/token-admission';
+import {awaitConfirmation, closedFieldNames, closedFields, withdrawProjectFields} from '../customfields';
 import {WorkflowPublication} from '../workflow';
 import {configuredIssueSelection, installIssueSchemes, installTypeDefinitions, isolateTeamSchemes,
   shareConfiguration, type SharedSource} from './template-configuration';
@@ -97,7 +98,7 @@ export class ProjectTemplates {
         [input.name,input.description,source.type,source.management,configuration]);
       if (!template) throw nameConflict();
       tx.publish({type:'projects.template.changed',payload:{templateId:template.id,actorId:actor.id,operation:'created'}});
-      return template;
+      return {...template,...closedFieldNames(await closedFields(client,source.id))};
     });
   }
 
@@ -199,6 +200,10 @@ export class ProjectTemplates {
     if (team) await isolateTeamSchemes(client,projectId,schemes);
     if (template) {
       const fields = await installSnapshotFields(client,projectId,template,typeMappings);
+      // The rules over a field hidden in the source wait here for an administrator. Its copy is hidden as well, a shared field is not.
+      const closed = template.closedFields ?? [];
+      await withdrawProjectFields(tx,projectId,closed.flatMap(id=>fields.has(id) ? [{id:fields.get(id)!,hidden:true}] : []));
+      await awaitConfirmation(client,projectId,closed.filter(id=>!fields.has(id)));
       await installWorkflow(tx,this.publication,projectId,remapWorkflow(template.workflow,typeMappings,fields),template.board);
       await client.query(`UPDATE projects SET features=$2::jsonb || features,
         component_default_to_lead=CASE WHEN $3 THEN component_default_to_lead ELSE $4 END WHERE id=$1`,

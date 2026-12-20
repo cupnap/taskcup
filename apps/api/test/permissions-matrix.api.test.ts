@@ -118,6 +118,7 @@ const globalDefaults: Partial<Record<Action, ActionRule>> = {
   'worklog.settings.read': {scope: 'global', authenticated: true, tokenScope: 'read'},
   'worklog.timesheet.read': {scope: 'global', authenticated: true, tokenScope: 'read'},
   'workflow.admin': {scope: 'global', sysadmin: true, audit: true, tokenScope: 'system:admin'},
+  'workflow.rule.skip': {scope: 'global', sysadmin: true, sessionOnly: 'Only the server records a skipped workflow rule', audit: true},
   'permission-directory.admin': {scope: 'global', sysadmin: true, tokenScope: 'system:admin', audit: true, pluginDenied: true},
   'permission-directory.groups.delegate': {scope: 'global', sysadmin: true, tokenScope: 'system:admin', audit: true, pluginDenied: true},
   'permission-directory.people.browse': {scope: 'global', sysadmin: true, tokenScope: 'read', pluginDenied: true},

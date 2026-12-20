@@ -10,6 +10,9 @@ import {githubText} from '../src/modules/peer-sync/providers/github-text';
 import {plainText} from '../src/modules/peer-sync/providers/monday-values';
 import {mondayLongText} from '../src/modules/peer-sync/providers/monday-writeback';
 import {sourceMarkdown,writeRefused} from '../src/modules/peer-sync/providers/writeback-text';
+import {wakeOpenedIssues} from '../src/modules/peer-sync/project-direction';
+import {PeerSyncStore} from '../src/modules/peer-sync/sync-store';
+import {gate} from './fixtures/peer-sync-sites';
 import {github,twoWay,WritingSource} from './fixtures/source-writeback';
 import {passFixture} from './fixtures/project-sync-pass';
 import {until} from './fixtures/webhooks';
@@ -80,6 +83,89 @@ test('an edit made while the issue is closed reaches the source once it is open 
   await until(async()=>{const row=await f.issueRow();return row.parked && row.state==='synced'||undefined;},'the edit did not settle',20_000);
 });
 
+// Stops the worker between the statement that decides when a row is due and its commit, for as long as the test needs.
+async function hold(f:TwoWay,table:'peer_project_passes'|'peer_sync_bindings',when:string) {
+  await f.db.pool.query(`CREATE FUNCTION test_hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      PERFORM pg_advisory_xact_lock(4711);
+      RETURN NULL;
+    END $$;
+    CREATE TRIGGER test_hold AFTER UPDATE ON ${table} FOR EACH ROW WHEN (${when}) EXECUTE FUNCTION test_hold()`);
+  const client=await f.db.pool.connect();
+  await client.query('SELECT pg_advisory_lock(4711)');
+  return {
+    reached:()=>until(async()=>(await f.db.pool.query(`SELECT FROM pg_locks WHERE locktype='advisory' AND objid=4711 AND NOT granted
+      AND database=(SELECT oid FROM pg_database WHERE datname=current_database())`)).rowCount||undefined,'the worker did not reach the held row',35_000),
+    release:async()=>{
+      await client.query('SELECT pg_advisory_unlock(4711)');
+      client.release();
+      await f.db.pool.query('DROP FUNCTION test_hold CASCADE');
+    },
+  };
+}
+const sentTitle=(f:TwoWay,title:string)=>until(()=>f.source.patches.some(patch=>patch.title===title)||undefined,
+  'the edit waits for the next poll of the source',10_000);
+// A wake-up either finishes or waits for the held row: what it has seen by then decides the outcome.
+async function past(f:TwoWay,wake:Promise<void>) {
+  let finished=false;
+  void wake.then(()=>{finished=true;});
+  await until(async()=>finished || (await f.db.pool.query(`SELECT FROM pg_stat_activity WHERE datname=current_database()
+    AND wait_event_type='Lock' AND wait_event<>'advisory'`)).rowCount||undefined,'the wake-up did not reach the held row',20_000);
+}
+// Opens the issue without an event. The test delivers the wake-up itself, at the moment it is about.
+const opened=async(f:TwoWay)=>{
+  await f.db.pool.query('UPDATE issues SET security_level_id=NULL WHERE number=1 AND id IN (SELECT issue_id FROM peer_sync_bindings)');
+  const {projectId}=(await f.status())!;
+  return ()=>wakeOpenedIssues(f.db,projectId);
+};
+const distantAudit=(f:TwoWay)=>f.db.pool.query("UPDATE peer_project_passes SET next_audience_at=now()+interval '1 hour'");
+
+for (const reason of ['an edit','the opening of an edited issue'] as const) test(reason+' at the moment the pass goes idle is sent at once',async t=>{
+  const f=await twoWay(t),{close}=await closing(f),title='Сверено в последнюю секунду';
+  await distantAudit(f);
+  let wake:()=>Promise<void>;
+  if (reason==='an edit') {
+    // The event of the edit has been delivered, and its subscriber has not touched the queue yet.
+    const entered=gate(),proceed=gate(),done=gate();
+    const subscriber=t.mock.method(PeerSyncStore.prototype,'evaluateRules',async()=>{entered.resolve();await proceed.promise;});
+    await f.patch('/issues/SHOP-1',{title});
+    await entered.promise;
+    subscriber.mock.restore();
+    wake=async()=>{
+      const before=await turns(f);
+      proceed.resolve();
+      await until(async()=>await turns(f)>before||undefined,'the edit did not reach the queue');
+      // The pass is looked up right after the binding.
+      setTimeout(done.resolve,500);
+      await done.promise;
+    };
+  } else {
+    await close();
+    await f.patch('/issues/SHOP-1',{title});
+    await until(async()=>(await f.db.pool.query("SELECT FROM peer_sync_bindings WHERE sync_ready_at='9999-12-31Z'")).rowCount||undefined,'the edit was not set aside',20_000);
+    wake=await opened(f);
+  }
+  if (reason!=='an edit') await f.idle();
+  const idle=await hold(f,'peer_project_passes',"NEW.lease IS NULL AND NEW.ready_at>clock_timestamp()+interval '5 seconds'");
+  try {
+    await f.wake();
+    await idle.reached();
+    await past(f,wake());
+  } finally {await idle.release();}
+  await sentTitle(f,title);
+});
+
+test('an issue opened while its edit is being set aside is sent all the same',async t=>{
+  const f=await twoWay(t),{close}=await closing(f),title='Сверено за закрытой дверью';
+  await close();
+  const aside=await hold(f,'peer_sync_bindings',"NEW.sync_ready_at='9999-12-31Z'");
+  try {
+    await f.patch('/issues/SHOP-1',{title});
+    await aside.reached();
+    await past(f,(await opened(f))());
+  } finally {await aside.release();}
+  await sentTitle(f,title);
+});
+
 // The first title lands without an acknowledgement while the user types the second one, and the request with the second fails.
 test('a newer edit survives a lost acknowledgement followed by an outage',async t=>{
   let attempt=0,retype:(()=>Promise<void>)|undefined;
@@ -127,6 +213,8 @@ async function sourceLabel(f:TwoWay,label:string,change:object={}) {
   f.source.changeItems=[f.source.issue(1)];
   await f.wake();
   await until(async()=>(await f.db.pool.query('SELECT FROM issues WHERE labels=ARRAY[$1]::text[]',[label])).rowCount||undefined,'the source label did not arrive',20_000);
+  // The label is stored before the turn ends, and a turn at its end would pass by the next wake-up.
+  await f.idle();
 }
 
 // The source holds a copy without Taskcup addresses. Once edits stop flowing there, that copy is not a source edit.
@@ -356,7 +444,7 @@ for (const stopped of [false,true]) {
     assert.equal((await f.issueRow()).title,'Поставка 1');
     offline=false;
     if (stopped) {
-      assert.equal((await f.issueRow()).state,'field-conflict');
+      assert.equal((await f.issueRow()).state,'synced');
       await f.control('enable-writeback');
     }
     await settledWith(f,()=>f.source.issue(1).title==='Поставка 1','the undo did not reach the source');

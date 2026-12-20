@@ -22,6 +22,8 @@ import {ProjectsModule} from '../projects';
 import {ProjectPassController} from './project-controller';
 import {ProjectRelationWorker} from './project-relation-worker';
 import {ProjectRelations} from './project-relations';
+import {ProjectParentLinks} from './project-parent-links';
+import {ProjectWebLinks} from './project-web-links';
 import {ProjectBatch} from './project-batch';
 import {ProjectItemChanges} from './project-item-changes';
 import {ProjectDetails} from './project-details';
@@ -109,6 +111,6 @@ class PeerSiteLinksController {
   imports:[WorkflowModule,ConfigurationModule,ProjectsModule,IssueExtrasModule,IssuesModule,SecretsModule,EcosystemJobsModule,QueryModule,WorklogModule],
   controllers:[ProjectCardController,ProjectAccessController,ProjectPassController,PeerSitesController,PeerSiteLinksController,PeerSyncController,PeerSyncOAuthController,
     TaskcupPeerController,TaskcupPeerCreationController,TaskcupPeerChangesController],
-  providers:[ProjectClassification,ProjectItemChanges,ProjectRelations,ProjectBatch,ProjectDetails,ProjectWriteback,ProjectWorker,ProjectRelationWorker,ProjectPasses,ProjectSources,ProjectSourceRegistry,PeerSites,PeerSyncStore,PeerBindings,JiraOAuth,PeerReconciler,PeerSyncItems,PeerSyncRetention],
+  providers:[ProjectClassification,ProjectItemChanges,ProjectRelations,ProjectParentLinks,ProjectWebLinks,ProjectBatch,ProjectDetails,ProjectWriteback,ProjectWorker,ProjectRelationWorker,ProjectPasses,ProjectSources,ProjectSourceRegistry,PeerSites,PeerSyncStore,PeerBindings,JiraOAuth,PeerReconciler,PeerSyncItems,PeerSyncRetention],
 })
 export class featureModule {}

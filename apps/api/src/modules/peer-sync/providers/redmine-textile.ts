@@ -1,4 +1,4 @@
-import {documentToText,documentVersion,type DocBlock,type DocInline,type DocListItem,type DocMark,type DocTableCell,type DocTaskList,type DocText,
+import {documentToText,documentVersion,safeHref,type DocBlock,type DocInline,type DocListItem,type DocMark,type DocTableCell,type DocTaskList,type DocText,
   type RichDocument} from '@taskcup/shared';
 
 // https://www.redmine.org/projects/redmine/wiki/RedmineTextFormattingTextile: phrase modifiers need a word boundary
@@ -48,13 +48,24 @@ function textNode(node:DocText,before:string,after:string) {
   const link=node.marks?.find(mark=>mark.type==='link');
   const styles=(node.marks??[]).filter(mark=>mark.type==='code' || mark.type==='subsup' || wrappers[mark.type]);
   if (!core || !link && !styles.length) return escapeText(node.text,before,after);
-  if (link && !styles.length && core===link.attrs.href) return node.text;
+  if (link && !styles.length && (core===link.attrs.href || safeHref(core)===link.attrs.href)) return node.text;
   let inner=styles.some(mark=>mark.type==='code')?(core.includes('@')?'<code>'+core+'</code>':'@'+core+'@')
     :styles.reduce((content,mark)=>wrap(content,mark),escapeText(core));
   if (link) inner='"'+inner+'":'+link.attrs.href;
   const previous=(lead || before).slice(-1),next=(trail || after)[0];
   const bounded=!isAlnum(previous) && (link?isSpace(next):!isAlnum(next));
   return lead+(bounded?inner:'['+inner+']')+trail;
+}
+
+// A document keeps Textile it has no place for as the text it was typed as, and escaped like any other text a link, inline code or the
+// head of a table would stop working in Redmine.
+const at=entity('@'),emphasis=entity('_');
+const typedLink=/&#34;([^"\n|]{1,1000}?)&#34;(?=:(?:https?:\/\/|mailto:))/gu,inlineCode=/&#64;([^@\n]{1,1000}?)&#64;/gu;
+const plain=(text:string)=>text.replace(/&#(\d{2,3});/gu,(_whole,code:string)=>String.fromCodePoint(Number(code)));
+function typed(text:string) {
+  const shown=text.replace(typedLink,'"$1"').replace(inlineCode,(_whole,code:string)=>'@'+plain(code)+'@');
+  // One such sign alone opens nothing but the name of a person.
+  return shown.split(at).length===2 && !shown.includes('@')?shown.replace(at,'@'):shown;
 }
 
 function inline(content:readonly DocInline[]|undefined) {
@@ -64,7 +75,7 @@ function inline(content:readonly DocInline[]|undefined) {
     else if (node.type==='text') output+=textNode(node,output.slice(-1),firstChar(content![index+1])??'');
     else output+=escapeText(fallback(node),output.slice(-1),firstChar(content![index+1])??'');
   }
-  return output;
+  return typed(output);
 }
 
 const flat=(text:string)=>text.replace(/\s*\n\s*/gu,' ').trim();
@@ -93,40 +104,54 @@ function cell(entry:DocTableCell) {
   const rows=(entry.attrs?.rowspan??1)>1?'/'+String(entry.attrs!.rowspan):'';
   const modifier=(entry.type==='tableHeader'?'_':'')+span+rows;
   const text=entry.content.map(blockText).filter(Boolean).join(' ').replaceAll('|',entity('|'));
-  return '|'+(modifier?modifier+'. ':'')+text;
+  return '|'+(modifier?modifier+'. ':'')+(text.startsWith(emphasis+'. ')?'_'+text.slice(emphasis.length):text);
+}
+
+// Code between <pre> tags is shown as it is, over as many paragraphs as it was read into.
+function typedPreformatted(blocks:{text:string;typed?:true}[]) {
+  let open=false;
+  return blocks.map(({text,typed:own})=>{
+    if (!own) return text;
+    return text.split(/(?=<\/?pre\b)/giu).map(part=>{
+      open=/^<pre\b/iu.test(part) || open && !/^<\/pre\b/iu.test(part);
+      return open?plain(part):part;
+    }).join('');
+  });
 }
 
 // The address an embedded file has in the source, such as an attachment name; a file without one keeps its alt text.
 type Media=(id:string)=>string|undefined;
 
-function blocks(content:readonly DocBlock[],media:Media):string[] {
-  return content.flatMap((block):string[]=>{
-    switch (block.type) {
-      case 'paragraph': {
-        const text=escapeLines(inline(block.content));
-        return text.trim()?[text]:[];
-      }
-      case 'heading': return ['h'+String(block.attrs.level)+'. '+flat(inline(block.content))];
-      case 'bulletList': return [list(block.content,'*').join('\n')];
-      case 'orderedList': return [list(block.content,'#').join('\n')];
-      case 'taskList': return [list(block.content,'*').join('\n')];
-      case 'blockquote': return block.content.map(blockText).filter(Boolean).map(text=>'bq. '+text);
-      case 'codeBlock': {
-        const code=(block.content?.map(node=>node.text).join('')??'').replaceAll('</pre>','&lt;/pre&gt;');
-        const language=block.attrs?.language;
-        return [language?'<pre><code class="'+language+'">'+code+'</code></pre>':'<pre>'+code+'</pre>'];
-      }
-      case 'rule': return ['----'];
-      case 'panel': case 'expand': return blocks(block.content,media);
-      case 'table': return [block.content.map(row=>row.content.map(cell).join('')+'|').join('\n')];
-      case 'mediaSingle': {
-        const alt=block.content[0].attrs.alt?.trim();
-        const source=media(block.content[0].attrs.id);
-        if (source) return ['!'+source.replace(/[!()\s]/gu,encodeURIComponent)+(alt?'('+alt.replace(/[()!]/gu,' ')+')':'')+'!'];
-        return alt?[escapeLines(escapeText(alt))]:[];
-      }
+function blockTexts(block:Exclude<DocBlock,{type:'paragraph'}>,media:Media):string[] {
+  switch (block.type) {
+    case 'heading': return ['h'+String(block.attrs.level)+'. '+flat(inline(block.content))];
+    case 'bulletList': return [list(block.content,'*').join('\n')];
+    case 'orderedList': return [list(block.content,'#').join('\n')];
+    case 'taskList': return [list(block.content,'*').join('\n')];
+    case 'blockquote': return block.content.map(blockText).filter(Boolean).map(text=>'bq. '+text);
+    case 'codeBlock': {
+      const code=(block.content?.map(node=>node.text).join('')??'').replaceAll('</pre>','&lt;/pre&gt;');
+      const language=block.attrs?.language;
+      return [language?'<pre><code class="'+language+'">'+code+'</code></pre>':'<pre>'+code+'</pre>'];
     }
-  });
+    case 'rule': return ['----'];
+    case 'panel': case 'expand': return blocks(block.content,media);
+    case 'table': return [block.content.map(row=>row.content.map(cell).join('')+'|').join('\n')];
+    case 'mediaSingle': {
+      const alt=block.content[0].attrs.alt?.trim();
+      const source=media(block.content[0].attrs.id);
+      if (source) return ['!'+source.replace(/[!()\s]/gu,encodeURIComponent)+(alt?'('+alt.replace(/[()!]/gu,' ')+')':'')+'!'];
+      return alt?[escapeLines(escapeText(alt))]:[];
+    }
+  }
+}
+
+function blocks(content:readonly DocBlock[],media:Media):string[] {
+  return typedPreformatted(content.flatMap((block):{text:string;typed?:true}[]=>{
+    if (block.type!=='paragraph') return blockTexts(block,media).map(text=>({text}));
+    const text=escapeLines(inline(block.content));
+    return text.trim()?[{text,typed:true}]:[];
+  }));
 }
 
 // https://www.redmine.org/projects/redmine/wiki/RedmineTextFormattingTextile: `!name!` embeds an attached file and `----` is a rule.

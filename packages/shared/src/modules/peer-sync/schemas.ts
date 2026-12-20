@@ -41,7 +41,7 @@ const siteVersion=taskcupNumber().int().min(1).max(2147483647);
 export const peerSiteEditSchema=z.object({
   version:siteVersion,name:siteName.optional(),enabled:z.boolean().optional(),
 }).strict().refine(value=>value.name!==undefined || value.enabled!==undefined);
-export const peerSiteRemovalSchema=z.object({pending:projectSyncPending,canForce:z.boolean()});
+export const peerSiteRemovalSchema=z.object({pending:projectSyncPending,canForce:z.boolean(),unsentIssues:z.number().int().nonnegative().optional()});
 export type PeerSiteRemoval=z.infer<typeof peerSiteRemovalSchema>;
 export const peerSiteDeleteSchema=z.object({
   force:z.literal('true').optional(),

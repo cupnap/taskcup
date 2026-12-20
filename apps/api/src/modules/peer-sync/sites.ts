@@ -10,6 +10,7 @@ import {byName,queryPage} from '../../core/pagination';
 import {requireLiveMutationToken} from '../../core/token-admission';
 import {RemoteLinks,registerRemoteLinkPresenter} from '../issue-extras';
 import {cutoverPending,recordForcedDisconnect} from './project-cutover';
+import {countUnsentIssues} from './project-unsent';
 import {projectSourceKeys} from './providers/project-keys';
 import {linksFor} from './providers/source-links';
 import {availableTaskcupPeerSql} from '../oauth';
@@ -140,14 +141,16 @@ export class PeerSites {
     return true;
   }
 
-  removal(actor:Actor,projectId:string,siteId:string) {
-    return this.db.transaction(async tx=>{
+  async removal(actor:Actor,projectId:string,siteId:string) {
+    const {sites,...removal}=await this.db.transaction(async tx=>{
       await this.authorize(tx,actor,projectId);
       await this.read(tx.client,projectId,siteId);
       const passes=await this.sourcePasses(tx.client,siteId);
       const {total}=await cutoverPending(tx.client,passes.map(pass=>pass.siteId),true);
-      return {pending:total,canForce:await this.canForceRemoval(tx,actor,projectId,passes)};
+      return {sites:passes.map(pass=>pass.siteId),pending:total,canForce:await this.canForceRemoval(tx,actor,projectId,passes)};
     });
+    const unsentIssues=await countUnsentIssues(this.db.pool,sites);
+    return {...removal,...unsentIssues && {unsentIssues}};
   }
 
   remove(actor:Actor,projectId:string,siteId:string,version:number,force=false) {
@@ -158,7 +161,9 @@ export class PeerSites {
       const passes=await this.sourcePasses(tx.client,siteId,true);
       if (force && !await this.canForceRemoval(tx,actor,projectId,passes))
         throw new ApiError(403,'FORBIDDEN','Permission denied');
-      const {bySite}=await cutoverPending(tx.client,passes.map(pass=>pass.siteId),force);
+      const ids=passes.map(pass=>pass.siteId);
+      await cutoverPending(tx.client,ids,force);
+      const {bySite}=await cutoverPending(tx.client,ids,true,true);
       for (const pass of passes) {
         const pending=bySite.get(pass.siteId);
         if (pending) await recordForcedDisconnect(tx,actor,pass.projectId,pass.siteId,pending);

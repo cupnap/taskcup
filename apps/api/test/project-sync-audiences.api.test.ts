@@ -182,3 +182,32 @@ test('both mode with disabled detail exchange still withdraws restricted time an
   await drain(f);
   assert.equal((await f.db.pool.query('SELECT FROM peer_sync_items')).rowCount,0);
 });
+
+test('a source with a request for every thread compares a few whole issues a minute',async t=>{
+  const source=new PassSource(4),sizes=[30,30,5,4];
+  source.capabilities={...source.capabilities,costlyComments:true};
+  source.issue=n=>({...sourceIssue(n),comments:sizes[n-1]!});
+  t.mock.method(source,'details',async(_project:unknown,issue:{id:string},kind:string)=>{
+    source.calls.push({operation:kind,cursor:issue.id});
+    return {next:null,items:kind==='comment'?Array.from({length:sizes[Number(issue.id)-30001]!},(_,index)=>({...comment,id:issue.id+'-'+index})):[]};
+  });
+  const f=await passFixture(t,source);
+  await f.start();
+  const pass=await f.idle();
+  await f.control('pause');
+  await f.db.pool.query('UPDATE peer_project_passes SET next_audience_at=clock_timestamp(),audience_binding=NULL,audience_item=NULL');
+  const turns:{issues:number;minutes:number}[]=[];
+  await f.control('resume');
+  for (let turn=0;turn<3;turn++) {
+    const from=source.calls.length;
+    await f.db.pool.query('UPDATE peer_project_passes SET next_audience_at=clock_timestamp(),ready_at=clock_timestamp()');
+    const {minutes}=await until(async()=>(await f.db.pool.query<{minutes:number}>(`SELECT round(extract(epoch FROM next_audience_at-clock_timestamp())/60)::int AS minutes
+      FROM peer_project_passes WHERE site_id=$1 AND lease IS NULL AND next_audience_at>clock_timestamp()`,[pass.site_id])).rows[0],'the comments were not compared');
+    turns.push({issues:source.calls.slice(from).filter(call=>call.operation==='comment').length,minutes});
+    if (minutes>1) break;
+  }
+  assert.equal(turns.reduce((sum,turn)=>sum+turn.issues,0),4);
+  assert.deepEqual(turns.map(turn=>turn.minutes),[...turns.slice(1).map(()=>1),60]);
+  assert.ok(turns.length>1 && turns.every(turn=>turn.issues<3),JSON.stringify(turns));
+  assert.equal((await f.db.pool.query('SELECT FROM issue_comments')).rowCount,69);
+});

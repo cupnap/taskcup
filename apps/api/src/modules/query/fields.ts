@@ -171,6 +171,8 @@ export type Field = {
   quoted?: boolean;
   customFieldBindings?: () => readonly {id:string;name:string;projectIds:string[]}[];
   label?: string;
+  // Out of sight for now: stored queries still understand the name and find nothing by it.
+  closed?: boolean;
   operators?: readonly Comparison[];
   completionFunctions?: readonly {template: string; operators: readonly Comparison[]}[];
   functions?: readonly string[];

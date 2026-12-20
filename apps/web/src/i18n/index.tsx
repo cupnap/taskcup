@@ -195,6 +195,7 @@ export function useText() {
       return key ? lookup(key) : undefined;
     },
     errorText: (code: string) => code === 'TQL_CURSOR_RESTART' ? queryCursorRestartMessage(context.locale)
+      : code.startsWith('WORKFLOW_FIELD_CLOSED:') ? lookup('workflow.closedFieldsRule', {fields: code.slice(code.indexOf(':') + 1)})!
       : lookup(errors.get(code) ?? 'workspace.error.UNKNOWN')!,
   };
 }

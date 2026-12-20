@@ -8,7 +8,9 @@ export const attachmentShape=z.object({id:redmineId,filename:redmineName.pipe(z.
 export const journalShape=z.object({id:redmineId,user:redminePerson.optional(),notes:z.string().nullable().optional(),created_on:redmineTime,
   updated_on:redmineTime.nullable().optional(),private_notes:z.boolean().optional(),
   details:z.array(z.object({property:z.string(),name:z.string(),old_value:z.string().nullable().optional(),new_value:z.string().nullable().optional()})).optional()});
-const relationShape=z.object({id:redmineId,issue_id:redmineId,issue_to_id:redmineId,relation_type:z.string().max(40)});
+// https://www.redmine.org/projects/redmine/wiki/Rest_IssueRelations: the delay in days belongs to precedes and follows and is null elsewhere.
+const relationShape=z.object({id:redmineId,issue_id:redmineId,issue_to_id:redmineId,relation_type:z.string().max(40),
+  delay:z.number().int().safe().nullish().catch(null)});
 // https://www.redmine.org/projects/redmine/wiki/Rest_Issues: optional references are omitted, empty values are null.
 export const issueShape=z.object({
   id:redmineId,project:redmineNamed,tracker:redmineNamed,status:redmineNamed,priority:redmineNamed.optional(),

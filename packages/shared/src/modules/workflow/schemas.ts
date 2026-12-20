@@ -116,6 +116,8 @@ export const workflowApprovalRoundSchema = z.object({
   canVote: z.boolean(), canManage: z.boolean(),
   approverLimitExceeded: z.boolean().optional(),
   needsApprovers: z.boolean().optional(),
+  // Fields the source closed that choose the approvers. Only an administrator of the project sees their names.
+  closedFields: z.array(z.string()).optional(),
   requiredApprovals: taskcupNumber().int().positive().nullable().optional(),
   requiredPerGroup: z.boolean().optional(),
 });

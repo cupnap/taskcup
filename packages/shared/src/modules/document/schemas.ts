@@ -14,10 +14,12 @@ export { checkDocument, type DocumentCheck, type DocumentProblem, type DocumentP
 export { documentReferences, documentToText, type DocumentTask } from './text';
 export { documentToMarkdown } from './markdown-out';
 export { documentToHtml, type HtmlContext } from './html';
-export { markdownToDocument } from './markdown-in';
+export { markdownToDocument, type MarkdownReading } from './markdown-in';
 export { canonicalJson } from './canonical-json';
 export { markupMaxLength, parseMarkup } from './markup';
 export { lostDocumentNodes } from './losses';
+export { markdownHtml, markdownInventory, markdownPictures } from './markdown-inventory';
+export { codeText, linkAddress, MarkupInventory, type FullAddress } from './markup-inventory';
 export { plainTextDocument } from './plain';
 export { readLegacyMarkdown } from './legacy-cache';
 export { documentToWiki, looksLikeWiki, wikiToDocument } from './wiki';

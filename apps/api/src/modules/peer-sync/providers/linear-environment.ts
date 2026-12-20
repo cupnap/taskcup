@@ -96,7 +96,8 @@ export async function linearEnvironment(client:LinearClient,source:SourceProject
   }
   const estimates=data.issueEstimationType!=='notUsed';
   const sprints=data.cyclesEnabled || cycles.length>0;
-  return {types:[linearTypes.issue,linearTypes.subIssue],statuses:states.map(status),fields:[...estimates?[linearFields.estimate]:[],...sprints?[linearFields.cycle]:[]],
+  // Linear has no closed fields: the estimate leaves the list when the team turns estimates off.
+  return {openFields:'all',types:[linearTypes.issue,linearTypes.subIssue],statuses:states.map(status),fields:[...estimates?[linearFields.estimate]:[],...sprints?[linearFields.cycle]:[]],
     ...sprints&&{sprints:cycles.map(sprint)},components:projects.map(component),versions};
 }
 

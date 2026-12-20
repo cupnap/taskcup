@@ -60,6 +60,13 @@ test(docs+'updatetask writes the name, Markdown without checklists and the due d
   assert.deepEqual(state.writes.at(-1)?.body,{due_date:null});
 });
 
+test(docs+'updatetask writes to an archived task, which Taskcup keeps as an ordinary issue',async t=>{
+  const {source,state}=await setup(t);
+  state.edits.set(ids.other,{archived:true});
+  await source.writeBack!(project,other,{dueDate:'2027-03-01'});
+  assert.equal(state.writes.at(-1)?.path,'/task/'+ids.other);
+});
+
 test(docs+'gettask checklists take part in the compared description',async t=>{
   const {source}=await setup(t);
   const compared=async()=>{

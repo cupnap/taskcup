@@ -86,7 +86,7 @@ function json422(res:import('node:http').ServerResponse) {
 
 export async function redmineFixture(t:TestContext) {
   const state={status:200,retryAfter:'17',keys:[] as (string|undefined)[],queries:[] as URLSearchParams[],updated:created,
-    admin:false,fieldVisible:true,body:'cargo',deleted:new Set<number>(),extra:[] as Row[],title:'Пересчитать запас',edits:new Map<number,Record<string,unknown>>(),
+    admin:false,fieldVisible:true,body:'cargo',deleted:new Set<number>(),extra:[] as Row[],title:'Пересчитать запас',edits:new Map<number,Record<string,unknown>>(),deletedEntries:new Set<number>(),
     writes:[] as {path:string;contentType:string|undefined;body:unknown}[],writeStatus:204,ignoreWrites:false,
     permissions:['view_issues','add_issues','edit_issues','add_issue_notes']};
   const base=await localSourceServer(t,(req,res)=>{
@@ -169,12 +169,12 @@ export async function redmineFixture(t:TestContext) {
     if (path==='/time_entries.json') {
       const issue=Number(query.get('issue_id'));
       const family=issue===101?[101,102,103]:issue===102?[102,103]:[issue];
-      const rows=timeEntries.filter(entry=>family.includes(entry.issue.id));
+      const rows=timeEntries.filter(entry=>family.includes(entry.issue.id) && !state.deletedEntries.has(entry.id));
       return json({time_entries:rows,total_count:rows.length,offset:Number(query.get('offset')??0),limit:Number(query.get('limit')??25)});
     }
     const entry=/^\/time_entries\/(\d+)\.json$/u.exec(path);
     if (entry) {
-      const row=timeEntries.find(item=>item.id===Number(entry[1]));
+      const row=timeEntries.find(item=>item.id===Number(entry[1]) && !state.deletedEntries.has(item.id));
       if (!row) {res.writeHead(404).end();return;}
       return json({time_entry:row});
     }

@@ -35,7 +35,7 @@ export const issueTypes=[
 const label={id:208045946,node_id:'LA_1',url:'https://api.github.example/repos/acme/warehouse/labels/stock',name:'stock',
   description:'Inventory',color:'f29513',default:false};
 
-type Draft={number:number;title:string;body:string|null;state?:'open'|'closed';reason?:string|null;parent?:number;children?:number;
+type Draft={number:number;title:string;body:string|null;state?:'open'|'closed';reason?:string|null;parent?:number;parentRepository?:string;children?:number;
   type?:typeof issueTypes[number];assignees?:ReturnType<typeof user>[];labels?:typeof label[];milestone?:typeof milestone;comments?:number;
   updated:string;pull?:boolean};
 export function issue(api:string,draft:Draft,repoName=name) {
@@ -48,7 +48,7 @@ export function issue(api:string,draft:Draft,repoName=name) {
     comments:draft.comments??0,closed_at:closed?draft.updated:null,created_at:stamp,updated_at:draft.updated,closed_by:closed?planner:null,
     author_association:'MEMBER',timeline_url:url+'/timeline',type:draft.type??null,
     sub_issues_summary:{total:draft.children??0,completed:0,percent_completed:0},
-    parent_issue_url:draft.parent?repo+'/issues/'+draft.parent:null,
+    parent_issue_url:draft.parent?(draft.parentRepository?api+'/repos/'+draft.parentRepository:repo)+'/issues/'+draft.parent:null,
     ...draft.pull&&{pull_request:{url:repo+'/pulls/'+draft.number,html_url:'https://github.example/'+owner+'/'+name+'/pull/'+draft.number,
       diff_url:'https://github.example/'+owner+'/'+name+'/pull/'+draft.number+'.diff',patch_url:'https://github.example/'+owner+'/'+name+'/pull/'+draft.number+'.patch',merged_at:null}}};
 }
@@ -71,32 +71,172 @@ export function standardDrafts():Draft[] {
   ];
 }
 
-const projectFields={repository:{projectsV2:{nodes:[{id:'PVT_77',title:'Roadmap',closed:false,fields:{nodes:[
+// https://docs.github.com/public/fpt/schema.docs.graphql: ProjectV2, ProjectV2FieldConfiguration and ProjectV2ItemFieldValue.
+// A selected type answers with its own keys, any other member of the union with an empty object.
+export type BoardField={id:string;name:string;dataType:string;isIssueField?:boolean;issueField?:{visibility?:string}|null;options?:{id:string;name:string}[];
+  configuration?:{duration:number;startDay:number;iterations:BoardIteration[];completedIterations:BoardIteration[]}};
+export type BoardIteration={id:string;title:string;startDate:string;duration:number};
+// A project not linked to the repository holds its issues all the same: https://docs.github.com/en/graphql/reference/repos#repository
+export type Board={id:string;number:number;title:string;closed:boolean;public:boolean;linked?:false;fields:BoardField[]};
+// Without a project an item belongs to the board that declares its fields.
+export type BoardItem={id:string;project?:string;values:Record<string,unknown>[]};
+export const roadmap=():Board=>({id:'PVT_77',number:7,title:'Roadmap',closed:false,public:false,fields:[
   {id:'PVTF_title',name:'Title',dataType:'TITLE'},
   {id:'PVTSSF_status',name:'Status',dataType:'SINGLE_SELECT',options:[{id:'f75ad846',name:'Todo'},{id:'47fc9ee4',name:'In review'}]},
   {id:'PVTF_estimate',name:'Estimate',dataType:'NUMBER'},
-]}}]}}};
-export const projectValues:Record<number,unknown>={2:{projectItems:{nodes:[{fieldValues:{nodes:[
+]});
+const standardItems=():Record<number,BoardItem[]>=>({2:[{id:'PVTI_2',values:[
   {text:'Пересчитать остатки',field:{id:'PVTF_title'}},
   {optionId:'47fc9ee4',name:'In review',field:{id:'PVTSSF_status'}},
   {number:3,field:{id:'PVTF_estimate'}},
   {},
-]}}]}}};
+]}]});
 
+// https://docs.github.com/public/fpt/schema.docs.graphql: the members a server knows. Older servers lack the latest ones.
+export const projectSchema=()=>({
+  ProjectV2ItemFieldValue:['Date','Iteration','MultiSelect','Number','SingleSelect','Text'].map(kind=>'ProjectV2ItemField'+kind+'Value').concat('ProjectV2ItemIssueFieldValue'),
+  ProjectV2IssueFieldValues:['Date','MultiSelect','Number','SingleSelect','Text'].map(kind=>'IssueField'+kind+'Value'),
+  ProjectV2FieldCommon:['id','name','dataType','isIssueField'],
+  ProjectV2Field:['id','name','dataType','isIssueField','issueField'],
+  ProjectV2SingleSelectField:['id','name','dataType','isIssueField','issueField','options'],
+  ProjectV2MultiSelectField:['id','name','dataType','isIssueField','issueField','multiSelectOptions'],
+  IssueFieldCommon:['name','dataType','visibility'],
+});
+const projectTypes=['ProjectV2','ProjectV2Item','ProjectV2FieldCommon','ProjectV2Field','ProjectV2SingleSelectField','ProjectV2IterationField'];
+
+// https://docs.github.com/en/graphql/guides/introspection-to-the-graphql-api: an unknown type is null.
+function introspection(schema:Record<string,string[]>,query:string) {
+  return Object.fromEntries([...query.matchAll(/(\w+):__type\(name:"(\w+)"\)\{(possibleTypes|fields)\{name\}\}/gu)]
+    .map(([,alias,type,list])=>[alias,schema[type!]?{[list!]:schema[type!]!.map(name=>({name}))}:null]));
+}
+
+// A query that names an unknown type or field is refused as a whole, without data.
+function undefinedName(schema:Record<string,string[]>,query:string) {
+  const known=new Set([...projectTypes,...Object.keys(schema),...Object.values(schema).flat()]),fields=Object.values(schema).flat();
+  return [...query.matchAll(/\.\.\. on (\w+)/gu)].map(match=>match[1]!).find(name=>!known.has(name))
+    ??['isIssueField','issueField'].find(name=>new RegExp('\\b'+name+'\\b','u').test(query) && !fields.includes(name));
+}
+
+// https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#node-limit: every connection asks for
+// 1 to 100 elements, and a call for at most 500,000 nodes, counted as each connection times the ones around it.
+export const nodeLimit=500_000;
+export function requestedNodes(query:string) {
+  const around=[1];
+  let nodes=0,next:number|undefined;
+  for (const [token,first] of query.matchAll(/\([^()]*first:(\d+)[^()]*\)|[{}]/gu)) {
+    if (first!==undefined) {
+      if (Number(first)<1 || Number(first)>100) throw new Error('first must be between 1 and 100');
+      next=around.at(-1)!*Number(first);
+      nodes+=next;
+    } else if (token==='{') {
+      around.push(next??around.at(-1)!);
+      next=undefined;
+    } else around.pop();
+  }
+  return nodes;
+}
+
+function selectionOf(query:string,type:string) {
+  const start=query.indexOf('... on '+type+'{');
+  if (start<0) return '';
+  const from=query.indexOf('{',start)+1;
+  for (let at=from,depth=1;at<query.length;at++) {
+    depth+=query[at]==='{'?1:query[at]==='}'?-1:0;
+    if (!depth) return query.slice(from,at);
+  }
+  return '';
+}
+
+// A value of an issue field answers with its type and the keys the query selects for that type, under their aliases.
+function selectedValue(row:Record<string,unknown>,query:string,fields:BoardField[]) {
+  if (!('issueFieldValue' in row)) return row;
+  if (!query.includes('... on ProjectV2ItemIssueFieldValue{')) return {};
+  if (!row.issueFieldValue) return row;
+  const shown=fields.find(field=>field.id===(row.field as {id?:string}).id)?.issueField;
+  const value:Record<string,unknown>={...row.issueFieldValue,field:shown};
+  let selection=selectionOf(query,String(value.__typename));
+  while (selection.includes('{')) selection=selection.replace(/\{[^{}]*\}/gu,' ');
+  const keys=[...selection.matchAll(/(?:(\w+):)?(\w+)/gu)].map(([,alias,key])=>[alias??key!,value[key!]??null]);
+  return {...row,issueFieldValue:{__typename:value.__typename,...Object.fromEntries(keys)}};
+}
+
+// Connections return at most `first` elements and an opaque cursor for the rest.
+function connection<T>(rows:T[],query:string,name:string,after:unknown) {
+  const argument=new RegExp(name+'\\(first:(\\d+)(?:,after:(\\$\\w+))?','u').exec(query);
+  if (!argument) throw new Error('The query does not read '+name);
+  const first=Number(argument[1]);
+  const start=argument[2] && typeof after==='string'?Number(Buffer.from(after,'base64').toString().slice('cursor:'.length)):0;
+  const nodes=rows.slice(start,start+first),end=start+nodes.length;
+  return {pageInfo:{hasNextPage:end<rows.length,endCursor:nodes.length?Buffer.from('cursor:'+end).toString('base64'):null},nodes};
+}
+
+// https://docs.github.com/en/issues/planning-and-tracking-with-projects/understanding-fields: custom, issue and built-in fields together.
+const projectFieldLimit=50;
+
+function graphqlReply(state:GitHubFixtureState,query:string,variables:Record<string,unknown>):GraphqlAnswer {
+  if (query.includes('__type(')) return {data:introspection(state.schema,query)};
+  const unknown=undefinedName(state.schema,query);
+  if (unknown) return {errors:[{path:['query','repository'],extensions:{code:'undefinedType',typeName:unknown},locations:[{line:1,column:80}],
+    message:'No such type '+unknown+", so it can't be a fragment condition"}]};
+  if (requestedNodes(query)>nodeLimit) return {errors:[{type:'MAX_NODE_LIMIT_EXCEEDED',message:'This query requests too many nodes, which exceeds the maximum limit of 500,000.'}]};
+  const oversized=state.boards.find(row=>row.fields.length>projectFieldLimit);
+  if (oversized) throw new Error(oversized.title+' has more fields than a GitHub project can');
+  const after=variables.after;
+  const field=({issueField=null,isIssueField=false,...row}:BoardField)=>({...row,...query.includes('isIssueField')&&{isIssueField},
+    ...query.includes('issueField{') && row.dataType!=='ITERATION'&&{issueField}});
+  const board=({id,number,title,closed,public:open,fields}:Board,own?:unknown)=>({id,number,title,closed,public:open,
+    ...query.includes('fields(')&&{fields:connection(fields.map(field),query,'fields',own)}});
+  const item=({id,project,values}:BoardItem,own?:unknown)=>{
+    const ids=new Set(values.map(row=>(row.field as {id?:string}|undefined)?.id));
+    const holder=state.boards.find(row=>row.id===project)??state.boards.find(row=>row.fields.some(entry=>ids.has(entry.id)))??state.boards[0]!;
+    return {id,project:{id:holder.id,number:holder.number,title:holder.title,public:holder.public},
+      fieldValues:connection(values.map(row=>selectedValue(row,query,holder.fields)),query,'fieldValues',own)};
+  };
+  const asked=/repository\([^)]*\)\{visibility\b/u.test(query)?{visibility:state.visibility}:{};
+  if (query.includes('node(')) {
+    const project=state.boards.find(row=>row.id===variables.id),found=Object.values(state.items).flat().find(row=>row.id===variables.id);
+    return {data:{node:project?{fields:board(project,after).fields}:found?{fieldValues:item(found,after).fieldValues}:null}};
+  }
+  if (query.includes('projectsV2(')) {
+    const page=connection(state.boards.filter(row=>!state.projectsDenied && row.linked!==false),query,'projectsV2',after),projectsV2={...page,nodes:page.nodes.map(row=>board(row))};
+    if (!state.closedProject) return {data:{repository:{...asked,projectsV2}}};
+    return {data:{repository:{...asked,projectsV2:{...projectsV2,nodes:[...projectsV2.nodes,null]}}},errors:[{type:'FORBIDDEN',
+      path:['repository','projectsV2','nodes',projectsV2.nodes.length],locations:[{line:1,column:80}],
+      message:'Resource protected by organization SAML enforcement. You must grant your Personal Access token access to this organization.'}]};
+  }
+  const items=(number:number)=>{
+    const page=connection(!state.projectsDenied && state.items[number]||[],query,'projectItems',after);
+    return {projectItems:{...page,nodes:page.nodes.map(row=>item(row))}};
+  };
+  if (query.includes('issue(number:$number)')) return {data:{repository:{...asked,issue:items(Number(variables.number))}}};
+  const aliases=[...query.matchAll(/(i\d+):issue\(number:(\d+)\)/gu)];
+  const missing=aliases.filter(([,,number])=>state.missingIssues?.includes(Number(number)));
+  const issues=Object.fromEntries(aliases.map(([,alias,number])=>[alias,missing.some(row=>row[1]===alias)?null:items(Number(number))]));
+  return {data:{repository:{...asked,...issues}},...missing.length&&{errors:missing.map(([,alias,number])=>({type:'NOT_FOUND',path:['repository',alias],
+    locations:[{line:1,column:40}],message:'Could not resolve to an Issue with the number of '+number+'.'}))}};
+}
+
+type GraphqlAnswer={status?:number;data?:unknown;errors?:readonly Record<string,unknown>[]};
 export type GitHubFixtureState={
+  visibility:'PRIVATE'|'PUBLIC'|'INTERNAL';
+  // Answers a query in place of the fixture, given what the fixture would say.
+  answer?:(query:string,variables:Record<string,unknown>,reply:()=>GraphqlAnswer)=>GraphqlAnswer|undefined;
   drafts:Draft[];reply?:{status:number;headers?:Record<string,string>;body?:unknown};graphqlErrors?:{type:string;message:string}[];
   requests:{path:string;query:URLSearchParams}[];pageSize:number;afterPage?:(page:number)=>void;
   comments:Map<number,ReturnType<typeof comment>[]>;hiddenRepository:boolean;
+  // The token reads the repository but none of its projects.
+  projectsDenied?:boolean;
   // A renamed repository answers its old path with 301 to /repositories/{id}: https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#follow-redirects
   renamedTo?:string;
   // GraphQL answers what it can and lists the rest in errors with a path: https://docs.github.com/en/graphql/guides/forming-calls-with-graphql
-  closedProject?:boolean;missingIssues?:number[];
+  closedProject?:boolean;missingIssues?:number[];boards:Board[];items:Record<number,BoardItem[]>;graphql:string[];schema:Record<string,string[]>;
   // Classic tokens list their scopes in X-OAuth-Scopes; fine-grained tokens send no such header.
   scopes?:string;permissions?:Partial<typeof repository.permissions>;writes:{method:string;path:string;body:unknown}[];
 };
 
 export async function githubFixture(t:TestContext) {
-  const state:GitHubFixtureState={drafts:standardDrafts(),requests:[],pageSize:50,comments:new Map(),hiddenRepository:false,writes:[]};
+  const state:GitHubFixtureState={drafts:standardDrafts(),requests:[],pageSize:50,comments:new Map(),hiddenRepository:false,writes:[],
+    boards:[roadmap()],items:standardItems(),graphql:[],visibility:'PRIVATE',schema:projectSchema()};
   let api='';
   const json=(res:ServerResponse,value:unknown,headers:Record<string,string>={})=>
     res.writeHead(200,{'content-type':'application/json; charset=utf-8',...headers}).end(JSON.stringify(value));
@@ -127,27 +267,20 @@ export async function githubFixture(t:TestContext) {
       req.on('data',chunk=>{raw+=String(chunk);});
       req.on('end',()=>{
         if (state.graphqlErrors) return json(res,{data:null,errors:state.graphqlErrors});
-        const {query}=JSON.parse(raw) as {query:string};
-        if (query.includes('projectsV2(')) {
-          if (!state.closedProject) return json(res,{data:projectFields});
-          return json(res,{data:{repository:{projectsV2:{nodes:[...projectFields.repository.projectsV2.nodes,null]}}},errors:[{type:'FORBIDDEN',
-            path:['repository','projectsV2','nodes',1],locations:[{line:1,column:80}],
-            message:'Resource protected by organization SAML enforcement. You must grant your Personal Access token access to this organization.'}]});
-        }
-        const aliases=[...query.matchAll(/(i\d+):issue\(number:(\d+)\)/gu)];
-        const missing=aliases.filter(([,,number])=>state.missingIssues?.includes(Number(number)));
-        const issues=Object.fromEntries(aliases.map(([,alias,number])=>[alias,missing.some(row=>row[1]===alias)?null:projectValues[Number(number)]??{projectItems:{nodes:[]}}]));
-        json(res,{data:{repository:issues},...missing.length&&{errors:missing.map(([,alias,number])=>({type:'NOT_FOUND',path:['repository',alias],
-          locations:[{line:1,column:40}],message:'Could not resolve to an Issue with the number of '+number+'.'}))}});
+        const {query,variables}=JSON.parse(raw) as {query:string;variables:Record<string,unknown>};
+        state.graphql.push(query);
+        const reply=()=>graphqlReply(state,query,variables);
+        const {status=200,...answer}=state.answer?.(query,variables,reply)??reply();
+        res.writeHead(status,{'content-type':'application/json; charset=utf-8'}).end(JSON.stringify(answer));
       });
       return;
     }
     if (url.pathname==='/user/repos') return paged(res,url,[repository]);
+    const gone=()=>res.writeHead(404,{'content-type':'application/json'}).end(JSON.stringify({message:'Not Found',documentation_url:'https://docs.github.com/rest',status:'404'}));
+    if (state.hiddenRepository && (url.pathname.startsWith(repo) || url.pathname==='/repositories/'+repository.id)) return gone();
     if ((url.pathname===repo || url.pathname==='/repositories/'+repository.id) && req.method==='GET')
       return json(res,{...renamed,permissions:{...repository.permissions,...state.permissions}});
     if (url.pathname==='/orgs/'+owner+'/issue-types') return json(res,issueTypes);
-    if (state.hiddenRepository && url.pathname.startsWith(repo)) return res.writeHead(404,{'content-type':'application/json'})
-      .end(JSON.stringify({message:'Not Found',documentation_url:'https://docs.github.com/rest',status:'404'}));
     if (url.pathname===repo+'/milestones') return paged(res,url,[milestone]);
     if (url.pathname===repo+'/assignees') return paged(res,url,[planner,courier]);
     if (url.pathname===repo+'/issues') {

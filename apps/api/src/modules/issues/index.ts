@@ -203,8 +203,8 @@ class IssuesController {
     const result = await this.transitions.transitionNamed({id: req.scope!.issueId!, projectId: req.scope!.projectId!}, name, req.actor);
     if (result === 'required_fields')
       throw new ApiError(422, 'WORKFLOW_REQUIRED_FIELD', 'Complete the required transition field');
-    if (result === 'unavailable')
-      throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'This issue cannot transition to that status');
+    if (result === 'unavailable') throw await this.transitions.namedRefusal({id: req.scope!.issueId!}, name, req.actor)
+      ?? new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'This issue cannot transition to that status');
   }
 
   @Patch(':issueKey')
@@ -255,7 +255,7 @@ export {issueVersionSql, staleIssueEdit} from './version';
 export {requireFieldsOnScreen, requireScreenValues} from './screen-validation';
 export { addIssueWatchers, recordIssueChanges, recordIssueChangesFrom, recordImportedIssueHistory,
   retainIssueHistoryProject, type IssueChange } from './changes';
-export {mergeImportedHistory,withdrawImportedHistory} from './imported-history';
+export {blankSourceValues,mergeImportedHistory,withdrawImportedHistory} from './imported-history';
 export { rewriteIssueLinks, type LinkTypeRow } from './links';
 export {customFieldHistorySnapshot} from './customfield-snapshot';
 export { presentText, storedText, storedDocument } from './documents';

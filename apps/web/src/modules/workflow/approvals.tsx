@@ -268,7 +268,9 @@ function ApprovalCard({round, projectId, refresh, showIssue, visible, revision}:
     </p>}
     {limitExceeded ? <p className="muted">{t('workflow.approvalLimitResolution', {limit: number(maxApprovalPeople)})}</p>
       : <ApprovalParticipants round={round} stored={showIssue} revision={revision} pages={pages} requestPage={() => setPages(value => value + 1)}/>}
-    {!limitExceeded && round.needsApprovers && <p className="muted">{t(canManage ? 'workflow.approvalNoPeople' : 'workflow.approvalAwaitingPeople')}</p>}
+    {!limitExceeded && round.needsApprovers && <p className="muted">{!round.closedFields
+      ? t(canManage ? 'workflow.approvalNoPeople' : 'workflow.approvalAwaitingPeople')
+      : round.closedFields.length ? t('workflow.approvalClosedFields', {fields: round.closedFields.join(', ')}) : t('workflow.approvalClosed')}</p>}
     {!limitExceeded && (round.canVote || canManage) && <div className="wf-actions">
       {round.canVote && <>
         <button type="button" className="btn primary" onClick={() => vote('approve')} disabled={task.busy}>{t('workflow.approvalApprove')}</button>

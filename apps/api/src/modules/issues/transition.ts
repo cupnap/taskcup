@@ -65,6 +65,8 @@ export interface TransitionPolicy {
     issue: Omit<Issue, 'actions' | 'descriptionDocument'>, destination: IssueTransition, actor: Actor,
     fields: IssuePatch | undefined, client: IssueConnection, options?: TransitionOptions, tx?: Transaction,
   ): void | Promise<void | IssueChange[] | TransitionAuthorization>;
+  closedRefusal?(issue: TransitionSubject, statusIds: readonly string[], actor: Actor, client: IssueConnection,
+    options?: TransitionOptions): Promise<ApiError | undefined>;
   authorizeWorkflowOutcome?(
     issue: Current, destination: IssueTransition, actor: Actor, proof: string, client: IssueConnection, tx?: Transaction,
   ): Promise<IssueChange[] | TransitionAuthorization | undefined>;
@@ -177,12 +179,19 @@ export class IssueTransitionPolicy implements TransitionPolicy {
     return this.policy?.authorize(issue, destination, actor, fields, client, options, tx);
   }
 
+  // Why none of the statuses is reachable, when the reason is a rule over a field that the source closed.
+  async closedRefusal(issue: TransitionSubject, statusIds: readonly string[], actor: Actor, client: IssueConnection, options?: TransitionOptions) {
+    return this.policy?.closedRefusal?.(issue, statusIds, actor, client, options);
+  }
+
   authorizeWorkflowOutcome(issue: Current, destination: IssueTransition, actor: Actor, proof: string, client: IssueConnection, tx?: Transaction) {
     if (!this.policy?.authorizeWorkflowOutcome)
       throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'No workflow outcome is available');
     return this.policy.authorizeWorkflowOutcome(issue, destination, actor, proof, client, tx);
   }
 }
+
+const statusCommand = (value:string) => value.trim().normalize('NFC').toLowerCase().replace(/\s+/g,'-');
 
 @Injectable()
 export class IssueStatusChanges {
@@ -251,18 +260,26 @@ export class IssueStatusChanges {
     return this.available(issue, actor, await this.candidates(issue, client, actor.language), client);
   }
 
+  // Why the transition a person asked for by the name of its status is not there, when the source closed the field it depends on.
+  async namedRefusal(actor:Actor, selector:{id:string}, name:string) {
+    const client = this.db.pool;
+    const issue = await this.reader.find(actor,selector,client);
+    const wanted = (await this.candidates(issue, client, undefined, true))
+      .filter(status => [status.name, ...(status.aliases ?? [])].some(value => statusCommand(value) === statusCommand(name)));
+    return this.policy.closedRefusal(issue, wanted.map(({id}) => id), actor, client);
+  }
+
   async named(actor:Actor, issue:Current, name:string, client:IssueConnection) {
     if (!(await this.access.can(actor,'issue.transition',{projectId:issue.projectId,issueId:issue.id},client)))
       return;
-    const command = (value:string) => value.trim().normalize('NFC').toLowerCase().replace(/\s+/g,'-');
     const statuses = await this.candidates(issue, client, undefined, true);
     const aliases = new Map(statuses.map(status => [status.id, status.aliases ?? [status.name]]));
     const candidates = await this.available(issue, actor, statuses.map(({aliases: _aliases, ...status}) => status), client);
-    const requested = command(name);
+    const requested = statusCommand(name);
     if (!requested) return;
     const names = (candidate: TransitionChoice) => [
       ...(candidate.transitionName ? [candidate.transitionName] : []), ...(aliases.get(candidate.id) ?? []),
-    ].map(command);
+    ].map(statusCommand);
     const exact = candidates.filter(candidate => names(candidate).includes(requested));
     const choices = exact.length ? exact : candidates.filter(candidate => names(candidate).some(value => value.startsWith(requested + '-')));
     if (choices.length===1) return choices[0];
@@ -276,8 +293,8 @@ export class IssueStatusChanges {
     if (!status) throw new ApiError(404, 'NOT_FOUND', 'Issue status not found');
     const available = await this.available(current, actor, [status], tx.client, options);
     const choice = available.find(({id}) => id === statusId);
-    if (!choice)
-      throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'This issue cannot transition to that status');
+    if (!choice) throw await this.policy.closedRefusal(current, [statusId], actor, tx.client, options)
+      ?? new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'This issue cannot transition to that status');
     return choice;
   }
 

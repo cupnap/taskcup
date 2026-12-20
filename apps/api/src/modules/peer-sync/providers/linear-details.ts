@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {parseRecords} from '../project-records';
 import {rejectedRecord} from '../project-reports';
-import {SourceFailure,type RecordProblem,type SourceIssueIdentity,type SourceItem,type SourcePage,type SourcePerson,type SourceProject} from '../project-source';
+import {SourceFailure,type RecordProblem,type SourceIssueIdentity,type SourceItem,type SourcePage,type SourcePerson,type SourceProject,type SourceWebLink} from '../project-source';
 import {connection,linearId,nextCursor,pageInfoFields,personShape,read,timestamp,userFields,type LinearClient} from './linear-http';
 import {linearFiles,type LinearContext} from './linear-issues';
 import {linearText} from './linear-text';
@@ -10,10 +10,10 @@ import {uploadIdPrefix} from './upload-id';
 
 const pageSize=50;
 const comment=z.object({id:linearId,body:z.string(),createdAt:timestamp,updatedAt:timestamp,user:personShape.nullable()});
-const attachment=z.object({id:linearId,title:z.string(),url:z.string().max(4096),createdAt:timestamp,updatedAt:timestamp,creator:personShape.nullable()});
+const attachment=z.object({id:linearId,title:z.string(),subtitle:z.string().nullish(),url:z.string().max(4096),createdAt:timestamp,updatedAt:timestamp,creator:personShape.nullable()});
 const kinds={
   comment:{field:'comments',selection:`id body createdAt updatedAt user { ${userFields} }`},
-  attachment:{field:'attachments',selection:`id title url createdAt updatedAt creator { ${userFields} }`},
+  attachment:{field:'attachments',selection:`id title subtitle url createdAt updatedAt creator { ${userFields} }`},
 } as const;
 const owner=z.object({id:linearId,trashed:z.boolean().nullable(),team:z.object({id:linearId})});
 const attachmentQuery=`query LinearAttachment($id: String!) { attachment(id: $id) { id url issue { id trashed team { id } } } }`;
@@ -80,12 +80,15 @@ async function probed(client:LinearClient,id:string,url:string,problems:RecordPr
 }
 
 async function files(client:LinearClient,rows:unknown[],embedded:Map<string,EmbeddedUpload>) {
-  const problems:RecordProblem[]=[],items:SourceItem[]=[];
+  const problems:RecordProblem[]=[],items:SourceItem[]=[],links:SourceWebLink[]=[];
   const parsed=parseRecords(rows,raw=>read(attachment,raw));
   problems.push(...parsed.problems);
   for (const file of parsed.items) {
     // Linear attachments are mostly links (pull requests, documents, URLs). Only uploaded files have bytes to transfer.
-    if (!client.isUpload(file.url)) {problems.push({id:file.id,reason:'link-attachment'});continue;}
+    if (!client.isUpload(file.url)) {
+      links.push({id:file.id,title:file.title,url:file.url,...file.subtitle&&{summary:file.subtitle}});
+      continue;
+    }
     // The same upload shown in the text is this attachment, not a second file.
     for (const [id,upload] of embedded) if (upload.reference===uploadReference(file.url)) embedded.delete(id);
     const found=await probed(client,file.id,file.url,problems);
@@ -96,8 +99,11 @@ async function files(client:LinearClient,rows:unknown[],embedded:Map<string,Embe
     if (found) items.push({kind:'attachment',id:upload.id,name:upload.name,...found,author:upload.author,created:upload.created,
       updated:upload.created,...upload.issueBody&&{issueBody:true as const},...upload.publicCommentIds.length&&{publicCommentIds:upload.publicCommentIds}});
   }
-  return {items,problems};
+  return {items,problems,links};
 }
+
+// 1.3.0 passed over attachments that are links.
+export const linearRevisedDetails:readonly SourceItem['kind'][]=['attachment'];
 
 export async function linearDetails(client:LinearClient,project:SourceProject,issue:SourceIssueIdentity,kind:SourceItem['kind'],
   cursor:string|null,context:LinearContext):Promise<SourcePage<SourceItem>> {

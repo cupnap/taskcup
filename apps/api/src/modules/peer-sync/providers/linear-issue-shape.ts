@@ -9,11 +9,11 @@ const reference=z.object({id:linearId});
 const commentNode=z.object({id:linearId,body:z.string()});
 const issueReference=z.object({id:linearId,identifier:identifierShape});
 
-export type Ancestor={id:string;identifier?:string;team?:{id:string};parent?:Ancestor|null};
+export type Ancestor={id:string;identifier?:string;team?:{id:string};trashed?:boolean|null;parent?:Ancestor|null};
 export const ancestorShape:z.ZodType<Ancestor>=z.lazy(()=>z.object({id:linearId,identifier:identifierShape.optional(),
-  team:reference.optional(),parent:ancestorShape.nullable().optional()}));
+  team:reference.optional(),trashed:z.boolean().nullish(),parent:ancestorShape.nullable().optional()}));
 // Four complete ancestors and the identity of the fifth show whether another lookup is needed.
-export const ancestry=(depth:number):string=>depth?`parent { id identifier team { id } ${ancestry(depth-1)} }`:'parent { id }';
+export const ancestry=(depth:number):string=>depth?`parent { id identifier trashed team { id } ${ancestry(depth-1)} }`:'parent { id }';
 
 export const labelNode=z.object({id:linearId,name:z.string()});
 export const relationNode=z.object({id:linearId,type:z.string().min(1).max(64),relatedIssue:issueReference});

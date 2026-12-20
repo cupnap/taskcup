@@ -34,6 +34,7 @@ test('source renames follow installed status and type identities and preserve lo
   const calls=source.calls.length;
   await f.wake();
   await until(async()=>source.calls.slice(calls).some(c=>c.operation==='changes')&&!(await f.healthy())?.lease||undefined,'catch-up did not finish',15_000);
+  await f.idle();
   assert.deepEqual(await current(),{...initial,type:type.name,status:status.name});
   const {rows:[local]}=await f.db.pool.query('SELECT catalogue_id FROM issue_types WHERE id=$1',[initial.type_id]);
   const projectId=(await f.status())!.projectId;

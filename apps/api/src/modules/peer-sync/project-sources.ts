@@ -2,7 +2,7 @@ import {Inject,Injectable} from '@nestjs/common';
 import type {Actor} from '@taskcup/shared';
 import {requireOutgoingDomain} from '../../core/outbound-policy';
 import {ProjectSourceRegistry} from './providers/project-registry';
-import {SourceFailure,type ProjectSource} from './project-source';
+import {findingProject,SourceFailure,type ProjectSource} from './project-source';
 import {PeerSyncStore,notFound} from './sync-store';
 
 @Injectable()
@@ -24,7 +24,7 @@ export class ProjectSources {
 export async function sourceProject(source:ProjectSource,id:string) {
   let cursor:string|null=null;
   do {
-    const page=await source.projects(cursor);
+    const page=await findingProject(()=>source.projects(cursor));
     const match=page.items.find(project=>project.id===id);
     if (match) return match;
     if (page.next!==null && cursor===page.next) throw new SourceFailure('invalid-response');

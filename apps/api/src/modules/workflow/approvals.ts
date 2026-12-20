@@ -10,8 +10,9 @@ import {requireLiveMutationToken} from '../../core/token-admission';
 import {IssueReader, IssueStatusChanges, type FoundIssue, type IssueConnection} from '../issues';
 import {activeApprovalPeople, currentApprovalRevision, eligibleApprovers, finishApprovalRosters, initializeApprovalPeople, replaceApprovalPeople, roundColumns,
   type ApprovalIssue, type ApprovalRoundRow} from './approval-storage';
-import {approvalGroupQuorum, approvalLimitError, approvalRosterCandidates} from './approval-sources';
-import {currentApprovalVoters, prepareApprovalRoster, preparedRosterHolds} from './approval-preparation';
+import {approvalFieldIds, approvalGroupQuorum, approvalLimitError, approvalPeopleUnknown, approvalRosterCandidates} from './approval-sources';
+import {closedFieldsError, issueHeldFields, nameClosedApprovalFields} from './closed-rules';
+import {approvalFollowsGroups, currentApprovalVoters, prepareApprovalRoster, preparedRosterHolds} from './approval-preparation';
 import {approvalOutcome, finishApprovalRound, type VoteOutcome} from './approval-outcome';
 import {approvalParticipantLimit, liveGroupApprovalParticipants, storedApprovalParticipants,
   selectedApprovalParticipants, selectedApprovalParticipantPage, storedApprovalHasMoreReaders, storedApprovalPreviews, storedApprovalProgress} from './approval-participants';
@@ -66,7 +67,7 @@ export class WorkflowApprovals {
       const {stale,removed,step} = await this.rosterConfiguration(client,issue,activeRound);
       if (stale) staleId = activeRound.id;
       if (removed) removedStepId = activeRound.id;
-      if (step && !stale && activeRound.groupIds.length)
+      if (step && !stale && await approvalFollowsGroups(client,issue,step,activeRound))
         liveRoster = await liveGroupApprovalParticipants(this.db,client,this.access,issue,activeRound,step,
           {limit:approvalParticipantLimit},actor.id);
       else if (step && !stale) {
@@ -96,7 +97,7 @@ export class WorkflowApprovals {
       activeShortfall = needed > 0 && !(summary && preview.nextCursor && after &&
         await storedApprovalHasMoreReaders(client,this.access,activeRound,after,needed));
     }
-    return rows.map((row): WorkflowApprovalRound => {
+    const shown = rows.map((row): WorkflowApprovalRound => {
       const current = row.id === activeRound?.id ? liveRoster : undefined;
       const page = current ?? previews.get(row.id)!;
       const summary = progress.get(row.id);
@@ -120,6 +121,9 @@ export class WorkflowApprovals {
         canManage: active && edit,
       };
     });
+    await nameClosedApprovalFields(this.access,client,actor,scope.projectId,
+      shown.map((round,index) => ({round,workflowId:rows[index]!.workflowId,statusId:rows[index]!.statusId})));
+    return shown;
   }
 
   async project(actor: Actor, projectId: string, page: Page, view: View) {
@@ -185,7 +189,7 @@ export class WorkflowApprovals {
     if (active && (round.groupIds.length || round.initialRoster || round.refreshSource)) {
       const {stale,step} = await this.rosterConfiguration(client,issue,round);
       if (step && !stale) {
-        if (round.groupIds.length) {
+        if (await approvalFollowsGroups(client,issue,step,round)) {
           const {items,nextCursor} = await liveGroupApprovalParticipants(this.db,client,this.access,issue,round,step,page);
           return {items,nextCursor};
         }
@@ -356,6 +360,9 @@ export class WorkflowApprovals {
       const {client} = tx;
       const {issue, round, step, roster} = await this.lockPrepared(tx, actor, key, id, 'issue.edit', epoch);
       if (round.version !== input.version) throw stale();
+      if (await approvalPeopleUnknown(client,issue,step) && !await this.access.can(actor,'customfields.manage',{projectId:issue.projectId},client,'write'))
+        throw await closedFieldsError(this.access,client,actor,issue.projectId,409,
+          [...(await issueHeldFields(client,issue)).values()].filter(({id}) => approvalFieldIds(step).includes(id)));
       if (round.initialRoster) await initializeApprovalPeople(tx,round,roster.people);
       const before = await activeApprovalPeople(client, id);
       const requested = 'approverIds' in input ? input.approverIds : input.add ?? [];

@@ -32,14 +32,34 @@ const badges=(comments:number,attachments:number)=>({attachmentsByType:{trello:{
 
 type Card={id:string;idShort:number;name:string;desc:string;closed:boolean;idBoard:string;idList:string;idMembers:string[];
   labels:{id:string;idBoard:string;name:string;color:string|null}[];due:string|null;dateLastActivity:string;badges:ReturnType<typeof badges>;
-  members:typeof member[];attachments:(typeof upload|typeof link)[];checklists:unknown[]};
+  members:typeof member[];attachments:(typeof upload|typeof link)[];checklists:unknown[];customFieldItems:FieldItem[]};
+// https://developer.atlassian.com/cloud/trello/guides/rest-api/getting-started-with-custom-fields/: every value is a string, a list
+// item names its option in idValue, a card lists only the fields it has a value for, and the board lists definitions with options.
+type FieldItem={id:string;idCustomField:string;idModel:string;modelType:'card';value?:Record<string,string>|null;idValue?:string|null};
+type FieldOption={id:string;idCustomField:string;value:{text:string};color:string;pos:number};
+type FieldDefinition={id:string;idModel:string;modelType:'board';fieldGroup:string;name:string;pos:number;type:string;
+  display:{cardFront:boolean};options?:FieldOption[]};
+export const fieldIds={carrier:id('a001'),weight:id('a002'),pickup:id('a003'),fragile:id('a004'),zone:id('a005')};
+export const zoneIds={cold:id('b001'),dry:id('b002')};
+const fieldOption=(optionId:string,text:string,pos:number):FieldOption=>({id:optionId,idCustomField:fieldIds.zone,value:{text},color:'none',pos});
+const fieldDefinition=(fieldId:string,name:string,type:string,pos:number,options?:FieldOption[]):FieldDefinition=>({id:fieldId,idModel:board.id,
+  modelType:'board',fieldGroup:'a18e01ef877d1dba894dfce28e4aee373bd384a458417ab0558d1058825d3d91',name,pos,...options&&{options},type,
+  display:{cardFront:true}});
+export const fieldDefinitions=()=>[fieldDefinition(fieldIds.carrier,'Перевозчик','text',16384),fieldDefinition(fieldIds.weight,'Вес, кг','number',32768),
+  fieldDefinition(fieldIds.pickup,'Забор груза','date',49152),fieldDefinition(fieldIds.fragile,'Хрупкое','checkbox',65536),
+  fieldDefinition(fieldIds.zone,'Зона','list',81920,[fieldOption(zoneIds.cold,'Холодная',16384),fieldOption(zoneIds.dry,'Сухая',32768)])];
+export const fieldItem=(target:Card,suffix:string,field:string,content:Pick<FieldItem,'value'|'idValue'>):FieldItem=>
+  ({id:id(suffix),...content,idCustomField:field,idModel:target.id,modelType:'card'});
+export const filledFields=(target:Card)=>[fieldItem(target,'c001',fieldIds.carrier,{value:{text:'Северный путь'}}),
+  fieldItem(target,'c002',fieldIds.weight,{value:{number:'42.5'}}),fieldItem(target,'c003',fieldIds.pickup,{value:{date:'2025-01-30T16:00:00.000Z'}}),
+  fieldItem(target,'c004',fieldIds.fragile,{value:{checked:'true'}}),fieldItem(target,'c005',fieldIds.zone,{idValue:zoneIds.cold})];
 type Comment={id:string;idMemberCreator:string;type:'commentCard'|'copyCommentCard';date:string;appCreator:null;
   data:{text:string;idOriginalCommenter?:string;textData:{emoji:Record<string,never>};card:{id:string;name:string;idShort:number;shortLink:string};board:typeof board;list:{id:string;name:string}};
   memberCreator:typeof member};
 
 export function card(number:number,overrides:Partial<Card>={}):Card {
   return {id:id(String(1000+number)),idShort:number,name:'Поставка '+number,desc:'',closed:false,idBoard:board.id,idList:lists[0]!.id,
-    idMembers:[],labels:[],due:null,dateLastActivity:'2025-01-18T15:30:45.000Z',badges:badges(0,0),members:[],attachments:[],checklists:[],...overrides};
+    idMembers:[],labels:[],due:null,dateLastActivity:'2025-01-18T15:30:45.000Z',badges:badges(0,0),members:[],attachments:[],checklists:[],customFieldItems:[],...overrides};
 }
 
 export function comment(target:Card,suffix:string,text:string,date:string):Comment {
@@ -70,15 +90,16 @@ function pick(row:Card,query:URLSearchParams) {
   const fields=(query.get('fields')??'all').split(',');
   const result:Record<string,unknown>={id:row.id};
   for (const [key,value] of Object.entries(row)) if (fields.includes('all') || fields.includes(key)) result[key]=value;
-  for (const key of ['members','attachments','checklists']) delete result[key];
+  for (const key of ['members','attachments','checklists','customFieldItems']) delete result[key];
   if (query.get('members')==='true') result.members=row.members.map(m=>({id:m.id,fullName:m.fullName,username:m.username}));
   if (query.get('attachments')==='true') result.attachments=row.attachments;
   if (query.get('checklists')==='all') result.checklists=row.checklists;
+  if (query.get('customFieldItems')==='true') result.customFieldItems=row.customFieldItems;
   return result;
 }
 
 export async function trelloFixture(t:TestContext) {
-  const state={cards:boardCards(),comments:new Map<string,Comment[]>(),limited:0,limitedPath:/./u,retryAfter:undefined as string|undefined,
+  const state={cards:boardCards(),customFields:[] as FieldDefinition[],comments:new Map<string,Comment[]>(),limited:0,limitedPath:/./u,retryAfter:undefined as string|undefined,
     revoked:false,hidden:new Set<string>(),requests:[] as URL[],downloads:0,permissions:writePermissions,memberType:'normal',
     writeDenied:false,writes:[] as {method:string;path:string;body:Record<string,unknown>}[],budget:undefined as number|undefined};
   state.comments.set(state.cards[0]!.id,[comment(state.cards[0]!,'3001','Паллеты *посчитаны*','2025-01-18T10:00:00.000Z')]);
@@ -109,6 +130,7 @@ export async function trelloFixture(t:TestContext) {
     }
     if (path==='/boards/'+board.id+'/lists') return json(lists.map(({id,name,closed,pos})=>({id,name,closed,pos})));
     if (path==='/boards/'+board.id+'/members') return json([member]);
+    if (path==='/boards/'+board.id+'/customFields') return json(state.customFields);
     if (path==='/boards/'+board.id+'/cards') {
       const limit=Number(q.get('limit')??'1000'),before=q.get('before');
       const rows=state.cards.filter(row=>(q.get('filter')==='all' || !row.closed) && (!before || row.id<before))

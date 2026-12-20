@@ -7,7 +7,8 @@ import {asanaDueDay} from '../src/modules/peer-sync/providers/asana-tasks';
 import {asanaNotes} from '../src/modules/peer-sync/providers/asana-rich-text';
 import {convertAzureHtml} from '../src/modules/peer-sync/providers/azure-devops-html';
 import {azureDueDay} from '../src/modules/peer-sync/providers/azure-devops-issue';
-import {azureDescription,azureNewDue} from '../src/modules/peer-sync/providers/azure-devops-writeback';
+import {convertWorkItemText} from '../src/modules/peer-sync/providers/azure-devops-text';
+import {azureDescription,azureMarkdown,azureNewDue} from '../src/modules/peer-sync/providers/azure-devops-writeback';
 import {clickUpDueDay} from '../src/modules/peer-sync/providers/clickup-tasks';
 import {clickUpDescription} from '../src/modules/peer-sync/providers/clickup-text';
 import {githubText} from '../src/modules/peer-sync/providers/github-text';
@@ -53,6 +54,10 @@ const cases:Case[]=[
     markup:[/<strong>Сверить<\/strong>/u,/href="https:\/\/docs\.example\/spec"/u,/<ul>/u,/<pre/u,
       /<img src="https:\/\/dev\.azure\.com\/wh\/_apis\/wit\/attachments\/c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b\?fileName=scan\.png"/u],
     read:written=>convertAzureHtml(written,{projectKey,baseUrl:'https://dev.azure.com/wh',attachments:new Map([['c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b',scan]])})},
+  {name:'Azure DevOps Markdown',reference:'c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b',write:description=>azureMarkdown(description,'https://dev.azure.com/wh'),
+    markup:[...markdownMarkup,/!\[скан\]\(https:\/\/dev\.azure\.com\/wh\/_apis\/wit\/attachments\/c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b\?fileName=scan\.png\)/u],
+    read:written=>convertWorkItemText({fields:{'System.Description':written},multilineFieldsFormat:{'System.Description':'markdown'}},
+      {projectKey,baseUrl:'https://dev.azure.com/wh',attachments:new Map([['c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b',scan]])})},
   {name:'Trello',write:description=>framedMarkdown(description,[],[]),read:written=>trelloText(written),markup:markdownMarkup},
   {name:'ClickUp',write:description=>framedMarkdown(description,[],[]),read:written=>clickUpDescription(written,null,[]),markup:markdownMarkup},
 ];
@@ -67,6 +72,14 @@ for (const {name,write,read,reference,markup} of cases) {
     if (!reference) refusesFile(()=>write(described(withImage)));
   });
 }
+
+test('Azure DevOps shows a picture inside a sentence as a picture, not as a link to a file',()=>{
+  const reference='c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b',context={projectKey,baseUrl:'https://dev.azure.com/wh',attachments:new Map([[reference,scan]])};
+  const document:RichDocument={...formatted,content:[{type:'paragraph',content:[{type:'text',text:'План '},{type:'mediaInline',attrs:{type:'file',id:scan}}]}]};
+  const written=azureDescription(described(document,reference),context.baseUrl);
+  assert.match(written,/^<p>План <img src="https:[^"]+\/_apis\/wit\/attachments\/c9f3a1d2-4b5e-4f60-8a7b-9c0d1e2f3a4b\?fileName=scan\.png" alt="scan\.png"><\/p>$/u);
+  assert.equal(form(convertAzureHtml(written,context).document),form(document));
+});
 
 test('Redmine receives Markdown or Textile by the site format and embeds an attached file by its name',()=>{
   const markdown=redmineDescription(described(withImage),'markdown');

@@ -3,7 +3,7 @@ import {isoTime,read,taskId,type ClickUpClient} from './clickup-http';
 import {clickUpScope} from './clickup-spaces';
 import {clickUpChecklists,clickUpDueDay,readTask} from './clickup-tasks';
 import {checklistBlocks} from './clickup-text';
-import {dueTime,framedMarkdown,shiftedDue} from './writeback-text';
+import {dueTime,framedMarkdown,replyFields,shiftedDue,writtenText} from './writeback-text';
 
 // ClickUp v2 exposes no token or role check before a write, so the first refused write reports the missing permission.
 export const clickUpWritableFields:readonly WritableField[]=['title','description','dueDate'];
@@ -17,13 +17,14 @@ function description(markdown:string) {
 export async function writeClickUpTask(client:ClickUpClient,project:SourceProject,issue:SourceIssueIdentity,patch:SourcePatch) {
   const id=read(taskId,issue.id);
   const task=patch.description || patch.dueDate!==undefined?readTask(await client.get('/task/'+id,{include_markdown_description:true})):undefined;
-  if (task && (task.id!==id || task.space.id!==clickUpScope(project).space || task.archived)) throw new SourceFailure('unavailable');
+  if (task && (task.id!==id || task.space.id!==clickUpScope(project).space)) throw new SourceFailure('unavailable');
   const previous=task?.due_date??null;
   const due=patch.dueDate===undefined?{}:patch.dueDate===null?{due_date:null}
     :previous!==null?{due_date:Date.parse(shiftedDue(isoTime(previous),clickUpDueDay(previous,task?.due_date_time===false),patch.dueDate))}
     :{due_date:Date.parse(dueTime(null,patch.dueDate)),due_date_time:false};
-  const body={...patch.title!==undefined&&{name:patch.title},
-    ...patch.description&&task&&description(framedMarkdown(patch.description,[],checklistBlocks(clickUpChecklists(task)))),...due};
+  const markdown=patch.description && task && framedMarkdown(patch.description,[],checklistBlocks(clickUpChecklists(task)));
+  const body={...patch.title!==undefined&&{name:patch.title},...markdown!==undefined&&description(markdown),...due};
   if (!Object.keys(body).length) return;
-  await client.write('/task/'+id,body);
+  const reply=replyFields(await client.write('/task/'+id,body));
+  return {title:writtenText(patch.title,reply.name),description:writtenText(markdown,reply.markdown_description??undefined)};
 }

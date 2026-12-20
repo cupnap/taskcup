@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {TestContext} from 'node:test';
 import {sourceMarkdown} from '../../src/modules/peer-sync/providers/writeback-text';
-import {SourceFailure,type ProjectSource,type SourceIssueIdentity,type SourcePatch,type SourceProject} from '../../src/modules/peer-sync/project-source';
+import {SourceFailure,type ProjectSource,type SourceIssueIdentity,type SourcePatch,type SourceProject,type SourceReceipt} from '../../src/modules/peer-sync/project-source';
 import {origin,passFixture,PassSource,sourceIssue} from './project-sync-pass';
 
 export const github={provider:'github',name:'Repository',baseUrl:'https://api.github.example',remoteProject:origin.id,
@@ -26,7 +26,7 @@ export class WritingSource extends PassSource {
     return this.issue(Number(issue.key.split('-')[1]));
   }
   async checkWriteAccess() {}
-  async writeBack(_project:SourceProject,issue:SourceIssueIdentity,patch:SourcePatch) {
+  async writeBack(_project:SourceProject,issue:SourceIssueIdentity,patch:SourcePatch,_revision?:string):Promise<SourceReceipt|void> {
     this.writes++;
     const failure=this.failWrite(issue.id,patch);
     if (failure) throw failure;
@@ -37,8 +37,9 @@ export class WritingSource extends PassSource {
   }
 }
 
-export async function twoWay(t:TestContext,count=1) {
-  const f=await passFixture(t,new WritingSource(count),github);
+export async function twoWay<S extends WritingSource=WritingSource>(t:TestContext,count=1,source=new WritingSource(count) as S,
+  prepare?:Parameters<typeof passFixture>[3]) {
+  const f=await passFixture(t,source,github,prepare);
   await f.start();
   await f.idle();
   assert.equal((await f.control('enable-writeback')).pass?.direction,'both');
@@ -50,9 +51,10 @@ export async function twoWay(t:TestContext,count=1) {
     SELECT h.old_value#>>'{}' AS field,h.new_value#>>'{}' AS winner FROM issue_history h JOIN issues i ON i.id=h.issue_id
     WHERE i.project_id=$1 AND h.field='peerSync.conflict' ORDER BY h.created_at`,[(await f.status())!.projectId])).rows;
   const patch=(path:string,body:object)=>f.request(f.admin,path,'PATCH',body).then(async res=>assert.equal(res.status,200,await res.text()));
-  const describe=async(text:string)=>{
-    const {descriptionVersion}=await (await f.request(f.admin,'/issues/SHOP-1')).json() as {descriptionVersion:number};
-    await patch('/issues/SHOP-1',{description:text,descriptionVersion});
+  const describe=async(text:string,number=1,changes:object={})=>{
+    const path='/issues/SHOP-'+number;
+    const {descriptionVersion}=await (await f.request(f.admin,path)).json() as {descriptionVersion:number};
+    await patch(path,{...changes,description:text,descriptionVersion});
   };
   const reported=async()=>(await f.db.pool.query(`SELECT FROM peer_project_reports r JOIN peer_project_passes p ON p.site_id=r.site_id
     WHERE p.source_site_id=$1 AND r.reason='writeback-failed'`,[f.site.id])).rowCount!>0;

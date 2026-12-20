@@ -5,7 +5,9 @@ import {CustomFieldDefinitions} from '../customfields';
 import type {SourceField} from './project-environment';
 import type {EnvironmentDestination,EnvironmentWriter} from './project-environment-write';
 import type {OptionLabels} from './project-environment-fields-options';
+import {settleUnlistedFields} from './project-environment-fields-unlisted';
 import {writeFieldValues} from './project-environment-fields-values';
+import {reportCatalogueGaps} from './project-environment-gaps';
 import {reportProblems} from './project-reports';
 import type {PeerSyncStore} from './sync-store';
 
@@ -22,9 +24,10 @@ export function fieldKind(field:SourceField):CustomFieldKind {
 }
 
 // External directory IDs cannot be written into a local user, group or project reference.
-// Preserve display names unless a native reference field was explicitly selected.
+// Preserve display names unless a native reference field was explicitly selected. Assignees are mapped people, and the
+// report names those without an account.
 function createdKind(field:SourceField):CustomFieldKind {
-  return ['people','groups','project'].includes(field.kind)?'textarea':fieldKind(field);
+  return field.service!=='assignees' && ['people','groups','project'].includes(field.kind)?'textarea':fieldKind(field);
 }
 
 async function originOf(client:PoolClient,siteId:string) {
@@ -76,12 +79,15 @@ async function saveField(tx:Transaction,actor:Actor,target:EnvironmentDestinatio
 }
 
 const catalog:NonNullable<EnvironmentWriter['catalog']>=async(tx,actor,target,env,store)=>{
+  await reportCatalogueGaps(tx,target,env);
+  await settleUnlistedFields(tx,target,env);
   if (!env.fields?.length) return;
   const fields=env.fields.filter(f=>f.readable!==false && f.service!=='rank' && f.service!=='sprint');
   const {client}=tx;
   const unverified=env.fields.filter(f=>f.unverified).map(f=>'field:'+f.id);
   await client.query("DELETE FROM peer_project_reports WHERE site_id=$1 AND reason='unverified-field' AND remote_id<>ALL($2)",[target.siteId,unverified]);
   await reportProblems(tx,target.siteId,unverified.map(id=>({id,reason:'unverified-field'})));
+  await client.query("DELETE FROM peer_project_reports WHERE site_id=$1 AND reason='incompatible-field'",[target.siteId]);
   const tenant=await originOf(client,target.sourceId??target.siteId);
   if (!tenant) return;
   // Serialize first discovery across independent transfers without locking other providers.
@@ -93,23 +99,26 @@ const catalog:NonNullable<EnvironmentWriter['catalog']>=async(tx,actor,target,en
   const {rows}=await client.query<CatalogRef & {name:string|null}>(`SELECT remote_id AS id,local_id AS local,baseline,d.name FROM peer_project_environment_refs r
     LEFT JOIN customfield_definitions d ON d.id=r.local_id WHERE r.kind='field' AND r.site_id=$1`,[target.siteId]);
   const refs=new Map(rows.map(r=>[r.id,r]));
-  const prepared:CatalogRef[]=[],problems:{id:string;reason:string}[]=[];
+  const prepared:CatalogRef[]=[],problems:{id:string;reason:string;values?:string[]}[]=[];
   const selected=target.mapping.fields??{};
   const skipped=Object.entries(selected).filter(([,v])=>v==='skip').map(([id])=>id);
-  if (skipped.length) await client.query("DELETE FROM peer_project_environment_refs WHERE site_id=$1 AND kind='field' AND remote_id=ANY($2)",[target.siteId,skipped]);
+  if (skipped.length) await client.query("DELETE FROM peer_project_environment_refs WHERE site_id=$1 AND kind='field' AND absence IS NULL AND remote_id=ANY($2)",[target.siteId,skipped]);
   const mapped=Object.values(selected).filter(v=>v!=='skip');
   if (new Set(mapped).size!==mapped.length) throw new ApiError(400,'INVALID_INPUT','Choose a different destination for each field');
   for (const field of fields) {
     const choice=Object.hasOwn(selected,field.id)?selected[field.id]:undefined;
-    if (field.kind==='unknown' && !field.service) problems.push({id:'field:'+field.id,reason:'unsupported-field'});
+    if (field.kind==='unknown' && !field.service && !field.unread) problems.push({id:'field:'+field.id,reason:'unsupported-field'});
     if (choice==='skip' || field.service==='estimate' && !choice) continue;
     const known=refs.get(field.id);
     if (known && !known.name && (!choice || choice===known.local)) {problems.push({id:field.id,reason:'conflict'});continue;}
     let local=choice??known?.local??existing[field.id];
     let owned=known && known.local===local?known.baseline.owned:Boolean(local && globalIds.get(field.id)===local);
     let name=known?.local===local && known?known.baseline.name:targets.find(t=>t.id===local)?.name??field.name;
-    if (choice && choice!==known?.local && !targets.some(t=>t.id===choice && t.kind===fieldKind(field)) && choice!==existing[field.id])
-      throw new ApiError(400,'INVALID_INPUT','Choose a compatible field');
+    // The choice was checked when it was made, unless the source had not named the field yet.
+    if (choice && choice!==known?.local && !targets.some(t=>t.id===choice && t.kind===fieldKind(field)) && choice!==existing[field.id]) {
+      problems.push({id:'field:'+field.id,reason:'incompatible-field',values:[field.name]});
+      continue;
+    }
     if (!local) {
       if (!(field.global?global:project) || field.global && globalIds.has(field.id)) {problems.push({id:field.id,reason:'unmapped'});continue;}
       const created=await saveField(tx,actor,target,field,store);

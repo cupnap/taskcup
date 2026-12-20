@@ -1,5 +1,6 @@
 import {z} from 'zod';
-import {siteOutbound,type OutboundOptions,type OutboundResponse} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
+import type {OutboundOptions,OutboundResponse} from '../../../core/outbound';
 import {rejectedRecord} from '../project-reports';
 import {SourceFailure,type RecordProblem} from '../project-source';
 import type {PeerSyncStore,StoredCredential,SyncSite} from '../sync-store';
@@ -17,7 +18,7 @@ export class RedmineTransport {
   private served?:number;
 
   private constructor(readonly site:SyncSite,store:PeerSyncStore,private readonly key:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
   }
 
   static connect(store:PeerSyncStore,site:SyncSite,credential:StoredCredential|undefined,signal:AbortSignal) {

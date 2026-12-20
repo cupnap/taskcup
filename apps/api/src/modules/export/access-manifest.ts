@@ -7,7 +7,7 @@ import type {ExportLayout, ExportRecord} from './service';
 export const exportAccessChanged = () =>
   new ApiError(409, 'EXPORT_ACCESS_CHANGED', 'Export access changed. Start a new export.');
 
-type FieldScope = {field_id: string; project_id: string; type_id: string; reference_project: string | null};
+type FieldScope = {field_id: string; project_id: string; type_id: string; reference_project: string | null; closed_at?: string | null};
 type WorklogScope = {id: string; project_id: string; restriction: string | null};
 export type ExportAccessManifest = {
   related?: string[];
@@ -37,10 +37,11 @@ export async function snapshotExportAccess(client: PoolClient, access: AccessSer
   const fields = customValues.length ? (await client.query<FieldScope>(`
     SELECT DISTINCT d.id AS field_id,i.project_id,i.type_id,CASE d.kind
       WHEN 'project' THEN v.text_value::uuid WHEN 'version' THEN i.project_id WHEN 'versions' THEN i.project_id
-    END AS reference_project
+    END AS reference_project,w.closed_at::text
     FROM jsonb_to_recordset($1::jsonb) selected(issue_id uuid,field_id uuid)
     JOIN issues i ON i.id=selected.issue_id JOIN customfield_definitions d ON d.id=selected.field_id
-    JOIN customfield_values v ON v.issue_id=i.id AND v.field_id=d.id`, [JSON.stringify(customValues)])).rows : [];
+    JOIN customfield_values v ON v.issue_id=i.id AND v.field_id=d.id
+    LEFT JOIN customfield_withdrawals w ON w.project_id=i.project_id AND w.field_id=d.id`, [JSON.stringify(customValues)])).rows : [];
 
   const logColumns = ['worklogAuthor', 'worklogDate', 'worklogComment'].filter(name => layout.names.includes(name));
   const worklogIssues = logColumns.length ? records.filter(({row}) => logColumns.some(name => hasValue(row[name])))
@@ -89,9 +90,10 @@ export async function checkExportManifest(client: PoolClient, access: AccessServ
     const result = await client.query(`
       WITH allowed AS MATERIALIZED (${scope.sql})
       SELECT FROM jsonb_to_recordset($${scope.values.length + 1}::jsonb)
-        f(field_id uuid,project_id uuid,type_id uuid,reference_project uuid)
+        f(field_id uuid,project_id uuid,type_id uuid,reference_project uuid,closed_at timestamptz)
       LEFT JOIN customfield_definitions d ON d.id=f.field_id
-      WHERE d.id IS NULL OR customfield_visible(d,f.project_id,f.type_id) IS NOT TRUE
+      LEFT JOIN customfield_withdrawals w ON w.project_id=f.project_id AND w.field_id=f.field_id
+      WHERE d.id IS NULL OR w.closed_at IS DISTINCT FROM f.closed_at OR customfield_visible(d,f.project_id,f.type_id) IS NOT TRUE
         OR (f.reference_project IS NOT NULL AND f.reference_project NOT IN (SELECT id FROM allowed)) LIMIT 1`,
     [...scope.values, JSON.stringify(fields)]);
     if (result.rowCount) throw exportAccessChanged();

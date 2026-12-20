@@ -311,6 +311,10 @@ export class BoardMoves {
         lockedIssues.set(item.id, issue);
         const allowed = await this.transitionPolicy.availableStatuses(issue, candidates.filter(({id}) => id !== issue.statusId),
           actor, client, {filterAppChoices:dropping.length===1 && !input.statusId});
+        const wanted = input.statusId ? [input.statusId] : [...desired];
+        const refusal = allowed.some(({id}) => wanted.includes(id)) ? undefined
+          : await this.transitionPolicy.closedRefusal(issue, wanted, actor, client);
+        if (refusal) throw refusal;
         availability.set(item.id, allowed);
         const allowedIds = new Set(allowed.map(({id}) => id));
         choices = choices.filter(({id}) => allowedIds.has(id));

@@ -8,6 +8,8 @@ import {reportProblems} from './project-reports';
 import type {PeerSyncStore} from './sync-store';
 import {releaseSprintMembers} from './project-environment-sprint-close';
 import {writeSprintEstimates} from './project-environment-sprint-estimates';
+import {siteZone,sprintsInZone} from './project-environment-sprint-days';
+import {reportSprintLevels} from './project-environment-sprint-levels';
 import {writeSprintRanks} from './project-environment-sprint-ranks';
 import './project-environment-sprint-display';
 import {writeSprintIntervals} from './project-environment-sprint-history';
@@ -17,7 +19,7 @@ type SprintSnapshot={name:string;goal:string;status:'active'|'planned'|'complete
 type Existing={remote:string;id:string;current:SprintSnapshot|null;baseline:SprintSnapshot|null;open:boolean;foreignMembers:boolean};
 
 function snapshot(input:SourceSprint):SprintSnapshot|null {
-  const started=input.state==='future'?null:input.startDate;
+  const started=input.state==='future'?null:input.openDate??input.startDate;
   const completed=input.state==='closed'?input.completeDate:null;
   if (!input.name.trim() || Array.from(input.name).length>120 || (input.state!=='future' && !started) || (input.state==='closed' && !completed)) return null;
   for (const date of [input.startDate,input.endDate,started,completed]) if (date && !Number.isFinite(Date.parse(date))) return null;
@@ -133,6 +135,13 @@ async function writeMemberships(tx:Transaction,target:EnvironmentDestination,row
         SELECT FROM observed o WHERE o.id=m.issue_id AND o.sprint=m.sprint_id)
     ) INSERT INTO board_imported_sprint_members(issue_id,sprint_id) SELECT id,sprint FROM observed ON CONFLICT DO NOTHING`,
     [target.siteId,JSON.stringify(memberships),eligible.map(r=>r.id)]);
+  // A sprint chosen in Taskcup stays; the finished sprints of the source are its history all the same. Jira pairs keep their own rules.
+  const planned=decisions.filter(row=>row.conflict).map(row=>row.id);
+  if (planned.length && target.writeback?.mode!=='pairs') await tx.client.query(`INSERT INTO board_imported_sprint_members(issue_id,sprint_id)
+    SELECT x.id,s.id FROM jsonb_to_recordset($2::jsonb) x(id uuid,ids text[])
+    JOIN peer_project_environment_refs r ON r.site_id=$1 AND r.kind='sprint' AND r.remote_id=ANY(x.ids)
+    JOIN board_sprints s ON s.id=r.local_id AND s.deleted_at IS NULL AND s.status='completed'
+    WHERE x.id=ANY($3::uuid[]) ON CONFLICT DO NOTHING`,[target.siteId,JSON.stringify(memberships),planned]);
   await reportProblems(tx,target.siteId,decisions.filter(r=>r.conflict || r.unknown).map(r=>({id:r.remote,reason:r.conflict?'conflict':'unmapped'})));
 }
 
@@ -142,12 +151,14 @@ export const sprintWriter:EnvironmentWriter={
     await writeSprintEstimates(tx,actor,target,rows,store);
     const items=rows.filter(({issue})=>issue.environment?.sprints!==undefined || issue.environment?.rank!==undefined || issue.environment?.sprintMemberships!==undefined);
     if (!items.length) return;
-    await writeCatalogue(tx,actor,target,items.flatMap(row=>row.issue.environment?.sprintDefinitions??[]),store,true);
+    const definitions=items.flatMap(row=>row.issue.environment?.sprintDefinitions??[]);
+    if (definitions.length) await writeCatalogue(tx,actor,target,sprintsInZone(definitions,await siteZone(tx.client)),store,true);
     const allowed=await store.access.can(actor,'board.rank',{projectId:target.projectId},tx.client,'write')?
       await store.access.workflowAllowedIssues(actor,'board.rank',target.projectId,items.map(i=>i.issueId),tx.client):new Set();
     const eligible=items.filter(i=>allowed.has(i.issueId));
     await reportProblems(tx,target.siteId,items.filter(i=>!allowed.has(i.issueId)).map(i=>({id:i.issue.id,reason:'unmapped'})));
     await writeMemberships(tx,target,eligible);
+    await reportSprintLevels(tx,target,eligible);
     await writeSprintRanks(tx,target,eligible);
     await writeSprintIntervals(tx,target,eligible);
   },

@@ -10,7 +10,7 @@ export function previewFields(fields:SourceField[],used:Map<string,number>,choic
     const service=field.service==='sprint'||field.service==='rank'||field.service==='estimate';
     const readable=field.readable!==false;
     const permitted=field.global?choices.global:choices.project;
-    const asText=['unknown','people','groups','project'].includes(field.kind);
+    const asText=field.service!=='assignees' && ['unknown','people','groups','project'].includes(field.kind);
     const action=!readable?'skip':service?'service':suggested?'map':permitted?(asText?'text':'create'):'skip';
     values.push({id:field.id,name:field.name,kind,used:used.get(field.id)??0,suggested,action,
       compatible:readable&&!service?Array.from(new Set([...targets.map(t=>t.id),...suggested?[suggested]:[]])):[],

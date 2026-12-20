@@ -4,6 +4,7 @@ import {recordIssueChanges, recordIssueChangesFrom, registerIssueExtension, type
 import {applicableFields, customFieldStorage, definitionColumns, fieldValueColumn} from './registry';
 import {pendingFieldTransfers, transferPending, transferRemovesScope, transferRemovesValue} from './transfer';
 import {fieldHistory, formatSnapshot, type SnapshotEntry} from './history';
+import {noteKnownValues, noteUnknownValues, type ValueKey} from './rule-fields';
 import {isRichFieldValue, validatedValue, type FieldValue} from './validation';
 import {evaluatePluginFieldValue} from './plugin-expressions';
 
@@ -126,6 +127,14 @@ async function moveProjectCustomFields(tx: Transaction, issues: readonly IssueSu
   return history;
 }
 
+// Removes stored values that are still the ones a transfer brought, and answers how many there were. Nobody knows them from then on.
+export async function removeTransferredFieldValues(client: IssueConnection, values: {issueId: string; fieldId: string; value: FieldValue}[]) {
+  const {rows} = await client.query<ValueKey>(`DELETE FROM customfield_values v USING jsonb_to_recordset($1::jsonb) x("issueId" uuid,"fieldId" uuid,value jsonb)
+    WHERE v.issue_id=x."issueId" AND v.field_id=x."fieldId" AND v.value=x.value RETURNING v.issue_id AS "issueId",v.field_id AS "fieldId"`,[JSON.stringify(values)]);
+  await noteUnknownValues(client,rows);
+  return rows.length;
+}
+
 export async function storeProjectFieldChanges(client: IssueConnection, changes: StoredChange[]) {
   const removed = changes.filter(change=>change.value===null).map(({issueId,field})=>({issueId,fieldId:field.id}));
   if (removed.length) await client.query(`DELETE FROM customfield_values v USING
@@ -170,6 +179,7 @@ async function saveValues(
       `SELECT d.*,v.value AS "storedValue" FROM customfield_values v
        JOIN (SELECT ${definitionColumns} FROM customfield_definitions) d ON d.id=v.field_id
        WHERE v.issue_id=$1 AND v.field_id=ANY($2::uuid[]) AND d.kind<>'hidden-switch'
+         AND NOT customfield_closed(d.id::text,$3)
          AND NOT EXISTS (SELECT FROM customfield_configuration_rules r WHERE r.field_id=d.id AND r.hidden
            AND r.configuration_id=customfield_configuration($3,$4))
        ORDER BY d.id FOR SHARE OF d`,
@@ -183,6 +193,8 @@ async function saveValues(
       fields.push(field);
     }
   }
+  // Who enters a value, or leaves it empty on purpose, vouches for it.
+  if (!creating) await noteKnownValues(tx.client, Object.keys(values).map(fieldId => ({issueId: issue.id, fieldId})));
   const transfers = batch?.transfers ?? await pendingFieldTransfers(tx.client, fields.map(({id}) => id));
   const before: SnapshotEntry[] = [];
   const after: SnapshotEntry[] = [];

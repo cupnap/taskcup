@@ -8,6 +8,7 @@ import { usePages, useResource } from '../../ui/hooks';
 import { Icon } from '../../ui/icon';
 import { IssueDialog } from '../issues/common';
 import { FieldEditor } from './editors';
+import { FieldDecision, type FieldDecisionKind } from './closed-field';
 import { DeleteFieldValues, FieldTransfers } from './transfers';
 import { PageControls, projectFields } from './values';
 
@@ -54,7 +55,7 @@ function Contexts({project,field,close,queued}: {project?: Project; field: Custo
   </IssueDialog>;
 }
 
-type Visibility = {reason: 'visible' | 'context' | 'hidden'};
+type Visibility = {reason: 'visible' | 'context' | 'hidden' | 'source'};
 function VisibilityHelp({project,field,close}: {project: Project; field: CustomFieldDefinition; close: () => void}) {
   const {t} = useText();
   const options = useResource<IssueOptions>('/projects/' + project.id + '/issue-options');
@@ -87,6 +88,7 @@ function Management({project}: {project?: Project}) {
   const [deleting,setDeleting] = useState<CustomFieldDefinition>();
   const [contexts,setContexts] = useState<CustomFieldDefinition>();
   const [visibility,setVisibility] = useState<CustomFieldDefinition>();
+  const [decision,setDecision] = useState<{kind: FieldDecisionKind; field: CustomFieldDefinition}>();
   const path = project ? projectFields(project.id) : '/custom-fields';
   const editable = !project || project.actions.includes('customfields.manage');
   const fields = usePages<CustomFieldDefinition>(editable && project ? path + '?manage=true' : path,version);
@@ -113,6 +115,8 @@ function Management({project}: {project?: Project}) {
           <strong>{field.name}</strong>
           <small>{pluginText(field.pluginType?.title, locale) ?? t(`customfields.kind.${field.kind}`)}</small>
           {field.description && <small>{field.description}</small>}
+          {field.sourceClosed && <small>{t('customfields.sourceClosed')}</small>}
+          {field.rulesUnconfirmed && <small>{t('customfields.rulesUnconfirmed')}</small>}
         </div>
         <small>{t(field.required ? 'customfields.required' : 'customfields.optional')}</small>
         <small>{t(field.ownerProjectId ? 'customfields.local' : 'customfields.global')}</small>
@@ -125,6 +129,10 @@ function Management({project}: {project?: Project}) {
             <button className="text-btn danger" type="button" aria-label={t('customfields.namedDelete',{name:field.name})}
               onClick={() => setDeleting(field)}>{t('issues.delete')}</button>
           </>}
+          {field.sourceClosed?.canShow && <button className="text-btn" type="button" aria-label={t('customfields.namedShowAgain',{name:field.name})}
+            onClick={() => setDecision({kind:'show-again',field})}>{t('customfields.showAgain')}</button>}
+          {field.rulesUnconfirmed && !field.sourceClosed && <button className="text-btn" type="button" aria-label={t('customfields.namedConfirmRules',{name:field.name})}
+            onClick={() => setDecision({kind:'confirm-rules',field})}>{t('customfields.confirmRules')}</button>}
           {project && editable && <button className="text-btn" type="button" aria-label={t('customfields.visibilityFor',{name:field.name})}
             onClick={() => setVisibility(field)}>{t('customfields.visibility')}</button>}
         </div>
@@ -135,6 +143,7 @@ function Management({project}: {project?: Project}) {
       done={() => {setEditor(undefined);reload();}} transferQueued={queued}/>}
     {contexts && <Contexts project={project} field={contexts} close={() => setContexts(undefined)} queued={queued}/>}
     {project && visibility && <VisibilityHelp project={project} field={visibility} close={() => setVisibility(undefined)}/>}
+    {decision && <FieldDecision {...decision} path={path} close={() => setDecision(undefined)} done={() => {setDecision(undefined);reload();}}/>}
     {deleting && <DeleteFieldValues path={path} fieldId={deleting.id} name={deleting.name}
       request={{operation:'delete-field'}} close={() => setDeleting(undefined)} queued={queued}/>}
   </section>;

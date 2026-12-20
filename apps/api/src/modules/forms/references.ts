@@ -3,13 +3,14 @@ import {idSchema,visibleFormFields,type Actor,type FormAnswers,type FormField,ty
 import {AccessService,ApiError,Database,visibleIssues,type Transaction} from '../../core';
 import {queryPage} from '../../core/pagination';
 import {BoardConfig,BoardSprints} from '../boards';
+import {closedFields} from '../customfields';
 import type {IssueConnection} from '../issues';
 import {readableFilterSharing} from '../query';
 import {formConflict,formInputError} from './fields';
 
 type Reference = Exclude<FormReferenceKind,'multigroup'>|'affectedServices';
 type Option = {value:string;label:string};
-type References = ReadonlyMap<Reference,ReadonlyMap<string,Option>>;
+type References = {choices:ReadonlyMap<Reference,ReadonlyMap<string,Option>>;closed:Pick<ReadonlySet<string>,'has'>};
 type Source = {sql:string;values:unknown[]};
 const displayOption=({value,label}:Option):Option=>({value,label:label.slice(0,120).replace(/\p{Cs}$/u,'')});
 
@@ -29,9 +30,19 @@ function pickedIds(answer:FormAnswers[string]|undefined) {
 
 export const unavailableFormChoice=()=>formInputError('An answer has the wrong type or an unavailable choice');
 
-export function scopedFormFields(fields:readonly FormField[],references:References):FormField[] {
+// A form neither shows nor asks for a field its source closed, nor what depends on the answer to it.
+function openFormFields(fields:readonly FormField[],closed:References['closed']) {
+  const open=new Set<string>();
+  return fields.filter(({id,mapping,condition})=>{
+    if ((typeof mapping==='object' && closed.has(mapping.customFieldId)) || (condition && !open.has(condition.fieldId))) return false;
+    open.add(id);
+    return true;
+  });
+}
+
+export function scopedFormFields(fields:readonly FormField[],{choices,closed}:References):FormField[] {
   const scoped=new Map<string,FormField>();
-  for (const field of fields) {
+  for (const field of openFormFields(fields,closed)) {
     if (field.condition) {
       const source=scoped.get(field.condition.fieldId);
       if (!source || (fieldReference(source) &&
@@ -42,7 +53,7 @@ export function scopedFormFields(fields:readonly FormField[],references:Referenc
       scoped.set(field.id,field);
       continue;
     }
-    const visible=references.get(kind);
+    const visible=choices.get(kind);
     const options=field.options.flatMap(({value})=>{
       const option=visible?.get(value);
       return option?[option]:[];
@@ -123,7 +134,12 @@ export class FormReferences {
     });
   }
 
-  async available(client:IssueConnection,actor:Actor,projectId:string,fields:readonly FormField[],typeId?:string,choose=false) {
+  private async closed(client:IssueConnection,projectId:string,fields:readonly FormField[]):Promise<References['closed']> {
+    return fields.some(({mapping})=>typeof mapping==='object') ? closedFields(client,projectId) : new Set<string>();
+  }
+
+  async available(client:IssueConnection,actor:Actor,projectId:string,fields:readonly FormField[],typeId?:string,
+    choose=false):Promise<References> {
     const requested=new Map<Reference,Set<string>>();
     for (const field of fields) {
       const kind=fieldReference(field);
@@ -140,7 +156,7 @@ export class FormReferences {
         WHERE value=ANY($${source.values.length+1}::uuid[])`,[...source.values,[...ids]]);
       result.set(kind,new Map(rows.map(row=>[row.value,displayOption(row)])));
     }
-    return result;
+    return {choices:result,closed:await this.closed(client,projectId,fields)};
   }
 
   async validateTemplate(client:IssueConnection,actor:Actor,projectId:string,typeId:string,fields:FormField[],authenticated:boolean) {
@@ -148,12 +164,14 @@ export class FormReferences {
     if (!references.length) return;
     if (!authenticated && references.some(field=>referenceKind(field.kind)))
       throw formInputError('Use directory, parent and sprint choices only on forms requiring sign-in');
-    const available=await this.available(client,actor,projectId,references,typeId,true);
-    if (references.some(field=>field.options.some(option=>!available.get(fieldReference(field)!)?.has(option.value))))
+    const {choices}=await this.available(client,actor,projectId,references,typeId,true);
+    if (references.some(field=>field.options.some(option=>!choices.get(fieldReference(field)!)?.has(option.value))))
       throw formInputError('A form reference is unavailable in this project');
   }
 
-  async templateFields(client:IssueConnection,actor:Actor,projectId:string,fields:FormField[],typeId?:string,choose=false) {
+  // Anybody may answer a form without an actor, and its choices are open to everybody.
+  async templateFields(client:IssueConnection,actor:Actor|null,projectId:string,fields:FormField[],typeId?:string,choose=false) {
+    if (!actor) return openFormFields(fields,await this.closed(client,projectId,fields));
     return scopedFormFields(fields,await this.available(client,actor,projectId,fields,typeId,choose));
   }
 
@@ -164,8 +182,8 @@ export class FormReferences {
       return ids.size ? [{...field,options:field.options.filter(option=>ids.has(option.value))}] : [];
     });
     if (!selected.length) return;
-    const available=await this.available(client,actor,projectId,selected,typeId,true);
-    if (selected.some(field=>pickedIds(answers[field.id]).some(id=>!available.get(fieldReference(field)!)?.has(id))))
+    const {choices}=await this.available(client,actor,projectId,selected,typeId,true);
+    if (selected.some(field=>pickedIds(answers[field.id]).some(id=>!choices.get(fieldReference(field)!)?.has(id))))
       throw unavailableFormChoice();
   }
 

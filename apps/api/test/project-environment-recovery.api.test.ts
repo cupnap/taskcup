@@ -92,7 +92,7 @@ test('a type installed in a legacy company project follows its source rename',as
   assert.equal(renamed.id,initial.id);
 });
 
-test('an unavailable issue page cannot partially publish its changed project environment',async t=>{
+test('an outage after a page of changes leaves the issue and its project environment from one reading',async t=>{
   const originalIssue=new PassSource(1).issue;
   const type={id:'return',name:'Intake'},status={id:'inspect',name:'Inspect goods',category:'in-progress' as const};
   const field={id:'dock',name:'Receiving dock',global:false,kind:'text' as const};
@@ -130,9 +130,11 @@ test('an unavailable issue page cannot partially publish its changed project env
   await f.wake();
   await until(async()=>(await f.passRow())?.last_problem==='retry'||undefined,'source outage was not observed');
   assert.equal(catalogueRead,true);
-  assert.deepEqual(await read(),before);
-  source.before=async()=>{};await f.wake();
-  const after=await until(async()=>{const row=await read();return row?.history===recorded?row:undefined;},'catch-up did not publish the revised history');
-  assert.deepEqual(after,{type:type.name,status:status.name,field:field.name,value:'D',sprint:sprint.name,
-    rank:'z',version:version.name,component:component.name,history:recorded});
+  const after={type:type.name,status:status.name,field:field.name,value:'D',sprint:sprint.name,
+    rank:'z',version:version.name,component:component.name,history:recorded};
+  assert.deepEqual(await read(),after,'the page was stored with the catalogue read after it');
+  source.before=async()=>{};
+  await f.wake();
+  await f.idle();
+  assert.deepEqual(await read(),after);
 });

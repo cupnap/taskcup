@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { SiteProjectArchive } from '@taskcup/shared';
 import { useText } from '../../i18n';
 import { Notice } from '../../ui/components';
-import { useTask } from '../../ui/hooks';
+import { useResource, useTask } from '../../ui/hooks';
 import { Icon } from '../../ui/icon';
 import { downloadProjectArchive } from './project-download';
 
 export function ProjectArchiveExport({path}:{path:string}) {
   const {t} = useText();
   const task = useTask();
+  const {data} = useResource<{closedFields?:string[]}>(path+'/configuration-state');
   const [mode,setMode] = useState<SiteProjectArchive['mode']>('project');
   const controller = useRef<AbortController|null>(null);
   const retry = useRef<HTMLButtonElement>(null);
@@ -31,6 +32,7 @@ export function ProjectArchiveExport({path}:{path:string}) {
   return <section className="panel site-export-panel" aria-labelledby="project-export">
     <h3 id="project-export">{t('site-export.projectExport')}</h3>
     <p className="muted">{t('site-export.projectExportHelp')}</p>
+    {data?.closedFields && <p className="notice">{t('customfields.closedInCopy',{fields:data.closedFields.join(', ')})}</p>}
     <div className="button-row">
       <button ref={project} type="button" className="btn" aria-disabled={task.busy} onClick={()=>start('project')}>
         <Icon name="download"/>{t('site-export.exportProject')}

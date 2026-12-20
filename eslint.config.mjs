@@ -1,6 +1,8 @@
 import tseslint from 'typescript-eslint';
 import { zodPrototypeKeys } from './docker/zod-prototype-keys.mjs';
+import { sourceAssignees } from './docker/source-assignees.mjs';
 import { sourceEnums } from './docker/source-enums.mjs';
+import { sourceLabels } from './docker/source-labels.mjs';
 import { displayValues } from './docker/display-values.mjs';
 import { outboundClient } from './docker/outbound-client.mjs';
 import { filePicker } from './docker/file-picker.mjs';
@@ -93,8 +95,12 @@ export default [
   },
   {
     files:['apps/api/src/modules/peer-sync/providers/**/*.ts'],
-    plugins:{sources:{rules:{enums:sourceEnums}}},
-    rules:{'sources/enums':'error'},
+    plugins:{sources:{rules:{enums:sourceEnums,labels:sourceLabels,assignees:sourceAssignees}}},
+    rules:{'sources/enums':'error','sources/labels':'error','sources/assignees':'error'},
+  },
+  {
+    files:['apps/api/src/modules/peer-sync/providers/jira-*.ts'],
+    rules:{'sources/labels':'off'},
   },
   {
     files:['apps/api/src/**/*.ts'],

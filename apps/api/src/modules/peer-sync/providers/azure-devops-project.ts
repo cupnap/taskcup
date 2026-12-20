@@ -1,6 +1,6 @@
 import type {ProjectSource} from '../project-source';
 import type {PeerSyncStore,StoredCredential,SyncSite} from '../sync-store';
-import {readAzureAttachment} from './azure-devops-attachments';
+import {goneAzureFiles,readAzureAttachment,shownAzureFiles} from './azure-devops-attachments';
 import {azureDetails,azureHiddenDetailIds} from './azure-devops-details';
 import {azureEnvironment} from './azure-devops-environment';
 import {AzureDevOpsClient} from './azure-devops-http';
@@ -23,9 +23,11 @@ export async function connectAzureDevOpsProjectSource(store:PeerSyncStore,site:S
     changes:(project,cursor,context)=>searchWorkItems(client,project,cursor,context,true),
     readIssues:(project,issues,context)=>readWorkItemIssues(client,project,issues,context),
     readIssue:(project,issue,context)=>readWorkItemIssue(client,project,issue,context),
-    writeBack:(project,issue,patch)=>writeAzureWorkItem(client,project,issue,patch),
+    writeBack:(project,issue,patch,revision)=>writeAzureWorkItem(client,project,issue,patch,revision),
     details:(project,issue,kind,cursor,context)=>azureDetails(client,project,issue,kind,cursor,context),
     hiddenDetailIds:(project,issue,kind,ids)=>azureHiddenDetailIds(client,project,issue,kind,ids),
+    shownFiles:(project,issue,cursor)=>shownAzureFiles(client,project,issue,cursor),
+    goneFiles:(project,issue,page,files)=>goneAzureFiles(client,project,issue,page,files),
     people:(project,cursor)=>workItemPeople(client,project,cursor),
     attachment:(project,issue,id,maxBytes,onReference)=>readAzureAttachment(client,project,issue,id,maxBytes,onReference),
   };

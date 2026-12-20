@@ -851,7 +851,7 @@ export class QueryService {
         return {columnSortNames: await this.columnSortNames(client, reader, catalog, q, audience)};
       }
       if (!fieldName) {
-        const fields = [...catalog.values()].map((f) => ({
+        const fields = [...catalog.values()].filter((f) => !f.quoted || !f.closed).map((f) => ({
           name: f.name,
           operators: queryFieldOperators(f),
           ...(f.completionFunctions && {completionFunctions: f.completionFunctions}),

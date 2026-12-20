@@ -1,12 +1,13 @@
 import {writeRecords} from './project-records';
 import {rejectedRecord,reportProblems} from './project-reports';
 import {Inject,Injectable} from '@nestjs/common';
-import {issueRemoteLinkInputSchema,type Actor} from '@taskcup/shared';
+import {supportsPeerPairs,type Actor} from '@taskcup/shared';
 import {ApiError,type Transaction} from '../../core';
-import {RemoteLinks} from '../issue-extras';
 import {IssueLinks} from '../issues';
 import type {ProjectDestination} from './project-batch';
 import type {SourceIssue,SourceIssueIdentity} from './project-source';
+import {ProjectParentLinks,type ParentChange,type UnchangedIssue} from './project-parent-links';
+import {closesCycle,forgetCycle,recheckCycles,reportCycle} from './project-link-cycles';
 
 function relatedProject(owner:string,candidate:string) {
   return `${candidate}.site_id=${owner}.site_id OR (${candidate}.source_site_id IS NOT NULL AND (
@@ -18,12 +19,12 @@ function relatedProject(owner:string,candidate:string) {
 }
 
 function endpoint(issue:string,owner:string) {
-  return `SELECT p.key||'-'||i.number AS key
+  return `SELECT i.id,p.key||'-'||i.number AS key
     FROM peer_project_passes candidate
     CROSS JOIN LATERAL (SELECT b.issue_id FROM peer_sync_bindings b
-      WHERE b.site_id=candidate.site_id AND b.remote_id=${issue} AND b.state='synced' LIMIT 1) b
+      WHERE b.site_id=candidate.site_id AND b.remote_id=${issue} AND (b.state='synced' OR b.state='field-conflict' AND b.baseline?'held') LIMIT 1) b
     JOIN peer_sites s ON s.id=candidate.site_id JOIN projects p ON p.id=s.project_id
-    CROSS JOIN LATERAL (SELECT i.number,i.project_id,i.deleted_at,i.archived_at,i.security_level_id
+    CROSS JOIN LATERAL (SELECT i.id,i.number,i.project_id,i.deleted_at,i.archived_at,i.security_level_id
       FROM issues i WHERE i.id=b.issue_id LIMIT 1) i
     WHERE i.project_id=p.id AND i.deleted_at IS NULL AND i.archived_at IS NULL
       AND i.security_level_id IS NULL AND NOT p.archived
@@ -31,7 +32,8 @@ function endpoint(issue:string,owner:string) {
     ORDER BY (candidate.site_id=${owner}.site_id) DESC,candidate.site_id LIMIT 1`;
 }
 
-type PendingLink={siteId:string;source:string;target:string;fromKey:string|null;toKey:string|null;kind:string;withdrawing:boolean;link:string|null};
+type PendingLink={siteId:string;provider:string;source:string;target:string;fromId:string|null;fromKey:string|null;toId:string|null;toKey:string|null;
+  kind:string;withdrawing:boolean;link:string|null};
 
 type Available=Extract<SourceIssue,{availability:'available'}>;
 export async function stageProjectRelations(tx:Transaction,target:Pick<ProjectDestination,'siteId'>,issues:Available[]) {
@@ -63,34 +65,10 @@ export async function stageProjectRelations(tx:Transaction,target:Pick<ProjectDe
 
 @Injectable()
 export class ProjectRelations {
-  constructor(@Inject(IssueLinks) private readonly links:IssueLinks,@Inject(RemoteLinks) private readonly remote:RemoteLinks) {}
+  constructor(@Inject(IssueLinks) private readonly links:IssueLinks,@Inject(ProjectParentLinks) private readonly parents:ProjectParentLinks) {}
 
-  async externalParents(tx:Transaction,actor:Actor,target:ProjectDestination,
-    saved:{issueId:string;issue:SourceIssueIdentity;fresh:boolean;externalParent?:string}[]) {
-    const candidates=saved.filter(row=>row.externalParent || !row.fresh);
-    if (!candidates.length) return;
-    // One import-owned link per local issue. Reparenting must never remove a manually added link to the same URL.
-    const globalId='peer-project-parent:'+target.siteId;
-    const {rows}=await tx.client.query<{id:string;key:string;base:string;link:string|null}>(`
-      SELECT i.id,p.key||'-'||i.number AS key,s.base_url AS base,l.id AS link FROM issues i
-      JOIN projects p ON p.id=i.project_id JOIN peer_sites s ON s.id=$1 AND s.project_id=p.id
-      LEFT JOIN issue_remote_links l ON l.issue_id=i.id AND l.global_id=$3 WHERE i.id=ANY($2)`,
-    [target.siteId,candidates.map(row=>row.issueId),globalId]);
-    const local=new Map(rows.map(row=>[row.id,row]));
-    const changed=candidates.filter(row=>row.externalParent || local.get(row.issueId)?.link);
-    await writeRecords(tx,changed,async group=>{
-      for (const {issueId,externalParent} of group) {
-        const {key,base,link}=local.get(issueId)!;
-        if (externalParent) {
-          const title=externalParent.length<=255?externalParent:externalParent.slice(0,113)+'…'+externalParent.slice(-141);
-          await this.remote.upsert(actor,key,issueRemoteLinkInputSchema.parse({globalId,relationship:'Parent',
-            object:{title,url:new URL('/browse/'+encodeURIComponent(externalParent),base).href}}));
-        } else if (link) await this.remote.remove(actor,key,{id:link});
-      }
-      return group.length;
-    },({issue},error)=>reportProblems(tx,target.siteId,[
-      {...rejectedRecord(issue.id,error,JSON.stringify([issue.id,'link','parent'])),issueId:issue.id,issueKey:issue.key},
-    ]));
+  writeParentLinks(tx:Transaction,actor:Actor,target:ProjectDestination,saved:ParentChange[],unchanged:UnchangedIssue[]) {
+    return this.parents.write(tx,actor,target,saved,unchanged);
   }
 
   async readyChildren(tx:Transaction,target:ProjectDestination,limit=50) {
@@ -111,9 +89,9 @@ export class ProjectRelations {
           ORDER BY remote_from,remote_to,link_type LIMIT 50 FOR UPDATE OF e SKIP LOCKED
         ) e ORDER BY (e.site_id=$1) DESC,e.site_id,remote_from,remote_to,link_type LIMIT 50
       )
-      SELECT e.site_id AS "siteId",e.remote_from AS source,e.remote_to AS target,a.key AS "fromKey",b.key AS "toKey",
+      SELECT e.site_id AS "siteId",s.provider,e.remote_from AS source,e.remote_to AS target,a.id AS "fromId",a.key AS "fromKey",b.id AS "toId",b.key AS "toKey",
         e.link_type AS kind,e.withdrawing,e.local_link AS link
-      FROM ready_edges e JOIN peer_project_passes owner ON owner.site_id=e.site_id
+      FROM ready_edges e JOIN peer_project_passes owner ON owner.site_id=e.site_id JOIN peer_sites s ON s.id=e.site_id
       LEFT JOIN LATERAL (${endpoint('e.remote_from','owner')}) a ON true
       LEFT JOIN LATERAL (${endpoint('e.remote_to','owner')}) b ON true`,[target.siteId,ownSiteOnly]);
     return writeRecords(tx,rows,group=>this.applyLinks(tx,actor,group),async(edge,error)=>{
@@ -139,6 +117,8 @@ export class ProjectRelations {
           continue;
         }
         await tx.client.query('DELETE FROM peer_project_links WHERE site_id=$1 AND remote_from=$2 AND remote_to=$3 AND link_type=$4',identity);
+        await forgetCycle(tx,edge);
+        await recheckCycles(tx,edge.siteId);
         continue;
       }
       if (!edge.fromKey || !edge.toKey) {
@@ -151,6 +131,18 @@ export class ProjectRelations {
       catch (error) {
         if (!(error instanceof ApiError) || error.getStatus()!==404) throw error;
         await reportProblems(tx,edge.siteId,[{id:edge.source,reason:'unsupported-link'}]);
+      }
+      const checked=type==='blocks' && !supportsPeerPairs(edge.provider),circular=checked && await closesCycle(tx,edge.fromId!,edge.toId!);
+      if (circular) {
+        type='relates';
+        await reportCycle(tx,edge,edge.toKey);
+      } else if (checked || edge.link) await forgetCycle(tx,edge);
+      if (edge.link) {
+        if (circular) {
+          await tx.client.query('UPDATE peer_project_links SET ready=false WHERE site_id=$1 AND remote_from=$2 AND remote_to=$3 AND link_type=$4',identity);
+          continue;
+        }
+        await this.links.remove(actor,edge.fromKey,edge.link);
       }
       let localId:string|null=null;
       if (type) try {

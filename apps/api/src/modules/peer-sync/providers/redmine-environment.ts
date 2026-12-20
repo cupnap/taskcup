@@ -78,7 +78,9 @@ export async function redmineFieldsUnmarked(transport:RedmineTransport,project:S
 }
 
 export async function refreshRedmineClassification(transport:RedmineTransport,project:SourceProject,current:SourceEnvironment) {
-  const next=await classification(transport,await projectCatalogue(transport,project));
-  if (canonicalJson(next)===canonicalJson({types:current.types,statuses:current.statuses})) return;
+  // A field closed for some roles changes no issue, so its definition is read without waiting for one.
+  const catalogue=await projectCatalogue(transport,project);
+  const next={...await classification(transport,catalogue),fields:await fields(transport,project,catalogue)};
+  if (canonicalJson(next)===canonicalJson({types:current.types,statuses:current.statuses,fields:current.fields})) return;
   return {...current,...next};
 }

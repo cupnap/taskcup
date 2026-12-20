@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {siteOutbound} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
 import {SourceFailure,type SourcePerson} from '../project-source';
 import type {PeerSyncStore,SyncSite} from '../sync-store';
 import {checkStatus,invalid,read} from './source-http';
@@ -40,7 +40,7 @@ export class YouTrackClient {
   served?:number;
 
   constructor(store:PeerSyncStore,site:SyncSite,private readonly token:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.base=new URL(site.baseUrl.replace(/\/?$/u,'/'));
   }
 

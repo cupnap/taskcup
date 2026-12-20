@@ -7,6 +7,7 @@ import type {PeerSyncStore} from './sync-store';
 import {stageProjectHistory} from './project-history';
 import {readQueuedIssue} from './project-issue-reading';
 import {writeRecords} from './project-records';
+import {queueRepeatedReads} from './project-placements';
 import {rejectedRecord,reportProblems} from './project-reports';
 import {snapshotMembers} from './project-snapshot';
 import {SourceFailure,type ProjectSource,type SourceIssue,type SourceIssueIdentity,type SourceProject,type SourceRenderContext} from './project-source';
@@ -27,6 +28,13 @@ export async function rememberKeyConflicts(tx:Transaction,siteId:string,source:S
   const waiting=new Set([...blocked.map(issue=>issue.id),...requeued]);
   const resolved=source.filter(issue=>!waiting.has(issue.id)).map(issue=>issue.id);
   if (resolved.length) await tx.client.query('DELETE FROM peer_project_issue_retries WHERE site_id=$1 AND remote_id=ANY($2)',[siteId,resolved]);
+}
+
+// Issues whose source answered only in part: what is missing keeps its values until a later read brings it.
+export async function queueUnreadIssues(tx:Transaction,siteId:string,source:SourceIssue[]) {
+  const issues=source.flatMap(issue=>issue.availability==='available' && issue.environment?.reread?[{id:issue.id,key:issue.key}]:[]);
+  await queueRepeatedReads(tx,siteId,issues);
+  return issues.map(issue=>issue.id);
 }
 
 export async function retryMissingSnapshotMembers(tx:Transaction,siteId:string) {
@@ -95,7 +103,7 @@ export async function advanceIssueRetries(store:PeerSyncStore,batch:ProjectBatch
   for (const row of rows) if (row.owner && !requested.has(row.owner)) requested.set(row.owner,{id:row.owner,key:row.key});
   const selected=rows.filter(row=>row.selected),ids=selected.map(row=>row.id);
   const pageIds=new Set([...ids,...selected.flatMap(row=>row.owner?[row.owner]:[])]);
-  const verified=(await readCurrent(source,job.project,[...requested.values()],context)).filter(issue=>requested.has(issue.id));
+  const verified=(await readCurrent(source,job.project,[...requested.values()],{...context,repeated:true})).filter(issue=>requested.has(issue.id));
   const current=verified.filter(issue=>pageIds.has(issue.id)),seen=new Set(current.map(issue=>issue.id));
   await commit(async(tx,actor)=>{
     await tx.client.query('UPDATE peer_project_issue_retries SET ready=false WHERE site_id=$1 AND remote_id=ANY($2)',[job.siteId,ids]);

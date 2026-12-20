@@ -1,5 +1,7 @@
+import {replyJson} from './writeback-text';
 import {z} from 'zod';
-import {siteOutbound,type OutboundOptions,type OutboundResponse} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
+import type {OutboundOptions,OutboundResponse} from '../../../core/outbound';
 import {SourceFailure} from '../project-source';
 import type {PeerSyncStore,StoredCredential,SyncSite} from '../sync-store';
 import {checkStatus,invalid,read} from './source-http';
@@ -32,7 +34,7 @@ export class TrelloClient {
 
   private constructor(store:PeerSyncStore,readonly site:SyncSite,private readonly token:string,private readonly authorization:string,
     private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.api=site.baseUrl+'/1';
   }
 
@@ -67,7 +69,7 @@ export class TrelloClient {
   }
 
   // Trello answers 401 both for a revoked token and for a write the token may not make. A readable board tells them apart.
-  async write(board:string,path:string,body:Record<string,unknown>) {
+  async write(board:string,path:string,body:Record<string,unknown>):Promise<unknown> {
     const reply=await this.outbound.request(this.api+path,this.options({method:'PUT',headers:{'content-type':'application/json'},
       body:JSON.stringify(body),maxResponseBytes:16*1024*1024}));
     if (reply.status===401 || reply.status===403) {
@@ -76,6 +78,7 @@ export class TrelloClient {
       trelloStatus(probe);
     }
     trelloStatus(reply);
+    return replyJson(reply.body);
   }
 
   async download(path:string,maxResponseBytes:number) {

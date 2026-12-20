@@ -3,28 +3,30 @@ import {z} from 'zod';
 import {parseRecords} from '../project-records';
 import {SourceFailure,type RecordProblem,type SourceCheckpoint,type SourceIssue,type SourceIssueIdentity,type SourcePerson,type SourceRenderContext} from '../project-source';
 import {itemType,subitemPrefix,subitemType,type MondayBoard} from './monday-board';
-import {mondayRoles,type MondayBoardLayout,type MondayRoles} from './monday-columns';
+import {labels as columnLabels,mondayLayout,type MondayBoardLayout,type MondayRoles} from './monday-columns';
 import type {MondayClient} from './monday-http';
 import {mondayItemKey} from './monday-keys';
-import {item,itemFields,mondayId,readFields,readItem,type MondayItem,type MondayValue} from './monday-shapes';
+import {item,itemFields,mondayId,readFields,readItem,subitem as childItem,topParent,type MondayItem,type MondayValue} from './monday-shapes';
 import {dateValue,longText,mondayFieldValues,person,personIds,plainText,statusLabel,tagNames,type People} from './monday-values';
 import {mondayPeople} from './monday-people';
+import {customFields,shareAssignees} from './source-assignees';
 import {invalid,read} from './source-http';
+import {mergeState} from './writeback-text';
+import {sourceLabels} from './source-labels';
+import {nestedUnder} from './source-nesting';
 
 const pageSize=25;
 // Items are checked one by one: one the schema rejects is reported without holding back the rest of the board.
 const page=z.object({cursor:z.string().min(1).max(8192).nullable(),items:z.array(z.unknown()).max(pageSize)});
-const parentItem=item.extend({subitems:z.array(z.unknown()).nullish()});
-const childItem=item.omit({subitems:true});
 const first=z.object({boards:z.array(z.object({items_page:page}).nullable()).max(1)});
 const next=z.object({next_items_page:page});
 const token=z.object({board:mondayId,cursor:z.string().min(1).max(8192)}).strict();
 
 function layoutFor(board:MondayBoard,values:readonly MondayValue[],subitem:boolean):MondayBoardLayout {
-  if (!subitem) return board.main;
+  if (!subitem || board.multiLevel) return board.main;
   if (board.sub) return board.sub;
   const columns=values.map(value=>({id:value.id,title:'',type:value.type}));
-  return {columns,roles:mondayRoles(columns),prefix:subitemPrefix};
+  return mondayLayout(columns,subitemPrefix);
 }
 
 function title(name:string,id:string) {
@@ -38,28 +40,41 @@ function latest(...times:(string|null|undefined)[]) {
   return new Date(Math.max(...times.flatMap(time=>time?[Date.parse(time)]:[]))).toISOString();
 }
 
+const readRoles=[['status','status'],['priority','priority'],['assignee','assignee'],['labels','labels'],['description','description'],
+  ['dueDate','due']] as const;
+
 export function renderMondayItem(row:MondayItem,board:MondayBoard,people:People,context:SourceRenderContext):SourceIssue {
-  const subitem=row.parent!==undefined;
+  const {parent}=row,subitem=parent!==undefined;
   const layout=layoutFor(board,row.column_values,subitem);
   const values=new Map(row.column_values.map(value=>[value.id,value]));
   const role=(name:keyof MondayRoles)=>{const id=layout.roles[name];return id?values.get(id):undefined;};
-  const status=statusLabel(role('status')),priority=statusLabel(role('priority'));
-  const assignee=personIds(role('assignee'))[0];
+  const labelled=(name:'status'|'priority')=>statusLabel(role(name),
+    columnLabels(layout.columns.find(column=>column.id===layout.roles[name])).map(({id,label})=>({id:String(id),name:label})));
+  const labels={status:labelled('status'),priority:labelled('priority')};
+  const unread=readRoles.filter(([name,role])=>layout.roles[role]!==undefined && (!values.has(layout.roles[role]) ||
+    (name==='status' || name==='priority') && labels[name]==='unread')).map(([name])=>name);
+  const status=labels.status==='unread'?undefined:labels.status,priority=labels.priority==='unread'?undefined:labels.priority;
+  const {assignee,others}=shareAssignees(personIds(role('assignee')).map(id=>person(id,people)));
   const described=role('description');
   const participants=new Map<string,SourcePerson>();
   if (row.creator) participants.set(row.creator.id,row.creator);
   for (const value of row.column_values) for (const id of personIds(value)) participants.set(id,person(id,people));
-  const key=(id:string)=>mondayItemKey(context.projectKey,id);
+  const {due,description}=layout.roles;
+  const places={...due&&{dueDate:layout.prefix+due},...description&&{description:layout.prefix+description}};
+  const automatic={dueDate:layout.choices.find(column=>column.role==='dueDate')?.automatic??'',description:places.description??''};
+  const identity=(id:string)=>({id,key:mondayItemKey(context.projectKey,id)});
   const fields=context.environment?.fields;
-  return {id:row.id,key:key(row.id),availability:'available',numbering:'sequential',title:title(row.name,row.id),
-    description:described?plainText(longText(described)):{text:'',document:emptyDocument(),warnings:[]},
+  return {...identity(row.id),availability:'available',numbering:'sequential',title:title(row.name,row.id),
+    description:{...described?plainText(longText(described)):{text:'',document:emptyDocument()},warnings:[],plain:true},
     created:new Date(row.created_at).toISOString(),updated:latest(row.created_at,row.updated_at,...row.updates.map(update=>update.updated_at)),
-    author:row.creator??null,creator:row.creator??null,assignee:assignee?person(assignee,people):null,
-    type:subitem?subitemType:itemType,status:status?{id:layout.prefix+status.id,name:status.name}:{id:layout.prefix+'none',name:'No status'},
-    priority:priority??null,parent:row.parent?{id:row.parent,key:key(row.parent)}:null,labels:tagNames(role('labels')),
-    ...layout.roles.due?{dueDate:dateValue(role('due'))??null}:{},
-    comments:row.updates.length,attachments:row.assets.length,worklogs:0,links:[],participants:[...participants.values()],
-    ...fields && {environment:{fields:mondayFieldValues(fields,row.column_values,people,layout.prefix,subitem?undefined:row.group)}}};
+    author:row.creator??null,creator:row.creator??null,assignee,
+    type:subitem?subitemType:itemType,status:status?{id:layout.labels.status+status.id,name:status.name}:{id:layout.prefix+'none',name:'No status'},
+    priority:priority?{id:layout.labels.priority+priority.id,name:priority.name}:null,...sourceLabels(tagNames(role('labels'))),
+    ...parent?nestedUnder(identity(parent.id),identity(parent.direct),[]):{parent:null,links:[]},
+    ...due&&values.has(due)&&{dueDate:dateValue(role('due'))??null},...unread.length&&{unread},...Object.keys(places).length&&{places},automatic,
+    comments:row.updates.length,attachments:row.assets.length,worklogs:0,participants:[...participants.values()],
+    ...mergeState(context,{markup:'plain',text:described?longText(described):''}),
+    ...fields && {environment:{...mondayFieldValues(customFields(fields),row.column_values,people,layout.prefix,subitem?undefined:row.group),...others}}};
 }
 
 async function renderPage(client:MondayClient,board:MondayBoard,rows:MondayItem[],context:SourceRenderContext) {
@@ -72,10 +87,13 @@ async function renderPage(client:MondayClient,board:MondayBoard,rows:MondayItem[
 
 function pageRows(raw:unknown[]) {
   const rows:MondayItem[]=[],problems:RecordProblem[]=[];
-  const parents=parseRecords(raw,value=>read(parentItem,value));
+  const parents=parseRecords(raw,value=>read(item,value));
   problems.push(...parents.problems);
   for (const {subitems,...parent} of parents.items) {
-    const children=parseRecords(subitems??[],value=>({...read(childItem,value),parent:parent.id}));
+    const children=parseRecords(subitems??[],value=>{
+      const {parent_item,...child}=read(childItem,value);
+      return {...child,parent:{id:parent.id,direct:parent_item?.id??parent.id}};
+    });
     problems.push(...children.problems);
     rows.push(parent,...children.items.sort(byCreation));
   }
@@ -117,9 +135,10 @@ export async function readMondayItem(client:MondayClient,board:MondayBoard,issue
   }`,{ids:[id]});
   const found=data.items[0];
   if (!found || found.id!==id || (found.state && found.state!=='active')) throw new SourceFailure('unavailable');
-  const own=found.board?.id===board.id,child=found.parent_item?.board?.id===board.id;
-  if (!own && !child) throw new SourceFailure('unavailable');
-  const [rendered]=(await renderPage(client,board,[{...found,...child && !own && {parent:found.parent_item!.id}}],context)).items;
+  const {parent_item,...row}=found;
+  const child=parent_item?.board?.id===board.id;
+  if (found.board?.id!==board.id && !child) throw new SourceFailure('unavailable');
+  const [rendered]=(await renderPage(client,board,[{...row,...child && {parent:topParent(parent_item)}}],context)).items;
   if (!rendered) throw invalid();
   return rendered;
 }

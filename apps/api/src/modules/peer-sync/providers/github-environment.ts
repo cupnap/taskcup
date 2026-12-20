@@ -3,8 +3,9 @@ import type {SourceEnvironment,SourceStatus,SourceType,SourceVersion} from '../p
 import {SourceFailure,type SourceProject} from '../project-source';
 import {checkGitHubStatus,githubPageSize,type GitHubClient} from './github-http';
 import {epicType,issueTypeId,plainIssueType,subIssueType} from './github-hierarchy';
-import {githubProjectFields} from './github-project-fields';
+import {githubProjectEnvironment} from './github-project-fields';
 import {issueTypeShape,milestoneShape,type GitHubIssue} from './github-shapes';
+import {otherAssigneesField} from './source-assignees';
 import {read} from './source-http';
 
 export const githubStatuses:SourceStatus[]=[
@@ -56,6 +57,7 @@ async function milestones(client:GitHubClient,path:string):Promise<SourceVersion
 export async function githubEnvironment(client:GitHubClient,project:SourceProject):Promise<SourceEnvironment> {
   const repo=await client.repository(project);
   const types=await organizationTypes(client,repo.owner);
+  const {fields,...projects}=await githubProjectEnvironment(client,repo);
   return {statuses:githubStatuses,types:[epicType,plainIssueType,...types,subIssueType],
-    versions:await milestones(client,repo.path),fields:await githubProjectFields(client,repo)};
+    versions:await milestones(client,repo.path),fields:[otherAssigneesField,...fields],...projects};
 }

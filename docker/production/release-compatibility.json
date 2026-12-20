@@ -45,7 +45,17 @@
     "4407_core_outbox_notify.sql": "expand",
     "4408_demo_visits.sql": "expand",
     "4409_demo_visit_activity.sql": "expand",
-    "4410_issue_config_stock_type_icons.sql": "expand"
+    "4410_issue_config_stock_type_icons.sql": "expand",
+    "4601_peer_sync_detail_recovery.sql": "expand",
+    "4610_customfields_withdrawals.sql": "expand",
+    "4611_peer_sync_field_absences.sql": "expand",
+    "4612_boards_withdrawn_sprints.sql": "expand",
+    "4620_peer_sync_report_values.sql": "expand",
+    "4621_peer_sync_web_links.sql": "expand",
+    "4622_peer_sync_cutover_pages.sql": "expand",
+    "4623_peer_sync_parent_links.sql": "expand",
+    "4624_peer_sync_external_people.sql": "expand",
+    "4632_peer_sync_polling.sql": "expand"
   },
   "supersededMigrations": [
     "3804_jira_compat_issue_updated_order_concurrent.sql",

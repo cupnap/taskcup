@@ -1,4 +1,9 @@
 import type {Database,Transaction} from '../../core';
+import type {ProjectDestination} from './project-batch';
+
+export const sourceWrites=(target:ProjectDestination)=>target.direction==='both' && target.writeback?.mode==='source';
+// Pair synchronization owns both issue fields and public details. Source writeback owns only selected fields.
+export const pairsManage=(target:ProjectDestination)=>target.direction==='both' && !sourceWrites(target);
 
 // Existing manually paired sites have no project pass.
 export const pairWritesAllowed=(site:string)=>`NOT EXISTS(SELECT FROM peer_project_passes pass
@@ -23,12 +28,23 @@ export const withheld='(i.deleted_at IS NOT NULL OR i.archived_at IS NOT NULL OR
 export const untilOpen="'9999-12-31Z'::timestamptz";
 
 // A change of access is not an edit of the issue, so an edit made while the issue was closed gets its turn here.
+// A turn that still saw the issue closed may be setting a due edit aside right now, so due edits take a new revision too.
 export async function wakeOpenedIssues(db:Database,projectId:string) {
-  await db.pool.query(`WITH opened AS (UPDATE peer_sync_bindings b SET sync_ready_at=statement_timestamp(),sync_revision=b.sync_revision+1,sync_failures=0
-      FROM peer_sites s,issues i WHERE s.project_id=$1 AND b.site_id=s.id AND b.sync_ready_at=${untilOpen} AND i.id=b.issue_id AND NOT ${withheld}
-      RETURNING b.site_id)
-    UPDATE peer_project_passes p SET ready_at=statement_timestamp() FROM (SELECT DISTINCT site_id FROM opened) o
-    WHERE p.site_id=o.site_id AND p.state='running' AND p.ready_at>statement_timestamp() AND p.failures=0`,[projectId]);
+  const {rows}=await db.pool.query<{site_id:string}>(`UPDATE peer_sync_bindings b SET sync_ready_at=statement_timestamp(),
+      sync_revision=b.sync_revision+1,sync_failures=0 FROM peer_sites s,issues i
+    WHERE s.project_id=$1 AND b.site_id=s.id AND i.id=b.issue_id AND NOT ${withheld} AND (b.sync_ready_at=${untilOpen}
+      OR b.sync_ready_at<=statement_timestamp() AND NOT EXISTS(SELECT FROM peer_sync_configurations c WHERE c.site_id=s.id AND c.enabled))
+    RETURNING b.site_id`,[projectId]);
+  if (rows.length) await db.pool.query(`UPDATE peer_project_passes SET ready_at=statement_timestamp()
+    WHERE site_id=ANY($1) AND state='running' AND ready_at>statement_timestamp() AND failures=0`,[[...new Set(rows.map(row=>row.site_id))]]);
+}
+
+// A wake-up passes by a pass whose turn has not committed yet, and the turn does not see the edit that came after its last
+// look at the queue. Whichever of the two commits first, a look after the turn finds what the wake-up has left behind.
+export async function wakeDueWriteback(db:Database,siteId:string) {
+  await db.pool.query(`UPDATE peer_project_passes SET ready_at=statement_timestamp() WHERE site_id=$1 AND state='running' AND lease IS NULL
+    AND ready_at>statement_timestamp() AND failures=0
+    AND EXISTS(SELECT FROM peer_sync_bindings WHERE site_id=$1 AND sync_ready_at<=statement_timestamp())`,[siteId]);
 }
 
 export async function observeInboundEdit(db:Database,issueId:string) {

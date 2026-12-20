@@ -66,7 +66,8 @@ export function ProjectTemplates() {
   const list = usePages<ProjectTemplate>(manage ? '/projects/templates' : null, version);
   const task = useTask();
   const refresh = () => setVersion(value => value + 1);
-  const saved = () => {setEditing(undefined); refresh();};
+  const [closed, setClosed] = useState<string[]>();
+  const saved = (template?:ProjectTemplate) => {setEditing(undefined); setClosed(template?.closedFields); refresh();};
   const cancel = () => {setEditing(undefined); task.clear();};
   if (!manage) return <Notice error="FORBIDDEN" />;
   return <>
@@ -76,6 +77,7 @@ export function ProjectTemplates() {
     {editing === 'new' ? <TemplateEditor key="new" saved={saved} close={cancel} task={task} /> : editing &&
       <ExistingTemplateEditor key={editing} id={editing} saved={saved} close={cancel} task={task} />}
     <Notice {...task} /><Notice error={list.error} />
+    {closed && <p className="notice" role="status">{t('customfields.closedInCopy',{fields:closed.join(', ')})}</p>}
     {!list.loaded && !list.error && <Loading />}
     {list.loaded && (list.items.length ? <div className="table-panel">
       <table className="project-admin-table"><thead><tr>
@@ -102,7 +104,7 @@ export function ProjectTemplates() {
   </>;
 }
 
-type Editor = {item?:ProjectTemplateManagement; saved:() => void; close:() => void; task:ReturnType<typeof useTask>};
+type Editor = {item?:ProjectTemplateManagement; saved:(template?:ProjectTemplate) => void; close:() => void; task:ReturnType<typeof useTask>};
 
 function ExistingTemplateEditor({id,saved,close,task}: Omit<Editor,'item'> & {id:string}) {
   const {t} = useText();
@@ -125,6 +127,7 @@ function TemplateEditor({item,saved,close,task}: Editor) {
     const values = new FormData(event.currentTarget);
     const data = {name:values.get('name'),description:values.get('description'),access};
     void task.run(async () => {
+      let created:ProjectTemplate|undefined;
       if (item) {
         const changes = {
           ...((item.name !== data.name) && {name:data.name}),
@@ -132,8 +135,8 @@ function TemplateEditor({item,saved,close,task}: Editor) {
           ...((JSON.stringify(item.access) !== JSON.stringify(access)) && {access}),
         };
         if (Object.keys(changes).length) await send('/projects/templates/' + item.id,'PATCH',updateProjectTemplateSchema,changes);
-      } else await send('/projects/templates','POST',createProjectTemplateSchema,{...data,sourceProjectId});
-      saved();
+      } else created = await send<ProjectTemplate>('/projects/templates','POST',createProjectTemplateSchema,{...data,sourceProjectId});
+      saved(created);
     },'workspace.saved');
   }}>
     <Input autoFocus name="name" label={t('projects.templateName')} maxLength={120} defaultValue={item?.name} required />

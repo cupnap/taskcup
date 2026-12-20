@@ -42,6 +42,19 @@ function parse(html:string) {
   return root;
 }
 
+// The addresses of the pictures the text shows, in reading order.
+export function azureHtmlImages(html:string|undefined) {
+  if (!html || !/<img\b/iu.test(html)) return [];
+  const sources:string[]=[],pending:Child[]=[parse(html)];
+  while (pending.length) {
+    const node=pending.pop()!;
+    if (typeof node==='string' || hiddenTags.has(node.tag)) continue;
+    if (node.tag==='img' && node.attrs.src?.trim()) sources.push(node.attrs.src.trim());
+    for (let index=node.children.length-1;index>=0;index--) pending.push(node.children[index]!);
+  }
+  return sources;
+}
+
 function textContent(node:Child):string {
   if (typeof node==='string') return node;
   if (hiddenTags.has(node.tag)) return '';

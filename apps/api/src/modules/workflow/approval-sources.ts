@@ -64,6 +64,8 @@ function pickedIds(value: unknown) {
 }
 
 type ApprovalSelection = {issue: ApprovalIssue; step: WorkflowApprovalStep};
+// Unknown: nobody vouches for a field of the step. Only an administrator can name the approvers.
+type SelectedPeople = {exclusions: Set<string>; source?: PickedField; unknown: boolean};
 
 async function readSelections(client: IssueConnection, entries: ApprovalSelection[], includeSource: boolean) {
   const targets = entries.flatMap(({issue, step}) => {
@@ -71,13 +73,15 @@ async function readSelections(client: IssueConnection, entries: ApprovalSelectio
     const readsCoreFields = step.exclude?.some(field => field === 'authorId' || field === 'assigneeId');
     return fields.length || readsCoreFields ? [{id: issue.id, projectId: issue.projectId, fields}] : [];
   });
-  const result = new Map<string, {exclusions: Set<string>; source?: PickedField}>();
+  const result = new Map<string, SelectedPeople>();
   if (!targets.length) return result;
-  const {rows} = await client.query<{id: string; authorId: string; assigneeId: string | null; fields: PickedField[]}>(`
+  const {rows} = await client.query<{id: string; authorId: string; assigneeId: string | null; fields: PickedField[]; unknown: boolean}>(`
     SELECT i.id,i.author_id AS "authorId",i.assignee_id AS "assigneeId",
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',d.id,'kind',d.kind,'value',v.value))
         FROM customfield_values v JOIN customfield_definitions d ON d.id=v.field_id
-        WHERE v.issue_id=i.id AND d.id=ANY(target.fields) AND customfield_visible(d,i.project_id,i.type_id)), '[]') AS fields
+        WHERE v.issue_id=i.id AND d.id=ANY(target.fields) AND customfield_configured(d,i.project_id,i.type_id)), '[]') AS fields,
+      EXISTS (SELECT FROM customfield_definitions d WHERE d.id=ANY(target.fields)
+        AND customfield_configured(d,i.project_id,i.type_id) AND NOT customfield_value_known(d.id,i.id,i.project_id)) AS unknown
     FROM jsonb_to_recordset($1::jsonb) target(id uuid,"projectId" uuid,fields uuid[])
     CROSS JOIN LATERAL (
       SELECT id,project_id,type_id,author_id,assignee_id FROM issues WHERE id=target.id AND project_id=target."projectId" LIMIT 1
@@ -99,18 +103,17 @@ async function readSelections(client: IssueConnection, entries: ApprovalSelectio
       }
     }
     const source = includeSource && step.source?.kind === 'field' ? byId.get(step.source.fieldId) : undefined;
-    result.set(issue.id, {exclusions, source});
+    result.set(issue.id, {exclusions, source, unknown: selected.unknown});
   }
   return result;
 }
 
-async function selectedPeople(client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep, includeSource: boolean) {
-  return (await readSelections(client, [{issue, step}], includeSource)).get(issue.id) ?? {exclusions: new Set<string>()};
+async function selectedPeople(client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep, includeSource: boolean): Promise<SelectedPeople> {
+  return (await readSelections(client, [{issue, step}], includeSource)).get(issue.id) ?? {exclusions: new Set<string>(), unknown: false};
 }
 
 export async function approvalExclusionsBatch(client: IssueConnection, entries: ApprovalSelection[]) {
-  const selections = await readSelections(client, entries, false);
-  return new Map([...selections].map(([issue, {exclusions}]) => [issue, exclusions]));
+  return readSelections(client, entries, false);
 }
 
 export async function approvalGroupMembersByGroup(client: IssueConnection, groupIds: string[], userIds?: string[]) {
@@ -128,8 +131,8 @@ export async function approvalGroupMembersByGroup(client: IssueConnection, group
   return memberships;
 }
 
-export async function approvalExclusions(client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep) {
-  return (await selectedPeople(client, issue, step, false)).exclusions;
+export function approvalExclusions(client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep) {
+  return selectedPeople(client, issue, step, false);
 }
 
 function sourceGroups(step: WorkflowApprovalStep, source?: PickedField) {
@@ -138,9 +141,14 @@ function sourceGroups(step: WorkflowApprovalStep, source?: PickedField) {
 }
 
 export async function approvalSourceGroups(client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep) {
-  if (step.source?.kind !== 'field') return sourceGroups(step);
-  return sourceGroups(step,(await selectedPeople(client,issue,step,true)).source);
+  if (step.source?.kind !== 'field' && !customExclusions(step).length) return sourceGroups(step);
+  const {source,unknown} = await selectedPeople(client,issue,step,true);
+  return unknown ? [] : sourceGroups(step,source);
 }
+
+// Nobody vouches for the field that chooses or leaves out the approvers of the issue.
+export const approvalPeopleUnknown = async (client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep) =>
+  (await selectedPeople(client, issue, step, true)).unknown;
 
 export async function approvalGroupMembers(client: IssueConnection, groupIds: string[], ids?: string[]) {
   if (!groupIds.length) return ids ?? [];
@@ -189,7 +197,7 @@ export async function approvalGroupRosters(client: IssueConnection, sets: string
 export async function approvalRosterCandidates(client: IssueConnection, access: AccessService, issue: ApprovalIssue,
   step: WorkflowApprovalStep, groupIds: string[], candidates: string[] | undefined,
   manuallyExcludedGroupUsers: string[] = []) {
-  const excluded = await approvalExclusions(client, issue, step);
+  const {exclusions: excluded} = await approvalExclusions(client, issue, step);
   for (const id of manuallyExcludedGroupUsers) excluded.add(id);
   const current = candidates ?? [];
   if (!groupIds.length || candidates !== undefined) {
@@ -201,7 +209,7 @@ export async function approvalRosterCandidates(client: IssueConnection, access: 
   return (await approvalVotersInGroup(client,access,groupIds,page,[{issue,excluded}])).get(issue.id)!;
 }
 
-export type ApprovalCandidates = {groupIds: string[]; userIds: string[]; exceeded: boolean; checked?: true};
+export type ApprovalCandidates = {groupIds: string[]; userIds: string[]; exceeded: boolean; checked?: true; unknown?: true};
 type GroupTarget = {issue: ApprovalIssue; excluded: ReadonlySet<string>};
 
 export async function approvalVotersInGroup(client: IssueConnection, access: AccessService, groups: string[],
@@ -229,15 +237,19 @@ export async function approvalCandidatesBatch(client: IssueConnection, access: A
   entries: (ApprovalSelection & {manuallyExcluded?: readonly string[]})[], overflowBudget = Infinity) {
   const selections = await readSelections(client, entries, true);
   const targets = entries.map(({issue,step,manuallyExcluded}) => {
-    const {exclusions,source} = selections.get(issue.id) ?? {exclusions:new Set<string>()};
+    const {exclusions,source,unknown} = selections.get(issue.id) ?? {exclusions:new Set<string>(),unknown:false};
     for (const person of manuallyExcluded ?? []) exclusions.add(person);
-    return {issue,step,exclusions,source,groupIds:sourceGroups(step,source)};
+    return {issue,step,exclusions,source,unknown,groupIds:unknown ? [] : sourceGroups(step,source)};
   });
   const groups = await approvalGroupRosters(client,targets.map(target => target.groupIds));
   const result = new Map<string, ApprovalCandidates>();
   const overflow = new Map<string, {groupIds: string[]; first: string[]; targets: GroupTarget[]}>();
   let overflowWork = 0;
-  for (const {issue,step,exclusions,source,groupIds} of targets) {
+  for (const {issue,step,exclusions,source,unknown,groupIds} of targets) {
+    if (unknown) {
+      result.set(issue.id,{groupIds,userIds:[],exceeded:false,unknown});
+      continue;
+    }
     const people = groupIds.length ? groups.get(approvalGroupKey(groupIds))!
       : !step.source ? step.approverIds
       : source && userFields.some(kind => kind === source.kind) ? pickedIds(source.value) : [];

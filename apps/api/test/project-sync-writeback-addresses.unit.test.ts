@@ -9,11 +9,13 @@ import {asanaNotes} from '../src/modules/peer-sync/providers/asana-rich-text';
 import {azureDescription} from '../src/modules/peer-sync/providers/azure-devops-writeback';
 import {githubBody} from '../src/modules/peer-sync/providers/github-writeback';
 import {gitlabDescription} from '../src/modules/peer-sync/providers/gitlab-writeback';
+import {linearAddress,linearText} from '../src/modules/peer-sync/providers/linear-text';
 import {linearDescription} from '../src/modules/peer-sync/providers/linear-writeback';
 import {mondayLongText} from '../src/modules/peer-sync/providers/monday-writeback';
 import {redmineDescription} from '../src/modules/peer-sync/providers/redmine-writeback';
 import {framedMarkdown} from '../src/modules/peer-sync/providers/writeback-text';
 import {youtrackDescription} from '../src/modules/peer-sync/providers/youtrack-writeback';
+import {lostMarkup} from '../src/modules/peer-sync/writeback-losses';
 import {writebackDescription,writebackTitle} from '../src/modules/peer-sync/writeback-description';
 
 // Every provider that writes a description back, with the function that renders it in the source's markup.
@@ -55,11 +57,11 @@ for (const [provider,write] of Object.entries(writers)) {
 // The installation answers at its configured address; SHOP-2 came from the source, where its key is WH-7.
 const site='3f0c1c0e-6a52-4a0c-9d4e-0d7d2c1b5a11';
 const file='0b9d3c52-5a9e-4f0e-8a5b-9b6a3c1d2e4f';
-const installation=(baseUrl='https://taskcup.example')=>({query:async(sql:string)=>({rows:
+const installation=(baseUrl='https://taskcup.example',source={provider:'youtrack',base:'https://youtrack.example'})=>({query:async(sql:string)=>({rows:
   sql.includes('admin_site_setting')?[{value:baseUrl}]:
-  sql.includes('FROM peer_sites')?[{provider:'youtrack',base:'https://youtrack.example'}]:
+  sql.includes('FROM peer_sites')?[source]:
   sql.includes('peer_sync_items')?[{id:file,remoteId:'74-1',reference:'66dbcd21ec5d24ed6ea225176098d52b',name:'scan.png',mediaType:'image/png'}]:
-  sql.includes('WITH keys')?[{card:false,key:'SHOP-2',id:'2-42',remoteKey:'WH-7'}]:[]})}) as unknown as PoolClient;
+  sql.includes('WITH keys')?[{card:false,key:'SHOP-2',id:'2-42',remoteKey:source.provider==='linear'?'SHOP-2':'WH-7'}]:[]})}) as unknown as PoolClient;
 const paragraph=(...content:object[])=>({type:'paragraph',content});
 const sent=(content:object[],baseUrl?:string)=>writebackDescription(installation(baseUrl),site,'binding',
   {description:'',plain:false,document:{type:'doc',version:1,content} as RichDocument});
@@ -144,4 +146,16 @@ for (const [provider,write] of Object.entries(writers)) {
 test('an issue address split by formatting still leads to the source issue',async()=>{
   const description=await sent([paragraph({type:'text',text:'Дубль https://taskcup.example/browse/'},strong('SHOP-2'),{type:'text',text:', закрыть'})]);
   assert.equal(youtrackDescription(description),'Дубль https://youtrack.example/issue/WH-7, закрыть');
+});
+
+test('a link to another Linear issue is the same one with and without the name of the issue',async()=>{
+  const baseUrl='https://linear.app/acme';
+  const lost=async(href:string)=>{
+    const text='See [the delivery]('+href+')',read=linearText(text,{projectKey:'SHOP',baseUrl,isUpload:()=>false});
+    const copy=await writebackDescription(installation(undefined,{provider:'linear',base:baseUrl}),site,'binding',{description:'',plain:false,document:read.document!});
+    return lostMarkup({markup:'markdown',text,address:linearAddress(baseUrl)},copy);
+  };
+  assert.deepEqual(await lost(baseUrl+'/issue/SHOP-2/count-the-stock'),[]);
+  assert.deepEqual(await lost(baseUrl+'/issue/SHOP-2'),[]);
+  assert.deepEqual(await lost(baseUrl+'/issue/SHOP-2/count-the-stock#comment-4f5e'),['description:source-markup'],'a comment is another place');
 });

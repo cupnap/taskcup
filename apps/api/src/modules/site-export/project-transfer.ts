@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import {
   errorSchema, idSchema, siteProjectArchiveQuerySchema, siteProjectArchiveSchema,
-  siteProjectConfigurationStateSchema, siteProjectImportControlSchema, siteProjectImportInputSchema,
+  siteProjectConfigurationStatusSchema, siteProjectImportControlSchema, siteProjectImportInputSchema,
   siteProjectImportJobSchema, siteProjectImportPreviewSchema,
   siteProjectStreamEndSchema, siteProjectStreamImportSchema, siteProjectUploadBatchSchema,
   siteProjectUploadInputSchema, siteProjectUploadSchema,
@@ -23,12 +23,14 @@ import { withScopedPermissionSnapshot } from '../../core/permission-snapshot';
 import { currentQueuedActor, queueCredential } from '../../core/queued-actor';
 import { Retention } from '../../core/retention';
 import { positiveSetting, requireLiveMutationToken } from '../../core/token-admission';
+import { closedFieldNames, closedFields } from '../customfields';
 import { featureModule as IssuesModule } from '../issues';
 import { featureModule as WorkflowModule } from '../workflow';
 import {
   planProjectTransfer, projectTransferConflict, projectTransferContext, projectTransferHash, requireProjectImportCoverage,
 } from './project-workflow';
 import { projectImportColumns, ProjectTransferWorker, type ImportMove } from './project-worker';
+import { closedValueConflicts } from './closed-fields';
 import { archiveFieldContextConflicts } from './project-stream-fields';
 import { checkProjectArchiveMappings, mayManageArchivePeople, projectArchivePeople } from './project-stream-people';
 import { archiveOmissions } from './project-stream-preview';
@@ -114,9 +116,10 @@ class ProjectTransfer {
       }
       if (enqueue) await requireProjectImportCoverage(client,this.access,actor,projectId);
       const archive = parse(siteProjectArchiveSchema,{...upload.header,version:1,issues:[]});
-      const {preview,workflow,mappings} = await planProjectTransfer(client,projectId,upload.revision,archive);
+      const {preview,workflow,mappings,closedFields} = await planProjectTransfer(client,this.access,projectId,upload.revision,archive);
+      if (closedFields.length) await this.access.requireProject(actor,'customfields.manage',projectId,client,undefined,enqueue ? 'write' : 'read');
       preview.conflicts.push(...await archiveFieldContextConflicts(client,projectId,id,
-        mappings.filter(({kind})=>kind==='typeId').map(({from})=>from)));
+        mappings.filter(({kind})=>kind==='typeId').map(({from})=>from)),...await closedValueConflicts(client,projectId,id));
       const {rows:counts} = await client.query<{kind:string;count:number}>(`
         SELECT record->>'kind' AS kind,count(*)::int AS count FROM site_export_project_upload_records
         WHERE upload_id=$1 GROUP BY record->>'kind'`,[id]);
@@ -140,7 +143,7 @@ class ProjectTransfer {
       const event = {type:'site-export.project.imported',payload:{projectId,jobId,mode:archive.mode}} as const;
       const byLevel = new Map<number,string[]>();
       for (const type of archive.types) byLevel.set(type.level,[...(byLevel.get(type.level) ?? []),type.id]);
-      const moves:ImportMove[] = [{projectId,stage:'initialize',uploadId:id,mappings,people,requiresUserManagement}];
+      const moves:ImportMove[] = [{projectId,stage:'initialize',uploadId:id,mappings,closedFields,people,requiresUserManagement}];
       if (issueCount) for (const [,typeIds] of [...byLevel].sort(([a],[b])=>b-a)) {
         moves.push({projectId,stage:'records',uploadId:id,kind:'issue',typeIds});
       }
@@ -170,16 +173,20 @@ class ProjectTransfer {
     return upload;
   }
 
-  async state(projectId:string) {
-    const {revision} = await projectTransferContext(this.db.pool,projectId);
-    return {revision};
+  async state(actor:Actor, projectId:string) {
+    const client = this.db.pool;
+    const {revision} = await projectTransferContext(client,projectId);
+    // Whoever may take the archive learns which fields are hidden: their values stay behind, and rules over them wait.
+    return {revision,...(await this.access.can(actor,'workflow.manage',{projectId},client,'read') &&
+      closedFieldNames(await closedFields(client,projectId)))};
   }
 
   preview(actor:Actor, projectId:string, input:SiteProjectImportInput) {
     return this.db.transaction(async ({client}) => {
       await this.requireAccess(client,actor,projectId,input.archive.mode,'read');
       if (input.archive.issues.length>maxProjectArchiveIssues) throw oversized();
-      const {preview} = await planProjectTransfer(client,projectId,input.revision,input.archive);
+      const {preview,closedFields} = await planProjectTransfer(client,this.access,projectId,input.revision,input.archive);
+      if (closedFields.length) await this.access.requireProject(actor,'customfields.manage',projectId,client,undefined,'read');
       return input.archive.mode==='project' && preview.issueCount ? {...preview,
         omissions:[{code:'LEGACY_ISSUE_FIELDS_ONLY',reference:null,count:preview.issueCount}]} : preview;
     });
@@ -201,7 +208,8 @@ class ProjectTransfer {
       [projectId,actor.id,fingerprint,revision]);
       if (existing.rows[0]) return existing.rows[0];
       await requireProjectImportCoverage(client,this.access,actor,projectId);
-      const {preview,workflow,issues} = await planProjectTransfer(client,projectId,revision,archive);
+      const {preview,workflow,issues,closedFields} = await planProjectTransfer(client,this.access,projectId,revision,archive);
+      if (closedFields.length) await this.access.requireProject(actor,'customfields.manage',projectId,client,undefined,'write');
       if (preview.conflicts.length) throw projectTransferConflict();
       await client.query(`DELETE FROM site_export_project_imports WHERE ${projectMatch}
         AND fingerprint=$3 AND revision=$4 AND state='failed' AND installed_revision IS NULL`,[projectId,actor.id,fingerprint,revision]);
@@ -213,7 +221,7 @@ class ProjectTransfer {
           (id,project_id,actor_id,credential,fingerprint,revision,workflow,configuration_entry,event,moves,total)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${projectImportColumns}`,
       [id,projectId,actor.id,queueCredential(actor),fingerprint,revision,workflow,archive.source,event,
-        JSON.stringify([{projectId,stage:'initialize',securityLevels:archive.securityLevels},
+        JSON.stringify([{projectId,stage:'initialize',securityLevels:archive.securityLevels,closedFields},
           ...(issues.length ? [{projectId,stage:'legacy'}] : [])]),issues.length]);
       if (issues.length) await client.query(`
         INSERT INTO site_export_project_import_items(job_id,id,source_number,input)
@@ -356,10 +364,10 @@ class ProjectTransferController {
     return this.service.finishUpload(req.actor,parse(idSchema,projectId),parse(idSchema,id),records,true,userMappings);
   }
 
-  @Get('configuration-state') @Header('Cache-Control','private, no-store') @ApiResponse(siteProjectConfigurationStateSchema)
-  state(@ApiParam('projectId',idSchema) projectId:string,@ApiQuery(empty) query:unknown) {
+  @Get('configuration-state') @Header('Cache-Control','private, no-store') @ApiResponse(siteProjectConfigurationStatusSchema)
+  state(@Req() req:ActorRequest,@ApiParam('projectId',idSchema) projectId:string,@ApiQuery(empty) query:unknown) {
     parse(empty,query);
-    return this.service.state(parse(idSchema,projectId));
+    return this.service.state(req.actor,parse(idSchema,projectId));
   }
 
   @Post('preview') @HttpCode(200) @ReadOnly() @Require('site-export.project.manage','projectId') @ApiResponse(siteProjectImportPreviewSchema)

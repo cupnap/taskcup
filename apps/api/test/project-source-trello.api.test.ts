@@ -10,7 +10,7 @@ import {connectTrelloProjectSource} from '../src/modules/peer-sync/providers/tre
 import {PeerSyncStore,type SyncSite} from '../src/modules/peer-sync/sync-store';
 import {issueFixture} from './issues-fixture';
 import {withWebhookEnv} from './fixtures/webhooks';
-import {apiKey,board,boardKey,card,comment,copiedComment,fileBytes,lists,member,token,trelloFixture,upload} from './fixtures/project-source-trello';
+import {apiKey,board,boardKey,card,comment,copiedComment,fieldDefinitions,fieldIds,fieldItem,fileBytes,filledFields,lists,member,token,trelloFixture,upload,zoneIds} from './fixtures/project-source-trello';
 
 const docs='https://developer.atlassian.com/cloud/trello/';
 const project={id:board.id,key:boardKey,name:board.name};
@@ -52,7 +52,7 @@ function nodes(doc:RichDocument|undefined) {
 test(docs+'rest/api-group-boards/ reads boards, lists and cards as a rescanned project source',async t=>{
   const {source,state}=await setup(t);
   assert.deepEqual(source.capabilities,{changes:'rescan',webhooks:false,writeBack:'source',writableFields:['title','description','dueDate'],
-    issueParticipants:true,environment:['statuses','types']});
+    issueParticipants:true,environment:['statuses','types','fields']});
   assert.deepEqual((await source.projects(null)).items,[project]);
   const environment=await source.environment!(project);
   assert.deepEqual(environment.statuses?.map(s=>[s.name,s.category]),[['To Do','todo'],['Doing','in-progress'],['Done','done'],['Archived','done']]);
@@ -168,6 +168,67 @@ test(docs+'guides/rest-api/rate-limits/ confirms hundreds of kept comments withi
   }
   assert.ok(hidden,'the check must finish; rate-limited retries: '+retries);
   assert.deepEqual([...hidden],[deleted]);
+});
+
+const fieldsGuide=docs+'guides/rest-api/getting-started-with-custom-fields/';
+
+test(fieldsGuide+' reads every field type with the cards and without a request per card',async t=>{
+  const {source,state}=await setup(t);
+  state.customFields=fieldDefinitions();
+  state.cards=Array.from({length:150},(_,index)=>card(index+1));
+  const last=state.cards.at(-1)!;
+  last.customFieldItems=filledFields(last);
+  const environment=await source.environment!(project);
+  assert.deepEqual(environment.fields,[{id:fieldIds.carrier,name:'Перевозчик',kind:'paragraph',global:false},
+    {id:fieldIds.weight,name:'Вес, кг',kind:'number',global:false},{id:fieldIds.pickup,name:'Забор груза',kind:'datetime',global:false},
+    {id:fieldIds.fragile,name:'Хрупкое',kind:'checkboxes',global:false},
+    {id:fieldIds.zone,name:'Зона',kind:'single',global:false,options:[{id:zoneIds.cold,name:'Холодная'},{id:zoneIds.dry,name:'Сухая'}]}]);
+  state.requests.length=0;
+  const first=await source.issues(project,start,{...context,environment});
+  const second=await source.issues(project,{page:first.next,watermark:null},{...context,environment});
+  assert.equal(first.items.length+second.items.length,150);
+  assert.equal(state.requests.length,2,'one request per page of cards');
+  const values=(first.items[0] as Available).environment?.fields;
+  assert.equal((values?.[fieldIds.carrier] as {text:string}).text,'Северный путь');
+  assert.deepEqual([values?.[fieldIds.weight],values?.[fieldIds.pickup],values?.[fieldIds.fragile],values?.[fieldIds.zone]],
+    [42.5,'2025-01-30T16:00:00.000Z',[{id:'true',name:'Хрупкое'}],{id:zoneIds.cold,name:'Холодная'}]);
+  assert.deepEqual(Object.values((first.items[1] as Available).environment!.fields!),[null,null,null,null,null],'a field the card has no item for is empty');
+  const again=await source.readIssue!(project,{id:last.id,key:'WLP-150'},{...context,environment});
+  assert.ok(again.availability==='available');
+  assert.deepEqual(again.environment?.fields,values,'a card read alone has the same values');
+});
+
+test(fieldsGuide+' keeps cards whose values or definitions it does not know and reports the values',async t=>{
+  const {source,state}=await setup(t);
+  state.customFields=[...fieldDefinitions(),{...fieldDefinitions()[0]!,id:id3('a006'),name:'Оценка',type:'rating'}];
+  const [first,second,third]=state.cards as [typeof state.cards[number],typeof state.cards[number],typeof state.cards[number]];
+  first.customFieldItems=[fieldItem(first,'c001',fieldIds.weight,{value:{number:'сорок'}}),fieldItem(first,'c002',fieldIds.zone,{idValue:id3('b999')}),
+    fieldItem(first,'c003',id3('a999'),{value:{text:'Поле другой доски'}}),fieldItem(first,'c004',id3('a006'),{value:{rating:'5'}}),
+    {...fieldItem(first,'c008',fieldIds.carrier,{value:{text:'Без поля'}}),idCustomField:''}];
+  second.customFieldItems=[fieldItem(second,'c005',fieldIds.fragile,{value:{checked:'false'}}),fieldItem(second,'c006',fieldIds.zone,{value:null,idValue:''}),
+    fieldItem(second,'c007',fieldIds.carrier,{value:null,idValue:null})];
+  Object.assign(third,{customFieldItems:undefined});
+  const environment=await source.environment!(project);
+  const page=await source.issues(project,start,{...context,environment});
+  assert.equal(page.items.length,4);
+  const unread=(number:number)=>(page.items.find(item=>item.key==='WLP-'+number) as Available).environment!.unread;
+  assert.deepEqual(unread(1),[fieldIds.carrier,fieldIds.weight,fieldIds.pickup,fieldIds.fragile,fieldIds.zone],
+    'an item without its field may belong to any field the card names no other item for');
+  assert.equal(unread(2),undefined);
+  assert.equal(unread(3)?.length,6,'a card without the list says nothing about its fields');
+  const values=(key:string)=>(page.items.find(item=>item.key===key) as Available).environment!.fields!;
+  assert.equal(values('WLP-1')[id3('a006')],'5','a type Trello adds later arrives as text');
+  assert.equal(environment.fields!.at(-1)!.kind,'unknown');
+  assert.deepEqual([values('WLP-2')[fieldIds.fragile],values('WLP-2')[fieldIds.zone],values('WLP-2')[fieldIds.carrier]],[null,null,null]);
+});
+
+test(fieldsGuide+' answers an empty list while the Power-Up is off, which says nothing about the values',async t=>{
+  const {source,state}=await setup(t);
+  state.cards[0]!.customFieldItems=filledFields(state.cards[0]!);
+  const environment=await source.environment!(project);
+  assert.equal(environment.fields,undefined);
+  const page=await source.issues(project,start,{...context,environment});
+  assert.ok(page.items.every(item=>item.availability==='available' && item.environment===undefined),'transferred values stay as they are');
 });
 
 function id3(suffix:string) {

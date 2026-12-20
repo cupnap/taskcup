@@ -27,6 +27,9 @@ export function gitlabFixtureData(base:string) {
     due_date:'2025-03-31',start_date:'2025-03-01',expired:false,web_url:web+'/-/milestones/1'};
   const iteration={id:53,iid:13,sequence:1,group_id:5,title:null,description:null,state:2,created_at:created,updated_at:created,
     start_date:'2025-01-13',due_date:'2025-01-26',web_url:base+'/groups/logistics/-/iterations/53'};
+  // A finished iteration keeps its dates and its issues; its state is 3 and an automatic one has no title.
+  const closedIteration={...iteration,id:51,iid:11,sequence:3,state:3,start_date:'2024-12-30',due_date:'2025-01-12',
+    web_url:base+'/groups/logistics/-/iterations/51'};
   const issue=(id:number,iid:number,fields:Record<string,unknown>)=>({id,iid,project_id:7,title:'',description:null,state:'opened',
     created_at:created,updated_at:created,closed_at:null,closed_by:null,labels:[],milestone:null,assignees:[],author:planner,
     type:'ISSUE',assignee:null,user_notes_count:0,merge_requests_count:0,upvotes:0,downvotes:0,due_date:null,confidential:false,
@@ -53,7 +56,7 @@ export function gitlabFixtureData(base:string) {
   const timelog={id:'gid://gitlab/Timelog/31',spentAt:created as string|null,createdAt:created,timeSpent:5400,summary:'Recount',
     user:{id:'gid://gitlab/User/1',username:'planner',name:'Warehouse Planner',state:'active'}};
   const member=(user:typeof planner,access:number)=>({...user,access_level:access,created_at:created,created_by:planner,expires_at:null,membership_state:'active'});
-  return {web,planner,auditor,project,milestone,iteration,issue,parent,task,confidential,linkFields,notes,timelog,
+  return {web,planner,auditor,project,milestone,iteration,closedIteration,iterations:[iteration],issue,parent,task,confidential,linkFields,notes,timelog,
     members:[member(planner,40),member(auditor,20)]};
 }
 
@@ -66,7 +69,9 @@ export type GitLabFixtureState={status:number;requests:string[];issueQueries:URL
   // Runs after a page of issues is served, to change the project between two page requests.
   afterIssuePage?:(page:number)=>void;
   // https://docs.gitlab.com/api/graphql/#limits and permission checks null one aliased work item and report it in errors with its path.
-  hiddenWorkItems?:number[]};
+  hiddenWorkItems?:number[];
+  // The task belongs to an issue of another project.
+  foreignParent?:{id:number;iid:number;project:string}};
 
 export async function gitlabProjectFixture(t:TestContext) {
   const state={status:200,requests:[],issueQueries:[],graphql:[],issues:[],data:undefined as unknown as Data,writes:[],
@@ -105,7 +110,7 @@ async function serve(req:IncomingMessage,res:ServerResponse,state:GitLabFixtureS
   if (path==='/personal_access_tokens/self') return state.scopes===null?missing():json({id:4,name:'Taskcup transfer',revoked:false,
     created_at:created,description:null,scopes:state.scopes,user_id:1,last_used_at:created,active:true,expires_at:null});
   if (path==='/projects/7/milestones') return page([data.milestone]);
-  if (path==='/projects/7/iterations') return page([data.iteration]);
+  if (path==='/projects/7/iterations') return page(data.iterations);
   if (path==='/projects/7/members/all') return page(data.members);
   if (path==='/projects/7/issues') {
     state.issueQueries.push(url.searchParams);
@@ -167,9 +172,11 @@ function graphql(request:GraphRequest,res:ServerResponse,state:GitLabFixtureStat
     return json({data:{issue}});
   }
   const hidden=Object.entries(request.variables).filter(([,id])=>state.hiddenWorkItems?.some(item=>id==='gid://gitlab/WorkItem/'+String(item)));
+  const {foreignParent,data:{parent}}=state;
+  const above=foreignParent??{id:parent.id,iid:parent.iid,project:'logistics/warehouse'};
   const items=Object.fromEntries(Object.entries(request.variables).map(([alias,id])=>[alias,
-    hidden.some(([name])=>name===alias)?null:id==='gid://gitlab/WorkItem/'+String(state.data.task.id)?{widgets:[{},{parent:{id:'gid://gitlab/WorkItem/'+String(state.data.parent.id),
-      iid:String(state.data.parent.iid),reference:'logistics/warehouse#'+String(state.data.parent.iid)}},{}]}:{widgets:[{},{parent:null},{}]}]));
+    hidden.some(([name])=>name===alias)?null:id==='gid://gitlab/WorkItem/'+String(state.data.task.id)?{widgets:[{},{parent:{id:'gid://gitlab/WorkItem/'+String(above.id),
+      iid:String(above.iid),reference:above.project+'#'+String(above.iid)}},{}]}:{widgets:[{},{parent:null},{}]}]));
   return json({data:items,...hidden.length&&{errors:hidden.map(([alias])=>({message:'The resource that you are attempting to access does not exist or you don\'t have permission to perform this action',
     locations:[{line:1,column:30}],path:[alias]}))}});
 }

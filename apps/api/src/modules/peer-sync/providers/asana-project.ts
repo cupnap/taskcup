@@ -9,6 +9,8 @@ import {readTaskIssue} from './asana-tasks';
 import {asanaWritableFields,checkAsanaWriteAccess,writeAsanaTask} from './asana-writeback';
 import {read} from './source-http';
 
+// https://developers.asana.com/docs/rate-limits: 150 requests a minute on free plans.
+const previewRequests=75;
 const listCursor=z.object({workspace:gid,offset:z.string().min(1).max(4096).nullable()}).strict();
 const named=z.object({gid,name:z.string()});
 
@@ -51,6 +53,7 @@ export async function connectAsanaProjectSource(store:PeerSyncStore,site:SyncSit
   return {
     capabilities:{changes:'cursor',webhooks:false,writeBack:'source',writableFields:asanaWritableFields,issueParticipants:true,
       environment:['statuses','types','fields']},
+    limitPreview:()=>client.requests.limit(previewRequests),
     accessUnmarked:async()=>true,
     environment:project=>asanaEnvironment(client,project),
     projects:page=>asanaProjects(client,page),

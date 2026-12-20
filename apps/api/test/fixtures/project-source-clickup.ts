@@ -36,9 +36,16 @@ export const comment={id:'90120111',comment:[{text:'Checked '},{text:'shelf 4',a
   user:alex,resolved:false,assignee:null,assigned_by:null,reactions:[],date:String(base+6000),reply_count:'1'};
 export const reply={id:'90120112',comment:[{text:'Confirmed'}],comment_text:'Confirmed',user:alex,resolved:false,assignee:null,assigned_by:null,
   reactions:[],date:String(base+7000)};
+export const mira={id:184,username:'Mira Lang',email:'mira@example.test',color:'#1b5e20',initials:'ML',profilePicture:null};
 export const interval={id:'318',start:String(base+8000),end:String(base+5408000),time:'5400000',source:'clickup',date_added:String(base+5408000)};
+export const helperInterval={...interval,id:'319',start:String(base+9000000),end:String(base+10800000),time:'1800000',date_added:String(base+10800000)};
+// The reference does not say whether a time entry keeps the id of its legacy interval: here one does and one does not.
+const entry=(id:string,person:typeof alex,row:typeof interval,description:string)=>({id,task:{id:ids.story,name:'Count warehouse stock',
+  status:{status:'in progress',color:'#4194f6',type:'custom',orderindex:1},custom_type:null},wid:team,user:person,billable:false,start:row.start,end:row.end,
+  duration:row.time,description,tags:[],source:'clickup',at:row.date_added,task_location:{list_id:listId,folder_id:'457',space_id:space},
+  task_url:'https://app.clickup.com/t/'+ids.story});
 
-function task(id:string,offset:number,fields:Record<string,unknown>) {
+export function task(id:string,offset:number,fields:Record<string,unknown>) {
   return {id,custom_id:null,custom_item_id:0,name:'Task '+id,text_content:'',description:'',markdown_description:'',status:status('to do'),
     orderindex:'1.00000000000000000000000000000000',date_created:String(base+offset),date_updated:String(base+offset),date_closed:null,date_done:null,
     archived:false,creator:alex,assignees:[],group_assignees:[],watchers:[],checklists:[],tags:[],parent:null,top_level_parent:null,priority:null,
@@ -59,20 +66,30 @@ type BulkTask=ReturnType<typeof bulkTask>;
 // https://developer.clickup.com/docs/attachments: a file linked from Google Drive is listed next to uploads.
 export const driveLink={...attachment,id:'b81f0a7e-2c43-4d8e-9a65-0f3c1d2e4b5a',title:'Budget.xlsx',extension:'xlsx',mimetype:null,
   type:2,source:2,size:0,url:'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view'};
+// A linked folder has no size of its own.
+export const driveFolder={...driveLink,id:'c92a1b8f-3d54-4e9f-8b76-1a4d2e3f5c6b',title:'Contracts',extension:null,is_folder:true,size:null,
+  url:'https://drive.google.com/drive/folders/1ZyXwVuTsRqPoNmLkJiHgFeDcBa'};
 
 export async function clickUpFixture(t:TestContext) {
-  const state={status:200,title:'Count warehouse stock',updated:base,requests:[] as string[],authorizations:[] as (string|undefined)[],
+  const state={comments:[structuredClone(comment)],status:200,title:'Count warehouse stock',updated:base,requests:[] as string[],authorizations:[] as (string|undefined)[],
     queries:[] as URLSearchParams[],downloads:0,files:'',retryAfter:undefined as string|undefined,revoked:false,writeDenied:false,
     writes:[] as {method:string;path:string;body:Record<string,unknown>}[],edits:new Map<string,Record<string,unknown>>(),
-    bulk:[] as BulkTask[],budget:undefined as number|undefined,descending:false,links:false};
+    bulk:[] as BulkTask[],closedFields:new Set<string>(),budget:undefined as number|undefined,
+    // A new minute begins after a refusal and allows this many requests.
+    window:undefined as number|undefined,talk:0,descending:false,links:false,
+    // Time of other people is open to workspace owners and admins only.
+    admin:true,helper:false,archivedListed:false,archivedLists:[] as {id:string;name:string}[],
+    activeLists:[] as {id:string;name:string}[],archivedFields:[] as Record<string,unknown>[],added:[] as ReturnType<typeof task>[]};
+  const entries=[entry('318',alex,interval,'Recounted shelf 4'),entry('2004673344540003570',mira,helperInterval,'Moved the pallets')];
   const values=[{...fieldDefinitions[0]!,value:'8'},{...fieldDefinitions[1]!,value:1}];
   const story=(full:boolean)=>task(ids.story,0,{custom_item_id:1300,name:state.title,date_updated:String(state.updated),
     text_content:'Count the stock',description:'Count the stock',markdown_description:'**Count** the stock',status:status('in progress'),
     assignees:[alex],tags:[{name:'stock',tag_fg:'#ffffff',tag_bg:'#7C4DFF',creator:183}],
-    priority:{color:'#ffcc00',id:'2',orderindex:'2',priority:'high'},due_date:'1767225600000',time_spent:5400000,custom_fields:values,
+    priority:{color:'#ffcc00',id:'2',orderindex:'2',priority:'high'},due_date:'1767225600000',time_spent:5400000,
+    custom_fields:values.filter(field=>!state.closedFields.has(field.id)),
     linked_tasks:[{task_id:ids.story,link_id:ids.other,date_created:String(base),userid:'183',workspace_id:team}],
     checklists:[full?checklist:{...checklist,items:[]}],...full&&{attachments:[{...attachment,url:state.files+'/files/waybill.txt'},
-      ...state.links?[driveLink]:[]]}});
+      ...state.links?[driveLink,driveFolder]:[]]}});
   const dependency={task_id:ids.subtask,depends_on:ids.other,type:1,date_created:String(base),userid:'183',workspace_id:team,chain_id:null};
   const edited=<T extends {id:string}>(row:T)=>({...row,...state.edits.get(row.id)}) as T;
   const tasks=()=>[story(false),
@@ -80,9 +97,15 @@ export async function clickUpFixture(t:TestContext) {
     task(ids.other,2000,{status:status('complete'),dependencies:[dependency],
       linked_tasks:[{task_id:ids.other,link_id:ids.story,date_created:String(base),userid:'183',workspace_id:team}]}),
     task(ids.nested,3000,{parent:ids.subtask,top_level_parent:ids.story}),
-    ...state.bulk.map(row=>row.row),
+    ...state.bulk.map(row=>row.row),...state.added,
   ];
   const full=(id:string)=>edited(id===ids.story?story(true):state.bulk.find(row=>row.full.id===id)?.full??{...tasks().find(row=>row.id===id)!,attachments:[]});
+  // Newest first, 25 at a time, from the comment named by `start_id`.
+  const talk=(after:string|null)=>{
+    const all=[...state.comments,...Array.from({length:state.talk},(_,index)=>({...comment,id:String(90120000-index),date:String(base+5000-index)}))];
+    const start=after===null?0:all.findIndex(row=>row.id===after)+1;
+    return all.slice(start,start+25);
+  };
   const files=await localSourceServer(t,(req,res)=>{
     state.downloads++;
     state.authorizations.push(req.headers.authorization);
@@ -99,6 +122,7 @@ export async function clickUpFixture(t:TestContext) {
     if (state.budget!==undefined && state.budget--<=0) state.status=429;
     if (state.status===429) {
       if (state.budget!==undefined) state.status=200;
+      if (state.window!==undefined) state.budget=state.window;
       res.writeHead(429,{'content-type':'application/json','x-ratelimit-limit':'100','x-ratelimit-remaining':'0',
         'x-ratelimit-reset':String(Math.floor(Date.now()/1000)+17),...state.retryAfter&&{'retry-after':state.retryAfter}}).end(JSON.stringify({err:'Rate limit reached',ECODE:'APP_002'}));
       return;
@@ -108,27 +132,46 @@ export async function clickUpFixture(t:TestContext) {
     if (path==='/team') return json({teams:[{id:team,name:'Acme',color:'#536cfe',avatar:null,members:[{user:member}]}]});
     if (path==='/team/'+team+'/space') return json({spaces:[{id:space,name:'Product',private:false,statuses,multiple_assignees:true,
       features:{due_dates:{enabled:true},time_tracking:{enabled:true},tags:{enabled:true},checklists:{enabled:true},custom_fields:{enabled:true}}}]});
+    const archivedOnly=url.searchParams.get('archived')==='true';
+    if (/^\/(?:space|folder)\//u.test(path) && archivedOnly)
+      return json(path==='/space/'+space+'/folder'?{folders:[]}:{lists:path==='/folder/457/list'?state.archivedLists:[]});
     if (path==='/space/'+space+'/folder') return json({folders:[{id:'457',name:'Mobile',orderindex:0,override_statuses:false,hidden:false,
       space:{id:space,name:'Product'},task_count:'4',lists:[{id:listId,name:'Sprint Backlog',orderindex:0,status:null,priority:null,assignee:null,
         task_count:4,due_date:null,start_date:null,space:{id:space,name:'Product',access:true},archived:false,override_statuses:null,permission_level:'create'}]}]});
-    if (path==='/space/'+space+'/list') return json({lists:[]});
-    if (path==='/list/'+listId) return json({id:listId,name:'Sprint Backlog',orderindex:0,content:'',status:null,priority:null,assignee:null,
+    if (path==='/space/'+space+'/list') return json({lists:state.activeLists});
+    const list=/^\/list\/(\d+)(\/task|\/field)?$/u.exec(path);
+    if (list && ![listId,...[...state.archivedLists,...state.activeLists].map(row=>row.id)].includes(list[1]!)) return json({err:'List not found',ECODE:'ITEM_013'},404);
+    if (list && !list[2]) return json({id:list[1],name:'Sprint Backlog',orderindex:0,content:'',status:null,priority:null,assignee:null,
       task_count:4,due_date:null,start_date:null,folder:{id:'457',name:'Mobile',hidden:false,access:true},space:{id:space,name:'Product',access:true},
-      archived:false,override_statuses:false,statuses,permission_level:'create'});
-    if (path==='/list/'+listId+'/field') return json({fields:fieldDefinitions});
+      archived:false,override_statuses:false,statuses:!state.archivedLists.some(row=>row.id===list[1])?statuses:[...statuses,{status:'on hold',orderindex:3,color:'#aaaaaa',type:'custom'}],permission_level:'create'});
+    if (list?.[2]==='/task') {
+      const page=Number(url.searchParams.get('page')??0);
+      const rows=tasks().map(edited).filter(row=>row.archived===archivedOnly && (row.list as {id:string}).id===list[1] && (row.space as {id:string}).id===space);
+      return json({tasks:rows.slice(page*100,page*100+100),last_page:rows.length<=page*100+100});
+    }
+    if (path==='/team/'+team+'/time_entries') {
+      const people=(url.searchParams.get('assignee')??String(alex.id)).split(',').map(Number);
+      if (!state.admin && people.some(id=>id!==alex.id)) return json({err:'Team not authorized',ECODE:'OAUTH_027'},401);
+      const from=Number(url.searchParams.get('start_date')),until=Number(url.searchParams.get('end_date'));
+      return json({data:entries.filter(row=>people.includes(row.user.id) && row.task.id===url.searchParams.get('task_id') &&
+        Number(row.start)>=from && Number(row.start)<=until)});
+    }
+    if (list?.[2]==='/field') return json({fields:[...fieldDefinitions.filter(field=>!state.closedFields.has(field.id)),
+      ...state.archivedLists.some(row=>row.id===list[1])?state.archivedFields:[]]});
     if (path==='/team/'+team+'/custom_item') return json({custom_items:[{id:1300,name:'Bug',name_plural:'Bugs',
       description:'Custom item type for bugs.',avatar:{source:null,value:null}}]});
     if (path==='/team/'+team+'/task') {
       state.queries.push(url.searchParams);
       const field=url.searchParams.get('order_by')==='updated'?'date_updated':'date_created';
       const above=Number(url.searchParams.get(field+'_gt')??-1),below=Number(url.searchParams.get(field+'_lt')??Number.MAX_SAFE_INTEGER);
-      const rows=tasks().map(edited).filter(row=>Number(row[field])>above && Number(row[field])<below && url.searchParams.getAll('space_ids[]').includes(space))
+      const rows=tasks().map(edited).filter(row=>Number(row[field])>above && Number(row[field])<below && url.searchParams.getAll('space_ids[]').includes((row.space as {id:string}).id) &&
+          (state.archivedListed || !row.archived))
         .sort((a,b)=>(Number(a[field])-Number(b[field]))*(state.descending?-1:1));
       const page=Number(url.searchParams.get('page')??0);
       return json({tasks:rows.slice(page*100,page*100+100)});
     }
     const match=/^\/task\/([0-9a-z]+)(\/comment|\/time)?$/u.exec(path);
-    if (match && (Object.values(ids).includes(match[1]!) || state.bulk.some(row=>row.full.id===match[1]))) {
+    if (match && (tasks().some(row=>row.id===match[1]))) {
       if (!match[2] && req.method==='PUT') {
         if (state.writeDenied) return json({err:'Team not authorized',ECODE:'OAUTH_027'},401);
         let raw='';
@@ -145,10 +188,12 @@ export async function clickUpFixture(t:TestContext) {
         return;
       }
       if (!match[2]) return json(full(match[1]!));
-      if (match[2]==='/time') return json({data:match[1]===ids.story?[{user:alex,time:5400000,intervals:[interval]}]:[]});
-      return json({comments:match[1]===ids.story && !url.searchParams.has('start')?[comment]:[]});
+      if (match[2]==='/time') return json({data:match[1]===ids.story?[{user:alex,time:5400000,intervals:[interval]},
+        ...state.helper?[{user:mira,time:1800000,intervals:[helperInterval]}]:[]]:[]});
+      return json({comments:match[1]===ids.story?talk(url.searchParams.get('start_id')):[]});
     }
-    if (path==='/comment/'+comment.id+'/reply') return json({comments:[reply]});
+    const thread=/^\/comment\/(\d+)\/reply$/u.exec(path);
+    if (thread) return json({comments:[thread[1]===comment.id?reply:{...reply,id:'8'+thread[1]}]});
     return json({err:'Route not found',ECODE:'APP_001'},404);
   });
   return {state,origin};

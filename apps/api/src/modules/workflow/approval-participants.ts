@@ -125,7 +125,7 @@ export async function liveGroupApprovalParticipants(db: Database, client: IssueC
   issue: ApprovalIssue, round: ApprovalRoundRow, step: WorkflowApprovalStep, page: PageRequest, actorId?: string) {
   const context = participantContext(issue.id,round.id);
   const boundary = page.cursor ? (await readPageCursor<Person>(db,context,byPerson,page.cursor,client))[0] : null;
-  const excluded = await approvalExclusions(client, issue,step);
+  const {exclusions: excluded} = await approvalExclusions(client, issue,step);
   for (const id of round.manuallyExcludedGroupUsers) excluded.add(id);
   const eligible = new Set<string>();
   const checked = new Set<string>();

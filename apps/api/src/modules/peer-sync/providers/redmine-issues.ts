@@ -7,8 +7,9 @@ import {invalid,issueKey,read,redmineId,redmineMeta,redmineProjectId,redmineReco
 import {redmineLinks} from './redmine-links';
 import {resolveParents} from './redmine-parents';
 import {fetchIssue,issueAvailability,issueId,issueShape,movedSince,readVisibility,subtree,type RedmineIssue} from './redmine-records';
-import {redmineText} from './redmine-text';
+import {redmineFormat,redmineText} from './redmine-text';
 import {renderWithinBudget} from './record-budget';
+import {mergeState} from './writeback-text';
 
 // Each listed issue is read again with its journals, so a page stays well within the request timeout.
 const pageSize=25;
@@ -66,8 +67,8 @@ export function renderIssue(raw:unknown,project:SourceProject,context:Rendering)
     type:issueType(issue.tracker,parentId!==null),status:{id:issue.status.id,name:issue.status.name},priority:issue.priority??null,
     parent:parentId===null?null:{id:parentId,key:issueKey(project.key,parentId)},labels:[],dueDate:issue.due_date,
     comments:items.comments.length,attachments:items.attachments.length,worklogs:issue.spent_hours?1:0,
-    links:redmineLinks(issue.id,issue.relations??[],project.key),
-    ...environment&&{environment},
+    ...redmineLinks(issue.id,issue.relations??[],project.key),
+    ...environment&&{environment},...mergeState(context,{markup:redmineFormat(issue.description)??'markdown-or-textile',text:issue.description??''}),
     ...context.previewDetails&&{previewItems:{comment:items.comments,attachment:items.attachments}},
   };
 }

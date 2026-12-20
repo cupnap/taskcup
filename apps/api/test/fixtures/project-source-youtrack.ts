@@ -1,5 +1,10 @@
+import {randomUUID} from 'node:crypto';
 import type {TestContext} from 'node:test';
 import {text} from 'node:stream/consumers';
+import {connectYouTrackProjectSource} from '../../src/modules/peer-sync/providers/youtrack-project';
+import {PeerSyncStore,type SyncSite} from '../../src/modules/peer-sync/sync-store';
+import {issueFixture} from '../issues-fixture';
+import {withWebhookEnv} from './webhooks';
 import {localSourceServer} from './project-source-jira';
 
 // Shapes follow the YouTrack REST API reference: every entity carries $type, timestamps are
@@ -10,6 +15,8 @@ export const project={id:'0-7',shortName:'WH',name:'Warehouse',$type:'Project'};
 const user=(id:string,login:string,fullName:string,email:string|null)=>({id,login,fullName,email,banned:false,$type:'User'});
 export const people={jane:user('1-3','jane.doe','Jane Doe','jane.doe@example.test'),
   oleg:user('1-4','oleg','Олег Складской',null)};
+// A tag shared with everyone. https://www.jetbrains.com/help/youtrack/devportal/api-entity-WatchFolderSharingSettings.html
+const sharedWithAll={id:'13-1',permittedGroups:[{id:'3-0',name:'All Users',allUsersGroup:true,$type:'UserGroup'}],permittedUsers:[],$type:'WatchFolderSharingSettings'};
 const unlimited={$type:'UnlimitedVisibility'};
 export const restrictedTo={id:'38-1',permittedGroups:[{id:'3-2',name:'Auditors',$type:'UserGroup'}],permittedUsers:[],$type:'LimitedVisibility'};
 const fieldType=(id:string)=>({id,$type:'FieldType'});
@@ -28,7 +35,7 @@ export const fields={
   due:definition('58-7','Due Date','date'),estimate:definition('58-8','Estimation','period'),dock:definition('58-9','Dock','string'),
   notes:definition('58-10','Release notes','text'),
 };
-const projectField=(id:string,type:string,field:object,values?:object[],bundle?:string)=>({id,field,canBeEmpty:true,isPublic:true,
+export const projectField=(id:string,type:string,field:object,values?:object[],bundle?:string)=>({id,field,canBeEmpty:true,isPublic:true,
   ...values && {bundle:{id:'b'+id,values,$type:bundle}},$type:type});
 export const projectFields=[
   projectField('92-3','StateProjectCustomField',fields.state,Object.values(states),'StateBundle'),
@@ -64,24 +71,28 @@ const linkType={subtask:{id:'114-3',name:'Subtask',sourceToTarget:'parent for',t
   depend:{id:'114-1',name:'Depend',sourceToTarget:'is required for',targetToSource:'depends on',directed:true,aggregation:false,readOnly:true,$type:'IssueLinkType'}};
 const reference=(issue:{id:string;idReadable:string})=>({id:issue.id,idReadable:issue.idReadable,$type:'Issue'});
 type Linked={id:string;idReadable:string};
+// https://www.jetbrains.com/help/youtrack/devportal/resource-api-issues-issueID-links-linkID-issues.html: a link id is the id of
+// its type with "s" for outward and "t" for inward.
 export function youtrackIssue(n:number,values:{summary?:string;description?:string|null;created?:number;updated?:number;resolved?:number|null;
   parent?:Linked;requiredFor?:Linked[];tags?:string[];commentsCount?:number;attachments?:object[];visibility?:{$type:string};fields?:Parameters<typeof customFields>[0]}={}) {
   const id='2-'+(40+n);
   return {id,idReadable:'WH-'+n,numberInProject:n,summary:values.summary??'Поставка '+n,description:values.description??null,
     created:values.created??day(n),updated:values.updated??values.created??day(n),resolved:values.resolved??null,
     project,reporter:people.jane,visibility:values.visibility??unlimited,
-    tags:(values.tags??[]).map((name,index)=>({id:'6-'+index,name,$type:'Tag'})),commentsCount:values.commentsCount??0,attachments:values.attachments??[],
-    parent:{id:'pl-'+id,direction:'INWARD',linkType:linkType.subtask,issues:values.parent?[reference(values.parent)]:[],$type:'IssueLink'},
+    tags:(values.tags??[]).map((name,index)=>({id:'6-'+index,name,owner:people.jane,readSharingSettings:sharedWithAll,$type:'Tag'})),commentsCount:values.commentsCount??0,attachments:values.attachments??[],
+    parent:{id:'114-3t',direction:'INWARD',linkType:linkType.subtask,issues:values.parent?[reference(values.parent)]:[],$type:'IssueLink'},
     links:[
-      {id:'ls-'+id,direction:'INWARD',linkType:linkType.subtask,issues:values.parent?[reference(values.parent)]:[],$type:'IssueLink'},
-      {id:'ld-'+id,direction:'OUTWARD',linkType:linkType.depend,issues:(values.requiredFor??[]).map(reference),$type:'IssueLink'},
+      {id:'114-3t',direction:'INWARD',linkType:linkType.subtask,issues:values.parent?[reference(values.parent)]:[],$type:'IssueLink'},
+      {id:'114-1s',direction:'OUTWARD',linkType:linkType.depend,issues:(values.requiredFor??[]).map(reference),$type:'IssueLink'},
     ],
     customFields:customFields(values.fields??{state:states.open,type:types.task}),$type:'Issue'};
 }
 export type YouTrackIssue=ReturnType<typeof youtrackIssue>;
 export const comment=(id:string,text:string,created:number,visibility:object=unlimited,author:object=people.oleg)=>
   ({id,text,textPreview:text,created,updated:null,author,visibility,deleted:false,pinned:false,$type:'IssueComment'});
-export const workItem=(id:string,minutes:number,date:number,text:string)=>({id,author:people.oleg,creator:people.oleg,text,textPreview:text,
+// https://www.jetbrains.com/help/youtrack/devportal/api-entity-IssueWorkItem.html: type is null for time logged without one.
+export const workItem=(id:string,minutes:number,date:number,text:string|null,type:string|null=null)=>({id,author:people.oleg,creator:people.oleg,text,textPreview:text,
+  type:type===null?null:{id:'49-0',name:type,autoAttached:false,$type:'WorkItemType'},
   created:date,updated:null,date,duration:{id:'dv-'+id,minutes,presentation:minutes+'m',$type:'DurationValue'},$type:'IssueWorkItem'});
 export const attachment=(id:string,name:string,bytes:Buffer,created:number,extra:{mimeType?:string;visibility?:object;comment?:object|null}={})=>({id,name,
   size:bytes.length,mimeType:extra.mimeType??'text/plain',extension:name.split('.').at(-1),created,updated:created,author:people.oleg,
@@ -92,12 +103,18 @@ export const sprint={id:'109-1',name:'Январь',goal:'Разгрузить �
 export type YouTrackSource={
   issues:YouTrackIssue[];comments:Map<string,ReturnType<typeof comment>[]>;workItems:Map<string,ReturnType<typeof workItem>[]>;
   attachments:Map<string,ReturnType<typeof attachment>[]>;files:Map<string,Buffer>;sprintIssues:string[];
+  // Boards and project fields other than the defaults of the project.
+  boards?:{id:string;name:string;projects:object[];sprints:(typeof sprint & {issues:string[]})[]}[];projectFields?:typeof projectFields;
   status:number;retryAfter?:string;calls:{path:string;query:URLSearchParams;authorization?:string}[];
   writes?:{path:string;body:IssueUpdate}[];
+  // Requests answered before every further one gets 429, and an account without access to the files of issues.
+  budget?:number;closedFiles?:boolean;
   // Issues whose own endpoint answers 500 without Retry-After, as a server error on one damaged issue does.
   failing?:Set<string>;
   // Project custom fields marked private: the token owner reads them with Read Issue Private Fields.
   privateFields?:Set<string>;
+  // Fields the token no longer sees at all.
+  unseenFields?:Set<string>;
 };
 type IssueUpdate={summary?:string;description?:string|null;customFields?:{id:string;name?:string;$type:string;value:unknown}[]};
 
@@ -118,25 +135,28 @@ function selection(fields:string) {
   flush();
   return root;
 }
+// https://www.jetbrains.com/help/youtrack/devportal/api-concept-pagination.html: a list without $top holds 42 entries.
+// A list nested in an entity takes no $top of its own.
+const defaultTop=42;
 // The server returns $type and only the requested attributes, so a missing request shows up as a missing value.
-function pick(value:unknown,fields:Selection):unknown {
-  if (Array.isArray(value)) return value.map(item=>pick(item,fields));
+function pick(value:unknown,fields:Selection,nestedList=false):unknown {
+  if (Array.isArray(value)) return (nestedList?value.slice(0,defaultTop):value).map(item=>pick(item,fields));
   if (!value || typeof value!=='object') return value;
   const source=value as Record<string,unknown>;
   const result:Record<string,unknown>={...'$type' in source && {$type:source.$type}};
-  for (const [key,nested] of fields) if (key in source) result[key]=nested?pick(source[key],nested):scalar(source[key]);
+  for (const [key,nested] of fields) if (key in source) result[key]=nested?pick(source[key],nested,true):scalar(source[key]);
   return result;
 }
 const scalar=(value:unknown)=>value && typeof value==='object'?pick(value,new Map()):value;
 
 function window<T>(rows:T[],query:URLSearchParams) {
-  const skip=Number(query.get('$skip')??0),top=Number(query.get('$top')??42);
+  const skip=Number(query.get('$skip')??0),top=Number(query.get('$top')??defaultTop);
   return rows.slice(skip,skip+top);
 }
 
 // https://www.jetbrains.com/help/youtrack/devportal/api-entity-ProjectCustomField.html: isPublic is false for a private field.
 const visibleTo=<T extends object>(source:YouTrackSource,name:string,field:T)=>({...field,isPublic:!source.privateFields?.has(name)});
-const withVisibility=(source:YouTrackSource,issue:YouTrackIssue)=>({...issue,customFields:issue.customFields.map(row=>
+const withVisibility=(source:YouTrackSource,issue:YouTrackIssue)=>({...issue,customFields:issue.customFields.filter(row=>!source.unseenFields?.has(row.name)).map(row=>
   source.privateFields?.has(row.name)?{...row,projectCustomField:visibleTo(source,row.name,row.projectCustomField)}:row)});
 
 export async function youtrackFixture(t:TestContext,source:YouTrackSource) {
@@ -149,20 +169,30 @@ export async function youtrackFixture(t:TestContext,source:YouTrackSource) {
     const error=(status:number,description:string)=>res.writeHead(status,{'content-type':'application/json',...source.retryAfter && {'Retry-After':source.retryAfter}})
       .end(JSON.stringify({error:status===401?'Unauthorized':'Forbidden',error_description:description}));
     if (source.status!==200) return error(source.status,'Request rejected');
+    if (source.budget!==undefined && source.budget--<=0) return error(429,'Too many requests');
     if (req.headers.authorization!=='Bearer perm:warehouse.reader') return error(401,'Invalid token');
     const path=url.pathname;
     const issue=(id:string)=>source.issues.find(row=>row.id===id || row.idReadable===id);
     if (path==='/api/admin/projects') return json(window([project],query));
     if (path==='/api/admin/projects/'+project.id) return json(project);
-    if (path==='/api/admin/projects/'+project.id+'/customFields') return json(window(projectFields.map(row=>
+    if (path==='/api/admin/projects/'+project.id+'/customFields') return json(window((source.projectFields??projectFields).filter(row=>!source.unseenFields?.has((row.field as {name:string}).name)).map(row=>
       visibleTo(source,(row.field as {name:string}).name,row)),query));
-    if (path==='/api/agiles') return json(window([{id:'108-0',name:'Склад',projects:[project],$type:'Agile'}],query));
-    if (path==='/api/agiles/108-0/sprints') return json(window([sprint],query));
-    if (path==='/api/agiles/108-0') return json({id:'108-0',sprints:[{...sprint,issues:source.sprintIssues.map(id=>({id,$type:'Issue'}))}],$type:'Agile'});
+    const bundle=/^\/api\/admin\/customFieldSettings\/bundles\/(enum|state|version|ownedField|build)\/([^/]+)\/values$/u.exec(path);
+    if (bundle) {
+      const found=(source.projectFields??projectFields).flatMap(row=>row.bundle??[])
+        .find(row=>row.id===bundle[2] && row.$type?.toLowerCase().startsWith(bundle[1]!.slice(0,5).toLowerCase()));
+      return found?json(window(found.values,query)):error(404,'Entity not found');
+    }
+    const boards=source.boards??[{id:'108-0',name:'Склад',projects:[project],sprints:[{...sprint,issues:source.sprintIssues}]}];
+    if (path==='/api/agiles') return json(window(boards.map(board=>({...board,$type:'Agile'})),query));
+    const sprintsOf=/^\/api\/agiles\/([^/]+)\/sprints$/u.exec(path)?.[1];
+    if (sprintsOf) return json(window((boards.find(board=>board.id===sprintsOf)?.sprints??[])
+      .map(row=>({...row,issues:row.issues.map(id=>({id,project:issue(id)?.project,$type:'Issue'}))})),query));
     if (path==='/api/issues') {
       const search=query.get('query')??'';
       if (!/^project: WH sort by: (created asc|updated desc)$/u.test(search)) return error(400,'Unsupported query '+search);
-      const rows=search.endsWith('created asc')?[...source.issues].sort((a,b)=>a.created-b.created):[...source.issues].sort((a,b)=>b.updated-a.updated);
+      const own=source.issues.filter(row=>row.project.id===project.id);
+      const rows=search.endsWith('created asc')?own.sort((a,b)=>a.created-b.created):own.sort((a,b)=>b.updated-a.updated);
       return json(window(rows.map(row=>withVisibility(source,row)),query));
     }
     if (path==='/api/workItems') {
@@ -173,7 +203,7 @@ export async function youtrackFixture(t:TestContext,source:YouTrackSource) {
       });
       return json(window(rows,query));
     }
-    const nested=/^\/api\/issues\/([^/]+)(?:\/(comments|attachments|timeTracking\/workItems))?$/u.exec(path);
+    const nested=/^\/api\/issues\/([^/]+)(?:\/(comments|attachments|timeTracking\/workItems|tags|customFields|sprints|links(?:\/[^/]+\/issues)?))?$/u.exec(path);
     // https://www.jetbrains.com/help/youtrack/devportal/operations-api-issues.html: POST updates the issue and returns the requested fields.
     if (req.method==='POST') {
       void text(req).then(raw=>{
@@ -196,7 +226,14 @@ export async function youtrackFixture(t:TestContext,source:YouTrackSource) {
       if (!row || row.visibility.$type==='LimitedVisibility' && nested[2]) return error(404,'Entity not found');
       if (!nested[2] && source.failing?.has(row.id)) return res.writeHead(500,{'content-type':'application/json'}).end(JSON.stringify({error:'Internal Server Error'}));
       if (nested[2]==='comments') return json(window(source.comments.get(row.id)??[],query));
+      if (nested[2]==='attachments' && source.closedFiles) return error(403,'You have no permission to read attachments');
       if (nested[2]==='attachments') return json(window(source.attachments.get(row.id)??[],query));
+      if (nested[2]==='tags') return json(window(row.tags,query));
+      if (nested[2]==='customFields') return json(window(withVisibility(source,row).customFields,query));
+      if (nested[2]==='sprints') return json(window(boards.flatMap(board=>board.sprints.filter(s=>s.issues.includes(row.id))),query));
+      if (nested[2]==='links') return json(window(row.links,query));
+      const link=/^links\/([^/]+)\/issues$/u.exec(nested[2]??'')?.[1];
+      if (link) return json(window(row.links.find(l=>l.id===link)?.issues??[],query));
       if (nested[2]) return json(window(source.workItems.get(row.id)??[],query));
       return json(withVisibility(source,row));
     }
@@ -207,4 +244,13 @@ export async function youtrackFixture(t:TestContext,source:YouTrackSource) {
     }
     return error(404,'Entity not found');
   });
+}
+
+export async function directYouTrack(t:TestContext,values:Partial<YouTrackSource>) {
+  withWebhookEnv(t);
+  const source:YouTrackSource={issues:[],comments:new Map(),workItems:new Map(),attachments:new Map(),files:new Map(),sprintIssues:[],status:200,calls:[],...values};
+  const base=await youtrackFixture(t,source);
+  const local=await issueFixture(t);
+  const site:SyncSite={id:randomUUID(),projectId:local.main.id,provider:'youtrack',baseUrl:base,version:1,available:true,oauthPeerId:null};
+  return {source,tracker:await connectYouTrackProjectSource(local.app.get(PeerSyncStore),site,{kind:'token',token:'perm:warehouse.reader'},new AbortController().signal)};
 }

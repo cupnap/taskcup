@@ -3,6 +3,7 @@ import { taskcupNumber } from '../../validation-number';
 import { z } from 'zod';
 import {taskcupRecord} from '../../validation-record';
 import { idSchema, nameSchema } from '../../common';
+import { customFieldKindSchema, customFieldOptionSchema } from '../customfields/schemas';
 import { createIssueSchema, issueDescriptionSchema } from '../issue/schemas';
 import { createProjectSchema } from '../projects/schemas';
 import { workflowSchemeSchema } from '../workflow/schemas';
@@ -45,6 +46,10 @@ const projectArchiveMetadata = z.object({
   screens:z.array(reference).max(1000),
   fields:z.array(reference.extend({kind:z.string().min(1).max(40)})).max(1000),
   resolutions:z.array(reference).max(1000),
+  // Fields that the source of the project closed and rules of the workflow name. The archive has no values of them.
+  closedFields:z.array(reference.extend({
+    kind:customFieldKindSchema.exclude(['readonly','hidden-switch']),options:z.array(customFieldOptionSchema).max(1000),
+  })).max(1000).optional(),
   securityLevels:z.array(reference.extend({principals:z.array(permissionPrincipalSchema).max(200)})).max(1000).optional(),
 }).strict();
 
@@ -62,14 +67,15 @@ export const siteProjectArchiveSchema = projectArchiveMetadata.extend({
     }
     numbers.add(item.number);
   }
-  for (const kind of ['types','priorities','screens','fields','resolutions'] as const) {
-    const references = archive[kind];
+  for (const kind of ['types','priorities','screens','fields','resolutions','closedFields'] as const) {
+    const references = archive[kind] ?? [];
     if (new Set(references.map(item=>item.id)).size!==references.length)
       context.addIssue({code:'custom',path:[kind],message:'Reference identifiers must be unique'});
   }
 });
 
 export const siteProjectConfigurationStateSchema = z.object({revision:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+export const siteProjectConfigurationStatusSchema = siteProjectConfigurationStateSchema.extend({closedFields:z.array(z.string()).optional()});
 export const siteProjectImportControlSchema = z.object({}).strict();
 export const siteProjectImportInputSchema = siteProjectConfigurationStateSchema.extend({archive:siteProjectArchiveSchema});
 export const siteProjectUserMappingSchema = z.discriminatedUnion('choice',[
@@ -82,7 +88,7 @@ export const siteProjectImportPreviewSchema = siteProjectConfigurationStateSchem
   conflicts:z.array(z.object({
     code:z.enum(['TARGET_STALE','TARGET_NOT_EMPTY','TARGET_DRAFT','TARGET_SHARED_WORKFLOW','IMPORT_RUNNING',
       'TYPE_REFERENCE','PRIORITY_REFERENCE','SCREEN_REFERENCE','FIELD_REFERENCE','RESOLUTION_REFERENCE',
-      'ISSUE_REFERENCE','WORKFLOW_REFERENCE','FIELD_CONTEXT_REFERENCE']),
+      'ISSUE_REFERENCE','WORKFLOW_REFERENCE','FIELD_CONTEXT_REFERENCE','FIELD_CLOSED']),
     reference:z.string().nullable(),
   }).strict()),
   people:z.array(z.object({sourceId:localId,name:nameSchema,suggestedUserId:localId.nullable()}).strict()).optional(),

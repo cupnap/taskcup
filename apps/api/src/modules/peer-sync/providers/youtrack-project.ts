@@ -2,9 +2,10 @@ import {SourceFailure,type ProjectSource,type SourceProject} from '../project-so
 import type {PeerSyncStore,StoredCredential,SyncSite} from '../sync-store';
 import {nextOffset,offset} from './source-http';
 import {youtrackDetails,readYouTrackAttachment} from './youtrack-details';
-import {sprintMembership,youtrackEnvironment} from './youtrack-environment';
+import {youtrackEnvironment} from './youtrack-environment';
 import {projectFields,projectShape,YouTrackClient} from './youtrack-http';
 import {readYouTrackIssue,searchIssues,youtrackPeople,type YouTrackSession} from './youtrack-issues';
+import {sprintMembership,type SprintMembership} from './youtrack-sprints';
 import {writeYouTrackIssue,youtrackWritableFields} from './youtrack-writeback';
 
 export async function connectYouTrackProjectSource(store:PeerSyncStore,site:SyncSite,credential:StoredCredential|undefined,
@@ -12,7 +13,7 @@ export async function connectYouTrackProjectSource(store:PeerSyncStore,site:Sync
   if (site.provider!=='youtrack') throw new SourceFailure('unavailable');
   if (credential?.kind!=='token' || credential.email || credential.cloudId) throw new SourceFailure('authorization');
   const client=new YouTrackClient(store,site,credential.token,signal);
-  const memberships=new Map<string,Promise<Map<string,string[]>>>();
+  const memberships=new Map<string,Promise<SprintMembership>>();
   const session:YouTrackSession={client,sprints:project=>{
     let known=memberships.get(project.id);
     if (!known) memberships.set(project.id,known=sprintMembership(client,project));

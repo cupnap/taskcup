@@ -1,8 +1,11 @@
 import {z} from 'zod';
-import {siteOutbound,type OutboundOptions,type OutboundResponse} from '../../../core/outbound';
-import {SourceFailure,type SourceProject} from '../project-source';
+import {sourceOutbound} from '../project-recovery-budget';
+import type {OutboundOptions,OutboundResponse} from '../../../core/outbound';
+import {findingProject,SourceFailure,type SourceProject} from '../project-source';
 import type {PeerSyncStore,SyncSite} from '../sync-store';
+import {markUnread,rateLimit,resourceLimit} from './github-connections';
 import {invalid,read,rejected} from './source-http';
+import {notePause} from './source-pause';
 
 const requestTimeout=10_000;
 const maxResponseBytes=16*1024*1024;
@@ -45,7 +48,7 @@ export function checkGitHubStatus(reply:OutboundResponse,hasCursor=false) {
   if (reply.status===401) throw new SourceFailure('authorization');
   if (reply.status===403 || reply.status===429) {
     const wait=rateLimitWait(reply);
-    if (wait!==undefined) throw new SourceFailure('retry',wait);
+    if (wait!==undefined) throw new SourceFailure('retry',wait,rateLimit);
     throw new SourceFailure('unavailable');
   }
   if ([301,404,410].includes(reply.status)) throw new SourceFailure('unavailable');
@@ -55,6 +58,7 @@ export function checkGitHubStatus(reply:OutboundResponse,hasCursor=false) {
   }
   if (hasCursor && reply.status===422) throw new SourceFailure('invalid-cursor');
   if (reply.status<200 || reply.status>=300) throw rejected(reply.status);
+  notePause(reply.headers);
 }
 
 const graphqlReply=z.object({data:z.unknown().optional(),errors:z.array(z.object({type:z.string().optional(),message:z.string().optional(),
@@ -69,7 +73,7 @@ export class GitHubClient {
   private readonly graphqlUrl:string;
 
   constructor(store:PeerSyncStore,site:SyncSite,private readonly token:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.api=githubEndpoint.api(site).replace(/\/+$/u,'');
     this.graphqlUrl=/\/api\/v3$/u.test(this.api)?this.api.replace(/\/v3$/u,'/graphql'):this.api+'/graphql';
   }
@@ -86,7 +90,7 @@ export class GitHubClient {
   repository(project:SourceProject):Promise<GitHubRepository> {
     let found=this.repositories.get(project.id);
     if (!found) {
-      found=this.get('/repositories/'+read(repositoryId,project.id)).then(({body})=>{
+      found=this.locate(read(repositoryId,project.id)).then(body=>{
         const repo=read(locatedRepository,body);
         if (String(repo.id)!==project.id) throw invalid();
         const [owner,name]=repo.full_name.split('/') as [string,string];
@@ -96,6 +100,10 @@ export class GitHubClient {
       this.repositories.set(project.id,found);
     }
     return found;
+  }
+
+  private async locate(id:string) {
+    return (await findingProject(()=>this.get('/repositories/'+id))).body;
   }
 
   async raw(path:string) {
@@ -144,13 +152,16 @@ export class GitHubClient {
     catch {throw invalid();}
     const result=read(graphqlReply,raw);
     const types=new Set(result.errors?.map(error=>error.type));
-    if (types.has('RATE_LIMITED')) throw new SourceFailure('retry',rateLimitWait(reply)??secondaryLimitWaitMs);
+    if (types.has('RATE_LIMITED')) throw new SourceFailure('retry',rateLimitWait(reply)??secondaryLimitWaitMs,rateLimit);
+    // https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#resource-limitations: the answer is
+    // cut off without telling where.
+    if (types.has('RESOURCE_LIMITS_EXCEEDED')) throw new SourceFailure('unavailable',undefined,resourceLimit);
     // Scopes, permissions and schema support differ between tokens and GitHub Enterprise Server versions.
     // An error with a path nulls only that part of the data; the rest of the answer stays usable.
     const partial=result.data!=null && result.errors?.every(error=>error.path?.length);
     if (result.errors?.length && !partial) throw new SourceFailure('unavailable');
     if (result.data===undefined || result.data===null) throw invalid();
-    return result.data;
+    return markUnread(result.data,result.errors??[]);
   }
 }
 

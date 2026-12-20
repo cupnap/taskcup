@@ -2,13 +2,13 @@ import {z} from 'zod';
 import {clipCharacters} from '@taskcup/shared';
 import type {SourceProject} from '../project-source';
 import type {SourceEnvironment,SourceStatus,SourceType} from '../project-environment';
+import {archivedStatus} from './source-archive';
 import {query,read,trelloId,type TrelloClient} from './trello-http';
+import {trelloFields} from './trello-project-fields';
 
 const list=z.object({id:trelloId,name:z.string().max(16384),closed:z.boolean(),pos:z.number().finite()});
 // Trello has one level of work: the card. Checklist items stay inside its description.
 export const cardType:SourceType={id:'card',name:'Card',level:'standard'};
-// An archived card leaves its list's flow. The person importing chooses its Taskcup status.
-export const archivedStatus:SourceStatus={id:'archived',name:'Archived',category:'done'};
 
 const nameLimit=120;
 const done=/\b(?:done|complete[d]?|finished|closed|resolved|shipped|released|archived?)\b|готов|сделан|выполнен|заверш|закрыт/iu;
@@ -36,5 +36,10 @@ export async function trelloLists(client:TrelloClient,project:SourceProject):Pro
 }
 
 export async function trelloEnvironment(client:TrelloClient,project:SourceProject):Promise<SourceEnvironment> {
-  return {statuses:await trelloLists(client,project),types:[cardType]};
+  // Trello answers an empty list while the Custom Fields Power-Up is off, whether or not the board has fields. Without
+  // declared fields, values transferred earlier stay as they are.
+  const fields=await trelloFields(client,project);
+  return {statuses:await trelloLists(client,project),types:[cardType],...fields.length&&{fields},
+    // Trello has permissions for a board and none for its fields.
+    openFields:'all'};
 }

@@ -77,6 +77,8 @@ export type CustomFieldDefinition = Omit<z.infer<typeof customFieldDefinitionSch
   renderer?: 'plain' | 'rich' | null;
   pluginType?: PluginFieldType | null;
   pluginRevision?: number | null;
+  sourceClosed?: {canShow: boolean};
+  rulesUnconfirmed?: true;
 };
 
 export const customFieldListSchema = pageSchema.extend({typeId: idSchema.optional(), manage: z.literal('true').optional()});
@@ -98,6 +100,10 @@ export const customFieldResponseSchema = customFieldDefinitionSchema.extend({
   pluginType: installedPluginFieldTypeSchema.nullable().optional(),
   pluginRevision:taskcupNumber().int().positive().nullable().optional(),
   contextId: idSchema.nullable().optional(),
+  sourceClosed: z.object({canShow: z.boolean()}).optional()
+    .describe('Only in the management catalog: the source of the project closed the field. It can be shown again while no connection manages it.'),
+  rulesUnconfirmed: z.literal(true).optional()
+    .describe('Only in the management catalog: workflow rules that came with an archive or a template wait for an administrator to confirm this field.'),
 });
 
 export const customFieldContextSchema = z.object({name: nameSchema, ...contextFields}).strict();

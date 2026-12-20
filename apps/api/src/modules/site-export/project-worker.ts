@@ -11,6 +11,8 @@ import { positiveSetting, requireLiveMutationToken } from '../../core/token-admi
 import { IssueAttachments, Issues, IssueStatusChanges, recordImportedIssueHistory, registerIssueExtension } from '../issues';
 import { accountSessionProof } from '../sessions';
 import { WorkflowPublication } from '../workflow';
+import { closedValueConflicts, installClosedFields, type ClosedFieldPlan } from './closed-fields';
+import { awaitConfirmation } from '../customfields';
 import { projectTransferContext, requireProjectImportCoverage } from './project-workflow';
 import { finalizeStreamedProject, initializeStreamedProject, installStreamBatch, type ProjectTransferMapping } from './project-stream-install';
 import { installProjectArchivePeople, mayManageArchivePeople } from './project-stream-people';
@@ -26,8 +28,8 @@ registerIssueExtension({
     },
   },
 });
-type LegacySetup = {stage:'initialize';securityLevels?:SiteProjectArchive['securityLevels']};
-type StreamSetup = {stage:'initialize';uploadId:string;mappings:ProjectTransferMapping[];people?:SiteProjectUserMapping[];
+type LegacySetup = {stage:'initialize';closedFields?:ClosedFieldPlan[];securityLevels?:SiteProjectArchive['securityLevels']};
+type StreamSetup = {stage:'initialize';uploadId:string;mappings:ProjectTransferMapping[];closedFields?:ClosedFieldPlan[];people?:SiteProjectUserMapping[];
   requiresUserManagement?:boolean;recount?:boolean};
 type StreamBatch = {stage:'records';uploadId:string;kind:'issue';typeIds:string[]} |
   {stage:'records';uploadId:string;kind:'relations'} | {stage:'records';uploadId:string;kind:'attachment'};
@@ -38,10 +40,12 @@ type StoredJob = {
 };
 type Workspace = {saved_workflow:WorkflowScheme;saved_counter:number;saved_catalogue:Record<string,unknown>};
 
-type RejectionCode = 'SITE_PROJECT_IMPORT_AUTH' | 'SITE_PROJECT_IMPORT_STALE' | 'SITE_PROJECT_IMPORT_BATCH_FAILED';
+type RejectionCode = 'SITE_PROJECT_IMPORT_AUTH' | 'SITE_PROJECT_IMPORT_FIELD_CLOSED' | 'SITE_PROJECT_IMPORT_STALE' | 'SITE_PROJECT_IMPORT_BATCH_FAILED';
 class ImportRejected extends ApiError {
   constructor(reason: RejectionCode) { super(409, reason, 'The project import cannot continue'); }
 }
+// What these find out halfway leaves nothing of the import behind.
+const undone = new Set<string>(['SITE_PROJECT_IMPORT_AUTH','SITE_PROJECT_IMPORT_FIELD_CLOSED'] satisfies RejectionCode[]);
 const denied = () => new ImportRejected('SITE_PROJECT_IMPORT_AUTH');
 const stale = () => new ImportRejected('SITE_PROJECT_IMPORT_STALE');
 
@@ -66,7 +70,7 @@ export class ProjectTransferWorker extends IssueTransferWorker<ImportMove> {
         inputCode ? 'SITE_PROJECT_IMPORT_BATCH_FAILED' : undefined,
       failed:async (client,job,{inputCode})=>{
         const setup = job.moves[0];
-        if (inputCode==='SITE_PROJECT_IMPORT_AUTH' && setup?.stage==='initialize') {
+        if (inputCode && undone.has(inputCode) && setup?.stage==='initialize') {
           // The worker has already rolled back the rejected attempt, including its cursor and events.
           await client.query(`UPDATE site_export_project_imports SET state='running',attempts=0,error_code=NULL,
             ready_at=clock_timestamp(),step=0,cursor=NULL,
@@ -186,6 +190,13 @@ async function initialize(tx:Transaction,access:AccessService,workflows:Workflow
       (await client.query('SELECT 1 FROM issues WHERE project_id=$1 LIMIT 1',[projectId])).rowCount) throw stale();
   await assertWorkflowNotMigrating(client,projectId);
   await snapshotProject(tx,projectId,jobId,configuration.live,configuration.version);
+  if ('uploadId' in move && (await closedValueConflicts(client,projectId,move.uploadId)).length)
+    throw new ImportRejected('SITE_PROJECT_IMPORT_FIELD_CLOSED');
+  const closedFields = move.closedFields ?? [];
+  if (closedFields.length) {
+    await access.requireProject(actor,'customfields.manage',projectId,client,undefined,'write');
+    await installClosedFields(tx,projectId,closedFields);
+  }
   const draft = await workflows.save(actor,projectId,{version:configuration.version,scheme:stored.workflow});
   const published = await workflows.publish(actor,projectId,{version:draft.version},{publishEvent:false});
   if ('uploadId' in move) {
@@ -206,6 +217,8 @@ async function initialize(tx:Transaction,access:AccessService,workflows:Workflow
       await client.query('INSERT INTO site_export_project_import_refs VALUES($1,\'securityLevelId\',$2,$3)',[jobId,level.id,target!.id]);
     }
   }
+  await client.query(`INSERT INTO site_export_project_import_refs SELECT $1,'closedField',id,target
+    FROM jsonb_to_recordset($2::jsonb) f(id uuid,target uuid)`,[jobId,JSON.stringify(closedFields)]);
   const installed = await projectTransferContext(client,projectId);
   await client.query(`UPDATE site_export_project_imports SET installed_revision=$2,
     event=jsonb_set(event,'{payload,version}',to_jsonb($3::int)) WHERE id=$1`,[jobId,installed.revision,published.version]);
@@ -246,6 +259,8 @@ async function snapshotProject({client}:Transaction,projectId:string,id:string,w
       'versions',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]') FROM release_versions x WHERE x.project_id=$1),
       'boards',(SELECT coalesce(jsonb_agg(x.id),'[]') FROM boards x WHERE x.project_id=$1),
       'sprints',(SELECT coalesce(jsonb_agg(x.id),'[]') FROM board_sprints x WHERE x.project_id=$1),
+      'closedFields',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]') FROM customfield_withdrawals x WHERE x.project_id=$1),
+      'unconfirmedRules',(SELECT coalesce(jsonb_agg(x.field_id),'[]') FROM customfield_unconfirmed_rules x WHERE x.project_id=$1),
       'fields',(SELECT coalesce(jsonb_agg(x.id),'[]') FROM customfield_definitions x WHERE x.owner_project_id=$1))
     FROM issue_counters c WHERE c.project_id=$1`,[projectId,id,workflow,version]);
 }
@@ -279,11 +294,17 @@ async function rollbackProject(tx:Transaction,workflows:WorkflowPublication,atta
 }
 
 async function restoreCatalogue(client:PoolClient,projectId:string,jobId:string,snapshot:Record<string,unknown>) {
+  const closed = "(SELECT destination FROM site_export_project_import_refs WHERE job_id=$2 AND kind='closedField')";
+  await client.query(`DELETE FROM customfield_withdrawals WHERE project_id=$1 AND field_id IN ${closed}`,[projectId,jobId]);
+  await client.query(`INSERT INTO customfield_withdrawals SELECT x.* FROM jsonb_populate_recordset(NULL::customfield_withdrawals,$3::jsonb) x
+    WHERE x.project_id=$1 AND x.field_id IN ${closed}`,[projectId,jobId,JSON.stringify(snapshot.closedFields ?? [])]);
+  await client.query('DELETE FROM customfield_unconfirmed_rules WHERE project_id=$1',[projectId]);
+  await awaitConfirmation(client,projectId,snapshot.unconfirmedRules as string[] | undefined ?? []);
   // Catalogue entries may already have existed in an empty project. Remove only
   // the imported entries and restore the properties the installer overwrote.
   for (const [table,entries,scope,kind] of [
     ['board_sprints','sprints','project_id','sprint'],['boards','boards','project_id','board'],
-    ['customfield_definitions','fields','owner_project_id','field'],
+    ['customfield_definitions','fields','owner_project_id','field'],['customfield_definitions','fields','owner_project_id','closedField'],
   ] as const) await client.query(`DELETE FROM ${table} WHERE ${scope}=$1 AND id::text NOT IN (SELECT jsonb_array_elements_text($2::jsonb))
     AND id IN (SELECT destination FROM site_export_project_import_refs WHERE job_id=$3 AND kind=$4)`,
   [projectId,JSON.stringify(snapshot[entries]),jobId,kind]);

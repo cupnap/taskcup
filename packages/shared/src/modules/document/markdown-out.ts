@@ -1,14 +1,15 @@
 import { mentionToken } from '../notification/mentions';
 import { documentLimits, type DocBlock, type DocInline, type DocMark, type DocTaskList, type DocText, type RenderContext, type RichDocument } from './model';
 import { safeHref } from './href';
+import { typedCheckbox, typedTable, typedText } from './markdown-typed';
 import { documentPanelLabel, isoDate } from './walk';
 
-type Mode = {table?: boolean};
+type Mode = {table?: boolean; typed?: boolean};
 
 function escapeText(text: string, mode: Mode) {
   let out = text.replace(/[\\`*_[\]<>~]/g, '\\$&').replace(/!(?=\\\[)/g, '\\!').replace(/&(?=#?[a-zA-Z0-9]+;)/g, '\\&');
   if (mode.table) out = out.replace(/\|/g, '\\|');
-  return out;
+  return mode.typed ? typedText(out) : out;
 }
 
 function escapeLineStart(line: string) {
@@ -50,7 +51,8 @@ function linkOf(node: DocInline) {
   return node.type === 'text' ? node.marks?.find((mark) => mark.type === 'link') : undefined;
 }
 
-function inlineMarkdown(content: DocInline[] | undefined, context: RenderContext, mode: Mode) {
+function inlineMarkdown(content: DocInline[] | undefined, context: RenderContext, place: Mode) {
+  const mode = {...place, typed: context.typed};
   const parts: string[] = [];
   const items = content ?? [];
   for (let index = 0; index < items.length; index++) {
@@ -81,14 +83,17 @@ function inlineMarkdown(content: DocInline[] | undefined, context: RenderContext
       }
     }
   }
-  return parts.join('').split('\n').map(escapeLineStart).join('\n');
+  const written = parts.join('').split('\n');
+  const {lines, dashes} = mode.typed ? typedTable(written) : {lines: written, dashes: -1};
+  return lines.map((line, index) => index === dashes ? line : escapeLineStart(line)).join('\n');
 }
 
 const prefix = (lines: string, first: string, rest = ' '.repeat(first.length)) =>
   lines.split('\n').map((line, index) => (index ? (line ? rest : '') : first) + line).join('\n');
 
 function listItem(blocks: DocBlock[], marker: string, context: RenderContext) {
-  return prefix(blocks.map((block) => blockMarkdown(block, context)).filter(Boolean).join('\n\n'), marker);
+  const text = blocks.map((block) => blockMarkdown(block, context)).filter(Boolean).join('\n\n');
+  return prefix(context.typed ? typedCheckbox(text) : text, marker);
 }
 
 function taskList(list: DocTaskList, context: RenderContext): string {

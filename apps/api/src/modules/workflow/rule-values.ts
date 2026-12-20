@@ -32,10 +32,12 @@ export async function readWorkflowRuleValues(
     const projects = access.accessibleProjects(actor, 'project.view', 'read');
     const params = [issue.id, custom, issue.projectId, issue.typeId].map((_, index) => '$' + (projects.values.length + index + 1));
     const [issueId, ids, projectId, typeId] = params;
+    // A rule holds for the value of a field the source of the project hides. A value nobody vouches for is left out.
     const {rows} = await client.query<{id: string; value: unknown}>(
       `SELECT d.id,v.value FROM customfield_definitions d
        LEFT JOIN customfield_values v ON v.field_id=d.id AND v.issue_id=${issueId}
-       WHERE d.id=ANY(${ids}::uuid[]) AND customfield_visible(d,${projectId},${typeId})
+       WHERE d.id=ANY(${ids}::uuid[]) AND customfield_configured(d,${projectId},${typeId})
+         AND customfield_value_known(d.id,${issueId},${projectId})
          AND (d.kind<>'project' OR v.issue_id IS NULL OR v.text_value IN (SELECT allowed.id::text FROM (${projects.sql}) allowed))`,
       [...projects.values, issue.id, custom, issue.projectId, issue.typeId],
     );
@@ -49,5 +51,7 @@ export function proposedWorkflowValue(values: ReadonlyMap<string, unknown>, patc
     : isWorkflowExtensionField(field) ? patch?.extensions : patch;
   return update && Object.hasOwn(update, field) ? (update as Record<string, unknown>)[field] ?? null : values.get(field) ?? null;
 }
+
+export const proposesField = (patch: IssuePatch | undefined, field: string) => Object.hasOwn(patch?.extensions?.customFields ?? {}, field);
 
 export const sameWorkflowValue = (first: unknown, second: unknown) => canonicalJson(first ?? null) === canonicalJson(second ?? null);

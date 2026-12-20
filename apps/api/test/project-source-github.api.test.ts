@@ -16,8 +16,8 @@ async function setup(t:TestContext) {
   const local=await issueFixture(t);
   const remote=await githubFixture(t);
   const site:SyncSite={id:randomUUID(),projectId:local.main.id,baseUrl:remote.api,provider:'github',version:1,available:true,oauthPeerId:null};
-  const source=await connectGitHubProjectSource(local.app.get(PeerSyncStore),site,{kind:'token',token},new AbortController().signal);
-  return {source,...remote};
+  const connect=async()=>connectGitHubProjectSource(local.app.get(PeerSyncStore),site,{kind:'token',token},new AbortController().signal);
+  return {source:await connect(),connect,...remote};
 }
 const rejects=(promise:Promise<unknown>,reason:SourceFailure['reason'],wait?:number)=>
   assert.rejects(promise,error=>error instanceof SourceFailure && error.reason===reason && (wait===undefined || error.retryAfterMs===wait));
@@ -32,8 +32,9 @@ test(docs+'issues/issues and '+docs+'issues/sub-issues map a repository with its
     [['open','todo'],['closed','done'],['closed-not-planned','done'],['closed-duplicate','done']]);
   assert.deepEqual(environment.versions,[{id:'640',name:'Зимняя поставка',released:false,archived:false,description:'Склад к сезону',releaseDate:'2025-02-01'}]);
   assert.deepEqual(environment.fields,[
-    {id:'PVTSSF_status',name:'Roadmap: Status',kind:'single',global:false,options:[{id:'f75ad846',name:'Todo'},{id:'47fc9ee4',name:'In review'}]},
-    {id:'PVTF_estimate',name:'Roadmap: Estimate',kind:'number',global:false},
+    {id:'other-assignees',name:'Other assignees',kind:'people',multiple:true,global:false,service:'assignees'},
+    {id:'PVTSSF_status',name:'Roadmap: Status',kind:'single',global:false,container:'PVT_77',options:[{id:'f75ad846',name:'Todo'},{id:'47fc9ee4',name:'In review'}]},
+    {id:'PVTF_estimate',name:'Roadmap: Estimate',kind:'number',global:false,container:'PVT_77'},
   ]);
   const context={projectKey:project.key,environment};
   const page=await source.issues(project,start,context);
@@ -45,6 +46,7 @@ test(docs+'issues/issues and '+docs+'issues/sub-issues map a repository with its
   const [epic,task]=page.items;
   assert.ok(epic?.availability==='available' && task?.availability==='available');
   assert.deepEqual(epic.assignee,{id:'5101',name:'stock-planner',active:true});
+  assert.deepEqual(epic.environment?.otherAssignees,[{id:'5102',name:'night-courier',active:true}]);
   assert.deepEqual(epic.participants?.map(person=>person.id),['5101','5101','5102']);
   assert.deepEqual([epic.labels,epic.priority,epic.attachments,epic.worklogs,epic.environment?.fixVersions],[['stock'],null,0,0,['640']]);
   assert.match(epic.description.text,/Принять паллеты/u);
@@ -90,7 +92,7 @@ test(docs+'using-the-rest-api/rate-limits-for-the-rest-api waits as GitHub asks 
   state.graphqlErrors=[{type:'RATE_LIMITED',message:'API rate limit already exceeded'}];
   await rejects(source.environment!(project),'retry');
   state.graphqlErrors=[{type:'INSUFFICIENT_SCOPES',message:'Your token has not been granted the required scopes'}];
-  assert.deepEqual((await source.environment!(project)).fields,[],'Projects fields need a token that can read projects');
+  assert.deepEqual((await source.environment!(project)).fields?.map(field=>field.id),['other-assignees'],'Projects fields need a token that can read projects');
   state.hiddenRepository=true;
   await rejects(source.issues(project,start,{projectKey:project.key}),'unavailable');
   await rejects(source.attachment(project,{id:'2',key:'WAREHOUSE-2'},'1',10),'unavailable');
@@ -138,12 +140,62 @@ test('https://docs.github.com/en/graphql/guides/forming-calls-with-graphql parti
   const {source,state}=await setup(t);
   state.closedProject=true;
   const environment=await source.environment!(project);
-  assert.deepEqual(environment.fields?.map(field=>field.id),['PVTSSF_status','PVTF_estimate'],'one closed project does not hide the others');
+  assert.deepEqual(environment.fields?.map(field=>field.id),['other-assignees','PVTSSF_status','PVTF_estimate'],'one closed project does not hide the others');
   state.missingIssues=[1];
   const page=await source.issues(project,start,{projectKey:project.key,environment});
   const fields=new Map(page.items.map(row=>[row.key,row.availability==='available'?row.environment?.fields:undefined]));
   assert.deepEqual(fields.get('WAREHOUSE-2'),{PVTSSF_status:{id:'47fc9ee4',name:'In review'},PVTF_estimate:3});
-  assert.equal(fields.get('WAREHOUSE-1'),undefined,'an issue GraphQL cannot resolve keeps its values');
+  const unresolved=page.items.find(row=>row.key==='WAREHOUSE-1');
+  assert.ok(unresolved?.availability==='available');
+  assert.deepEqual([unresolved.environment?.fields,unresolved.environment?.unread],[{},['PVTSSF_status','PVTF_estimate']],
+    'an issue GraphQL cannot resolve keeps its values and names them');
+});
+
+test('https://docs.github.com/en/graphql/guides/using-pagination-in-the-graphql-api every page of projects, fields, items and values is read',async t=>{
+  const {source,state}=await setup(t);
+  const number=(id:string,name:string)=>({id,name,dataType:'NUMBER'});
+  state.boards=Array.from({length:43},(_,index)=>({id:'PVT_'+index,number:index+1,title:'Plan '+index,closed:false,public:false,
+    fields:index===42?Array.from({length:50},(_,n)=>number('PVTF_42_'+n,'Metric '+n)):[number('PVTF_'+index,'Weight')]}));
+  state.items={2:state.boards.map((board,index)=>({id:'PVTI_'+index,values:board.fields.map((field,n)=>({number:index*1000+n,field:{id:field.id}}))}))};
+  const environment=await source.environment!(project);
+  const declared=environment.fields!.filter(field=>field.kind==='number');
+  assert.equal(declared.length,42+50);
+  const [row]=(await source.issues(project,start,{projectKey:project.key,environment})).items.filter(item=>item.id==='2');
+  assert.ok(row?.availability==='available');
+  const fields=row.environment!.fields!;
+  assert.deepEqual([fields.PVTF_0,fields.PVTF_25,fields.PVTF_41,fields.PVTF_42_0,fields.PVTF_42_49],[0,25_000,41_000,42_000,42_049]);
+  assert.equal(Object.values(fields).filter(value=>value===null).length,0);
+  for (const pages of ['fields(','fieldValues(']) assert.ok(state.graphql.some(query=>query.includes('node(id:$id)') && query.includes(pages)),pages+' has a second page');
+});
+
+test('https://docs.github.com/public/fpt/schema.docs.graphql multi-select and unknown Projects fields are not dropped',async t=>{
+  const {source,connect,state}=await setup(t);
+  state.boards[0]!.fields.push({id:'PVTMSSF_zone',name:'Zones',dataType:'MULTI_SELECT'},{id:'PVTF_future',name:'Forecast',dataType:'FORECAST'});
+  state.items={2:[{id:'PVTI_2',values:[{options:[{id:'0a1b2c3d',name:'North'},{id:'1b2c3d4e',name:'Dock'}],field:{id:'PVTMSSF_zone'}},{}]}]};
+  const environment=await source.environment!(project);
+  assert.deepEqual(environment.fields?.slice(-2).map(field=>[field.id,field.name,field.kind]),
+    [['PVTMSSF_zone','Roadmap: Zones','multiple'],['PVTF_future','Roadmap: Forecast','unknown']],'a type this version does not know is named in the report');
+  assert.deepEqual(environment.fields?.filter(field=>field.unread).map(field=>field.id),['PVTF_future']);
+  const row=(await source.issues(project,start,{projectKey:project.key,environment})).items.find(item=>item.id==='2');
+  assert.ok(row?.availability==='available');
+  assert.deepEqual(row.environment?.fields?.PVTMSSF_zone,[{id:'0a1b2c3d',name:'North'},{id:'1b2c3d4e',name:'Dock'}]);
+  state.schema.ProjectV2ItemFieldValue=state.schema.ProjectV2ItemFieldValue!.filter(name=>name!=='ProjectV2ItemFieldMultiSelectValue');
+  const older=await connect();
+  const zones=(await older.environment!(project)).fields?.find(field=>field.id==='PVTMSSF_zone');
+  assert.equal(zones?.unread,true,'a server without the type of the value names the field');
+  const rows=(await older.issues(project,start,{projectKey:project.key,environment})).items.find(item=>item.id==='2');
+  assert.ok(rows?.availability==='available' && rows.environment?.fields,'and still answers for the other fields');
+});
+
+test('https://docs.github.com/public/fpt/schema.docs.graphql an issue field option is the option of the project field with that name',async t=>{
+  const {source,state}=await setup(t);
+  state.boards[0]!.fields.push({id:'PVTSSF_risk',name:'Risk',dataType:'SINGLE_SELECT',isIssueField:true,issueField:{visibility:'ALL'},options:[{id:'1f0c2b3a',name:'Low'},{id:'2e1d3c4b',name:'High'}]});
+  state.items={2:[{id:'PVTI_2',values:[{field:{id:'PVTSSF_risk'},
+    issueFieldValue:{__typename:'IssueFieldSingleSelectValue',id:'IFSSV_1',optionId:'IFSSO_kwDOA1',name:'High',value:'High',color:'RED'}}]}]};
+  const environment=await source.environment!(project);
+  const row=(await source.issues(project,start,{projectKey:project.key,environment})).items.find(item=>item.id==='2');
+  assert.ok(row?.availability==='available');
+  assert.deepEqual(row.environment?.fields?.PVTSSF_risk,{id:'2e1d3c4b',name:'High'});
 });
 
 test('GitHub without Projects access still transfers issues',async t=>{
@@ -157,4 +209,22 @@ test('GitHub without Projects access still transfers issues',async t=>{
 
 test('repository names become valid Taskcup project keys',()=>{
   assert.deepEqual(['warehouse','warehouse-api-v2','1c-sync','x','ёлка'].map(githubProjectKey),['WAREHOUSE','WAREHOUSEA','GH1CSYNC','XGH','GH']);
+});
+
+test(docs+'issues/sub-issues a parent in another repository keeps its reference, and its sub-issue stands on the level of its own',async t=>{
+  const {source,state}=await setup(t);
+  state.drafts=state.drafts.map(draft=>draft.number===1?{...draft,parent:7,parentRepository:'acme/docks'}:draft);
+  const page=await source.issues(project,start,{projectKey:project.key,environment:await source.environment!(project)});
+  assert.deepEqual(page.items.slice(0,2).map(row=>row.availability==='available' && [row.key,row.type.id,row.parent]),
+    [['WAREHOUSE-1','epic',{id:'acme/docks#7',key:'acme/docks#7'}],['WAREHOUSE-2','type-32',{id:'1',key:'WAREHOUSE-1'}]]);
+});
+
+test(docs+'issues/sub-issues parents that lead back to the issue are cut there and the issues are transferred',async t=>{
+  const {source,state}=await setup(t);
+  const draft=(number:number,parent:number)=>({number,title:'Bay '+number,body:null,parent,children:1,updated:'2025-01-17T10:0'+number+':00Z'});
+  state.drafts=[draft(1,2),draft(2,1),{...draft(3,1),children:0},draft(4,4)];
+  const page=await source.issues(project,start,{projectKey:project.key,environment:await source.environment!(project)});
+  const direct=(number:number)=>[{type:{id:'parent',name:'relates'},inward:false,other:{id:String(number),key:'WAREHOUSE-'+number}}];
+  assert.deepEqual(page.items.map(row=>row.availability==='available' && [row.key,row.type.id,row.parent?.key??null,row.parentLoop??false,row.links]),[
+    ['WAREHOUSE-1','epic',null,true,direct(2)],['WAREHOUSE-2','epic',null,true,direct(1)],['WAREHOUSE-3','issue','WAREHOUSE-1',false,[]],['WAREHOUSE-4','epic',null,true,[]]]);
 });

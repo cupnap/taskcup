@@ -4,7 +4,7 @@ import {gid,type AsanaClient} from './asana-http';
 import {asanaNotes} from './asana-rich-text';
 import {asanaDueDay} from './asana-tasks';
 import {read,timestamp} from './source-http';
-import {shiftedDue,writeRefused} from './writeback-text';
+import {replyFields,shiftedDue,writeRefused,writtenText} from './writeback-text';
 
 export const asanaWritableFields:readonly WritableField[]=['title','description','dueDate'];
 const user=z.object({gid});
@@ -32,5 +32,6 @@ export async function writeAsanaTask(client:AsanaClient,issue:SourceIssueIdentit
     :{due_on:patch.dueDate};
   const data={...patch.title!==undefined&&{name:patch.title},...patch.description&&{html_notes:asanaNotes(patch.description)},...dates};
   if (!Object.keys(data).length) return;
-  await client.write('/tasks/'+id,data);
+  const reply=replyFields(await client.write('/tasks/'+id,data,{opt_fields:'name,html_notes'}));
+  return {title:writtenText(patch.title,reply.name),description:writtenText(data.html_notes,reply.html_notes)};
 }

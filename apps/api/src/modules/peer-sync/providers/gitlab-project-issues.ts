@@ -7,8 +7,11 @@ import {gitlabProjectId,type GitLabClient} from './gitlab-project-http';
 import {issueScope,issueShape,linkShape,workItemId,type GitLabIssue} from './gitlab-project-shapes';
 import {gitlabIid,gitlabIssueKey,linkedIssueKey,projectPath,type GitLabProject} from './gitlab-project-scope';
 import {gitlabIssueEnvironment,issueSeverity,issueStatus,issueType} from './gitlab-project-environment';
-import {convertMarkdown,uploadReferences,type MarkdownContext} from './gitlab-markdown';
+import {convertMarkdown,gitlabAddress,uploadReferences,type MarkdownContext} from './gitlab-markdown';
 import {renderWithinBudget} from './record-budget';
+import {mergeState} from './writeback-text';
+import {sourceLabels} from './source-labels';
+import {shareAssignees} from './source-assignees';
 
 export type GitLabSource={client:GitLabClient;directory:(project:Pick<SourceProject,'id'>)=>Promise<GitLabProject>};
 type Available=Extract<SourceIssue,{availability:'available'}>;
@@ -71,7 +74,8 @@ async function taskParents(source:GitLabSource,project:SourceProject,info:GitLab
       const widget=data['w'+String(index)]?.widgets?.find(row=>Object.hasOwn(row,'parent'));
       if (!widget?.parent) continue;
       const parent=read(parentShape,widget.parent);
-      if (parent.reference===info.path+'#'+parent.iid) parents.set(String(task.id),{id:parent.id,key:gitlabIssueKey(project,parent.iid)});
+      // A parent in another project is known by its full reference: group/project#7.
+      parents.set(String(task.id),{id:parent.id,key:parent.reference===info.path+'#'+parent.iid?gitlabIssueKey(project,parent.iid):parent.reference});
     }
   }
   return {parents,unknown};
@@ -81,14 +85,14 @@ function render(row:Row,project:SourceProject,scope:Omit<MarkdownContext,'issueK
   extra:{files?:ReadonlyMap<string,string>;links:Available['links'];parent:SourceIssueIdentity|null}):Available {
   const {issue,raw}=row,key=gitlabIssueKey(project,issue.iid);
   const description={...convertMarkdown(issue.description,{...scope,issueKey:key,files:extra.files}),pairText:issue.description??''};
-  const assignees=issue.assignees??(issue.assignee?[issue.assignee]:[]);
+  const assignees=issue.assignees??(issue.assignee?[issue.assignee]:[]),{assignee,others}=shareAssignees(assignees);
   const participants=[issue.author,...assignees,issue.closed_by].filter((person):person is SourcePerson=>person!=null);
   const files=uploadReferences(issue.description,scope).length;
-  return {id:String(issue.id),key,availability:'available',...context.environment&&{environment:gitlabIssueEnvironment(raw,issue,context.environment)},
+  return {id:String(issue.id),key,availability:'available',...context.environment&&{environment:{...gitlabIssueEnvironment(raw,issue,context.environment),...others}},
     participants,title:issue.title,description,created:issue.created_at,updated:issue.updated_at,author:issue.author??null,
-    assignee:assignees[0]??null,type:issueType(issue),status:issueStatus(issue),priority:issueSeverity(issue),parent:extra.parent,labels:issue.labels,
+    assignee,type:issueType(issue),status:issueStatus(issue),priority:issueSeverity(issue),parent:extra.parent,...sourceLabels(issue.labels),
     dueDate:issue.due_date??null,comments:issue.user_notes_count,attachments:files || (issue.user_notes_count?1:0),
-    worklogs:issue.time_stats.total_time_spent!==0?1:0,links:extra.links};
+    worklogs:issue.time_stats.total_time_spent!==0?1:0,links:extra.links,...mergeState(context,{markup:'markdown',text:issue.description??'',address:gitlabAddress(scope)})};
 }
 
 export async function renderIssues(source:GitLabSource,raw:unknown[],project:SourceProject,context:SourceRenderContext) {

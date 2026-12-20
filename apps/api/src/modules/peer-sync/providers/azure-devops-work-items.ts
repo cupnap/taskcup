@@ -3,9 +3,10 @@ import {parseRecords} from '../project-records';
 import {SourceFailure,type SourceCheckpoint,type SourceIssue,type SourceIssueIdentity,type SourceIssuePage,type SourcePerson,type SourceProject,
   type SourceRenderContext} from '../project-source';
 import type {AzureDevOpsClient} from './azure-devops-http';
+import {transferredMedia} from './azure-devops-images';
 import {azurePlacements} from './azure-devops-hierarchy';
 import {azureIssue,projectMember,type AzureRendering} from './azure-devops-issue';
-import {identityRef,workItemFiles,workItemId,workItemShape,type WorkItem} from './azure-devops-records';
+import {identityRef,workItemId,workItemShape,type WorkItem} from './azure-devops-records';
 import {count,invalid,read,timestamp} from './source-http';
 
 // A batch read returns up to 200 work items; 100 keeps a page of rich text well under the response limit.
@@ -34,15 +35,6 @@ export async function readWorkItems(client:AzureDevOpsClient,project:SourceProje
   return value.filter(row=>row!==null);
 }
 
-async function attachmentMedia(context:AzureRendering,item:WorkItem) {
-  const known=(await context.attachmentReferences?.([String(item.id)]))?.get(String(item.id));
-  if (!known?.length) return;
-  const files=workItemFiles(item).files;
-  const media=new Map<string,string>();
-  for (const {file,reference,localId} of known) if (files.has(file)) media.set(reference,localId);
-  return media;
-}
-
 async function render(client:AzureDevOpsClient,project:SourceProject,raw:unknown[],context:SourceRenderContext,expected?:Set<string>) {
   const name=await client.projectName(project.id);
   const readable=raw.flatMap(value=>{
@@ -60,7 +52,7 @@ async function render(client:AzureDevOpsClient,project:SourceProject,raw:unknown
   const items=parsed.items.map(row=>row.issue);
   if (!context.previewDetails) for (const [index,{item,issue}] of parsed.items.entries()) {
     if (issue.availability!=='available' || !issue.description.warnings.includes('unmapped-attachment')) continue;
-    const attachments=await attachmentMedia(rendering,item);
+    const attachments=await transferredMedia(rendering,String(item.id));
     if (attachments?.size) items[index]=azureIssue(item,project,{...rendering,attachments});
   }
   return {items,problems:parsed.problems};

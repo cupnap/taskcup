@@ -5,21 +5,22 @@ import {SourceFailure,type SourceItem,type SourceIssueIdentity,type SourceProjec
 import {count,invalid,nextOffset,offset,read} from './source-http';
 import {entityId,instant,limited,millis,pageSize,person,personFields,visibility,visibilityFields,type YouTrackClient} from './youtrack-http';
 import {visibleIssue} from './youtrack-issues';
+import {unlessUnavailable} from './youtrack-nested';
 import {youtrackMarkup,youtrackText} from './youtrack-text';
+import {typedWorklog} from './worklog-type';
 
 const author=person.nullish();
 const comment=z.object({id:entityId,text:z.string().nullish(),usesMarkdown:z.boolean().nullish(),created:millis,updated:millis.nullish(),
   deleted:z.boolean().nullish(),author,visibility});
 const workItem=z.object({id:entityId,text:z.string().nullish(),created:millis,updated:millis.nullish(),date:millis,author,
-  duration:z.object({minutes:count.positive()})});
+  duration:z.object({minutes:count.positive()}),type:z.object({name:z.string().nullish()}).nullish()});
 const file=z.object({id:entityId,name:z.string().min(1).max(255),size:count,mimeType:z.string().min(1).max(255).nullish(),created:millis,
   updated:millis.nullish(),removed:z.boolean().nullish(),url:z.string().min(1).max(4096).nullish(),author,visibility,
   comment:z.object({id:entityId,deleted:z.boolean().nullish(),visibility}).nullish()});
 type File=z.infer<typeof file>;
 const commentFields=`id,text,usesMarkdown,created,updated,deleted,author(${personFields}),visibility(${visibilityFields})`;
-const workItemFields=`id,text,created,updated,date,author(${personFields}),duration(minutes)`;
+const workItemFields=`id,text,created,updated,date,author(${personFields}),duration(minutes),type(id,name)`;
 const fileFields=`id,name,size,mimeType,created,updated,removed,url,author(${personFields}),visibility(${visibilityFields}),comment(id,deleted,visibility(${visibilityFields}))`;
-const issueFiles=z.object({attachments:z.array(z.object({id:entityId,name:z.string(),removed:z.boolean().nullish(),visibility})).nullish()});
 
 const path=(issue:SourceIssueIdentity,tail:string)=>'issues/'+encodeURIComponent(read(entityId,issue.id))+'/'+tail;
 const restrictedFile=(f:File)=>limited(f.visibility) || Boolean(f.comment && (f.comment.deleted || limited(f.comment.visibility)));
@@ -36,12 +37,14 @@ function fileItem(f:File):SourceItem {
     ...restricted && {restricted:true,confirmedPrivate:true as const},...f.comment && !restricted && {publicCommentIds:[f.comment.id]}};
 }
 
-// Text renders after the issue audience check that also lists the files it can embed.
+// Text renders after the issue audience check and embeds only files that audience reads.
 async function fileReferences(client:YouTrackClient,project:SourceProject,issue:SourceIssueIdentity,context:SourceRenderContext) {
   const known=(await context.attachmentReferences?.([issue.id]))?.get(issue.id);
-  const raw=await visibleIssue(client,project,issue,known?.length?',attachments(id,name,removed,visibility('+visibilityFields+'))':'');
+  await visibleIssue(client,project,issue);
   if (!known?.length) return;
-  const files=new Set((read(issueFiles,raw).attachments??[]).filter(a=>!a.removed && !limited(a.visibility)).map(a=>a.id));
+  // An account that may not read the files still reads the text, and no file is shown in it.
+  const {files:listed}=await unlessUnavailable(()=>inventory(client,issue),{files:[],problems:[]});
+  const files=new Set(listed.filter(f=>!restrictedFile(f)).map(f=>f.id));
   const result=new Map<string,string>(),ambiguous=new Set<string>();
   for (const {file:id,reference,localId} of known) if (files.has(id)) {
     if (result.has(reference)) ambiguous.add(reference);
@@ -50,6 +53,9 @@ async function fileReferences(client:YouTrackClient,project:SourceProject,issue:
   for (const reference of ambiguous) result.delete(reference);
   return result;
 }
+
+// 1.3.0 transferred spent time without its type.
+export const youtrackRevisedDetails:readonly SourceItem['kind'][]=['worklog'];
 
 export async function youtrackDetails(client:YouTrackClient,project:SourceProject,issue:SourceIssueIdentity,kind:SourceItem['kind'],
   cursor:string|null,context:SourceRenderContext) {
@@ -74,7 +80,7 @@ export async function youtrackDetails(client:YouTrackClient,project:SourceProjec
     }
     const w=read(workItem,raw);
     return {kind,id:w.id,created:instant.parse(w.created),updated:instant.parse(w.updated??w.created),started:instant.parse(w.date),
-      seconds:w.duration.minutes*60,author:w.author??null,restricted:false,body:youtrackText(w.text,rendering)};
+      seconds:w.duration.minutes*60,author:w.author??null,restricted:false,body:typedWorklog(w.type?.name,youtrackText(w.text,rendering))};
   });
   return {items:parsed.items.filter((item):item is SourceItem=>item!==null),problems:parsed.problems,next:nextOffset(start,page.rows.length,page.more)};
 }

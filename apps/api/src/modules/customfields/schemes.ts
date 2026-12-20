@@ -25,7 +25,7 @@ const schemePatch = customFieldSchemeSchema.partial().extend({
 const assignmentSchema = customFieldSchemeAssignmentSchema.extend({schemeName: z.string().nullable()});
 const visibilityQuery = z.object({typeId: idSchema}).strict();
 const visibilitySchema = z.object({
-  reason: z.enum(['visible', 'context', 'hidden']),
+  reason: z.enum(['visible', 'context', 'hidden', 'source']),
   schemeId: idSchema.nullable(),
   configurationId: idSchema.nullable(),
 }).strict();
@@ -336,7 +336,8 @@ export class FieldConfigurationService {
     if (!type) missing('Issue type');
     const {rows: [field]} = await this.db.pool.query<Visibility>(
       `SELECT CASE WHEN NOT customfield_applies(d,$1,$2) THEN 'context'
-         WHEN customfield_visible(d,$1,$2) THEN 'visible' ELSE 'hidden' END AS reason,
+         WHEN customfield_visible(d,$1,$2) THEN 'visible'
+         WHEN EXISTS (SELECT FROM customfield_withdrawals w WHERE w.project_id=$1 AND w.field_id=d.id AND w.hidden) THEN 'source' ELSE 'hidden' END AS reason,
          a.scheme_id AS "schemeId",customfield_configuration($1,$2) AS "configurationId"
        FROM customfield_definitions d LEFT JOIN customfield_project_schemes a ON a.project_id=$1
        WHERE d.id=$3 AND (d.owner_project_id=$1 OR (d.owner_project_id IS NULL AND EXISTS (

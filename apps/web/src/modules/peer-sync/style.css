@@ -210,6 +210,11 @@
   margin: 0;
 }
 
+.project-sync-lost-values {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
 .project-sync-warning-codes {
   flex-basis: 100%;
   color: var(--muted);

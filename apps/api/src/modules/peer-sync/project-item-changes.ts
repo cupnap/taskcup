@@ -53,8 +53,8 @@ export class ProjectItemChanges {
       await tx.client.query("UPDATE issue_comments SET edited_at=$2 WHERE id=$1 AND visibility_kind='public'",[id,item.updated]);
       hash=fingerprint(updated.body);
     } else {
-      const updated=await this.time.edit(actor,{id:target.issueId},id,{seconds:item.seconds,startedAt:item.started,comment:item.body.text,
-        adjustment:{mode:'leave'}},{document:item.body.document});
+      const updated=await this.time.edit(actor,{id:target.issueId},id,{seconds:item.seconds,startedAt:item.started,
+        adjustment:{mode:'leave'},...!item.noteHidden&&{comment:item.body.text}},item.noteHidden?{}:{document:item.body.document});
       await tx.client.query('UPDATE worklog_entries SET updated_at=$2 WHERE id=$1',[id,item.updated]);
       hash=fingerprint({seconds:updated.seconds,startedAt:updated.startedAt,comment:updated.comment});
     }

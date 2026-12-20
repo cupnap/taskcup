@@ -1,4 +1,5 @@
 import {isCustomTextField, isVersionCustomField, type CustomFieldKind} from '@taskcup/shared';
+import {withdrawnDefinition} from './withdrawals';
 import {selectablePerson} from '../../core/selectable-people';
 import {queryMembersSql, registerQueryFieldProvider, type QueryField, type QueryFieldPredicate, type QueryValueRule} from '../query';
 import {versionFunctions, versionOperand, versionOperators} from '../releases';
@@ -413,8 +414,8 @@ function scopedField(fields: Definition[]): QueryField {
 }
 
 registerQueryFieldProvider(async (client) => {
-  const {rows} = await client.query<Definition>(
-    `SELECT ${definitionColumns},
+  const {rows} = await client.query<Definition & {closed: boolean}>(
+    `SELECT ${definitionColumns},${withdrawnDefinition('customfield_definitions')} AS closed,
      (SELECT p.key FROM projects p WHERE p.id=customfield_definitions.owner_project_id) AS "ownerProjectKey",
      ARRAY(
        SELECT DISTINCT t.project_id FROM issue_types t WHERE t.id=ANY(customfield_definitions.type_ids)
@@ -432,14 +433,18 @@ registerQueryFieldProvider(async (client) => {
      ),'[]'::jsonb) AS contexts FROM customfield_definitions WHERE kind<>'hidden-switch' ORDER BY id`,
   );
   const names = new Map<string, Definition[]>();
-  for (const definition of rows) {
+  const group = (definition: Definition) => {
     const key = definition.name.toLowerCase();
     const definitions = names.get(key) ?? [];
     definitions.push(definition);
     names.set(key, definitions);
-  }
+  };
+  rows.filter(({closed}) => !closed).forEach(group);
+  const open = new Set(names.keys());
+  rows.filter(({closed, name}) => closed && !open.has(name.toLowerCase())).forEach(group);
   return [
-    ...rows.map((field) => ({name: 'cf[' + field.id + ']', label: field.name, ...scopedField([field])})),
-    ...[...names.values()].map((group) => ({name: group[0]!.name, quoted: true, ...scopedField(group)})),
+    // A stored query by a closed field finds nothing instead of failing. Nothing offers the field.
+    ...rows.map(({closed, ...field}) => ({name: 'cf[' + field.id + ']', ...closed ? {closed} : {label: field.name}, ...scopedField([field])})),
+    ...[...names].map(([key, group]) => ({name: group[0]!.name, quoted: true, ...!open.has(key) && {closed: true}, ...scopedField(group)})),
   ];
 });

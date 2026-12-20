@@ -91,3 +91,18 @@ test(docs+' reports a refused write, a revoked token and a throttled service',as
   await source.writeBack!(project,issue,{title:'После чужой правки'});
   assert.equal(state.patches.at(-1)?.operations[0]?.value,9,'each write tests the revision it has just read');
 });
+
+test(docs+' writes only over the revision the merge has read',async t=>{
+  const {source,state}=await setup(t);
+  const item=state.items.find(row=>row.id===102)!;
+  const read=await source.readIssue!(project,issue,{...context,merging:true});
+  assert.ok(read.availability==='available');
+  assert.equal(read.merge?.revision,'7');
+  item.rev++;
+  item.fields['System.Description']='<p>Final count: 42 pallets</p>';
+  await rejects(source.writeBack!(project,issue,{description:described('Recount on Friday')},'7'),'retry');
+  assert.deepEqual([item.fields['System.Description'],state.patches.length],['<p>Final count: 42 pallets</p>',0]);
+  assert.equal((await source.writeBack!(project,issue,{title:'Recount the stock'},'8'))?.revision,'9','the next request of the same turn continues from here');
+  await source.writeBack!(project,issue,{dueDate:'2025-02-10'},'9');
+  assert.equal(item.rev,10);
+});

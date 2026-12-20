@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseError, Pool } from 'pg';
 import type { ClusterNodeDiagnostics, ClusterStatus } from '@taskcup/shared';
 import { Database, EventBus } from './database';
-import { activeHeartbeat } from './cluster-heartbeat';
+import { activeHeartbeat, releaseName } from './cluster-heartbeat';
 import { ApiError } from './errors';
 import { timeoutMs } from './outbox/configuration';
 import { supportedPostgresMajor } from './release-compatibility';
@@ -24,7 +24,7 @@ export class ClusterMembership implements OnApplicationBootstrap, OnModuleDestro
   private readonly pool: Pool;
   readonly id = randomUUID();
   private readonly startedAt = new Date();
-  private readonly release = process.env.TASKCUP_RELEASE_VERSION ?? 'development';
+  private readonly release = releaseName();
   private readonly livenessGraceMs = timeoutMs('TASKCUP_OUTBOX_LIVENESS_GRACE_MS',10_000);
   private nextPrune = 0;
   private timer?: NodeJS.Timeout;

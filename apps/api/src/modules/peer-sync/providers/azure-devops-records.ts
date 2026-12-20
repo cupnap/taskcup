@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {rejectedRecord} from '../project-reports';
 import {SourceFailure,type RecordProblem,type SourceItem,type SourcePerson} from '../project-source';
 import {azureAttachmentId} from './azure-devops-html';
+import {linkedWorkItem} from './azure-devops-links';
 import {count,identifier,timestamp} from './source-http';
 import {sourcePerson} from './source-people';
 
@@ -11,31 +12,14 @@ export const identityRef=z.object({id:identifier,displayName:z.string().optional
   inactive:z.boolean().optional(),isDeletedInOrigin:z.boolean().optional()}).transform(({id,displayName,uniqueName,inactive,isDeletedInOrigin}):SourcePerson=>
   sourcePerson({id:id.toLowerCase(),names:[displayName,uniqueName],email:uniqueName,active:inactive!==true && isDeletedInOrigin!==true}));
 const relation=z.object({rel:z.string().min(1).max(255),url:z.string().max(2048),attributes:z.record(z.string(),z.unknown()).optional()});
-export const workItemShape=z.object({id:workItemId,rev:count,fields:z.record(z.string(),z.unknown()),relations:z.array(relation).optional()});
+export const workItemShape=z.object({id:workItemId,rev:count,fields:z.record(z.string(),z.unknown()),relations:z.array(relation).optional(),
+  multilineFieldsFormat:z.record(z.string(),z.unknown()).optional().catch(undefined)});
 export type WorkItem=z.infer<typeof workItemShape>;
 
-const workItemPath=/\/_apis\/wit\/workItems\/(\d{1,10})$/iu;
-function linkedId(url:string) {
-  try {
-    const id=Number(workItemPath.exec(new URL(url).pathname)?.[1]);
-    return workItemId.safeParse(id).success?String(id):undefined;
-  } catch {return;}
-}
-
 export function parentId(item:WorkItem) {
-  const parents=(item.relations??[]).filter(row=>row.rel==='System.LinkTypes.Hierarchy-Reverse').map(row=>linkedId(row.url));
+  const parents=(item.relations??[]).filter(row=>row.rel==='System.LinkTypes.Hierarchy-Reverse').map(row=>linkedWorkItem(row.url));
   if (parents.some(id=>id===undefined) || parents.length>1) throw Error('Unreadable parent');
   return parents[0];
-}
-
-export function workItemLinks(item:WorkItem) {
-  return (item.relations??[]).flatMap(row=>{
-    if (row.rel.startsWith('System.LinkTypes.Hierarchy-')) return [];
-    const other=linkedId(row.url);
-    if (!other) return [];
-    const type=row.rel.replace(/-(?:Forward|Reverse)$/u,'');
-    return [{type:{id:type,name:type.slice(type.lastIndexOf('.')+1)},inward:row.rel.endsWith('-Reverse'),other}];
-  });
 }
 
 const fileAttributes=z.object({name:identifier,resourceSize:count,resourceCreatedDate:timestamp.optional(),

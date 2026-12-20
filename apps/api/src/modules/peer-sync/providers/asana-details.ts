@@ -1,6 +1,6 @@
 import {Readable} from 'node:stream';
 import {z} from 'zod';
-import {SourceFailure,type SourceIssueIdentity,type SourceItem,type SourcePage,type SourceRenderContext} from '../project-source';
+import {SourceFailure,type SourceIssueIdentity,type SourceItem,type SourcePage,type SourceRenderContext,type SourceWebLink} from '../project-source';
 import {type AsanaClient,asanaRecords,gid,label,present,userShape} from './asana-http';
 import {convertAsanaText} from './asana-html';
 import {checkStatus,count,invalid,read,timestamp} from './source-http';
@@ -9,7 +9,8 @@ type Context=SourceRenderContext & {baseUrl:string};
 const offset=z.string().min(1).max(4096);
 const story=z.object({gid,created_at:timestamp,created_by:userShape.nullish(),resource_subtype:z.string(),text:z.string().nullish(),html_text:z.string().nullish()});
 const entry=z.object({gid,duration_minutes:count,entered_on:z.string().date(),created_by:userShape.nullish()});
-const file=z.object({gid,name:z.string(),resource_subtype:z.string(),created_at:timestamp,size:count.optional()});
+const file=z.object({gid,name:z.string(),resource_subtype:z.string(),created_at:timestamp,size:count.nullish(),
+  view_url:z.string().max(8192).nullish(),permanent_url:z.string().max(8192).nullish()});
 const download=z.object({gid,resource_subtype:z.string(),size:count.optional(),download_url:z.string().url().nullish(),parent:z.object({gid}).nullish()});
 const unknownMedia='application/octet-stream';
 
@@ -55,20 +56,26 @@ async function worklogs(client:AsanaClient,task:string,page:string|null):Promise
 }
 
 async function attachments(client:AsanaClient,task:string,page:string|null):Promise<SourcePage<SourceItem>> {
-  const result=await client.page('/attachments',{parent:task,opt_fields:'name,resource_subtype,created_at,size'},cursor(page));
-  const problems:{id:string;reason:string}[]=[];
+  const result=await client.page('/attachments',{parent:task,opt_fields:'name,resource_subtype,created_at,size,view_url,permanent_url'},cursor(page));
+  const problems:{id:string;reason:string;values?:string[]}[]=[],links:SourceWebLink[]=[];
   const parsed=asanaRecords(result.data,value=>{
     const row=read(file,value);
-    // Links to Google Drive, Dropbox and other hosts have no bytes stored in Asana.
-    if (row.resource_subtype!=='asana' || row.size===undefined) {
-      problems.push({id:row.gid,reason:'external-attachment'});
+    // Files in Google Drive, Dropbox and other hosts have no bytes stored in Asana. The address of the host is null
+    // when Asana does not know it; the permanent one opens the file through Asana.
+    if (row.resource_subtype!=='asana' || row.size==null) {
+      const url=row.view_url??row.permanent_url;
+      if (url) links.push({id:row.gid,title:row.name,url});
+      else problems.push({id:row.gid,reason:'external-attachment',values:[row.name]});
       return null;
     }
     return {kind:'attachment' as const,id:row.gid,author:null,created:row.created_at,updated:row.created_at,
       name:label(row.name,row.gid),size:row.size,mediaType:unknownMedia};
   });
-  return {items:parsed.items.filter(present),problems:[...parsed.problems,...problems],next:result.next};
+  return {items:parsed.items.filter(present),problems:[...parsed.problems,...problems],links,next:result.next};
 }
+
+// 1.3.0 passed over files that are stored outside Asana.
+export const asanaRevisedDetails:readonly SourceItem['kind'][]=['attachment'];
 
 export function asanaDetails(client:AsanaClient,issue:SourceIssueIdentity,kind:SourceItem['kind'],page:string|null,context:Context) {
   const task=read(gid,issue.id);

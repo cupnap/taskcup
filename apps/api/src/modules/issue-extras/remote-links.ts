@@ -145,7 +145,7 @@ export class RemoteLinks {
     });
   }
 
-  remove(actor: Actor, key: string, selector: LinkSelector, expectedVersion?: number) {
+  remove(actor: Actor, key: string, selector: LinkSelector, expectedVersion?: number, recordedTitle = (title: string) => title) {
     return this.change(actor, key, async (tx, issue) => {
       const {client} = tx;
       const values = [issue.id, linkSelectorValue(selector)];
@@ -160,7 +160,7 @@ export class RemoteLinks {
         `DELETE FROM issue_remote_links WHERE ${target} RETURNING id,data->'object'->>'title' AS title`, values,
       );
       if (!removed) throw missingLink();
-      await this.record(tx, issue, actor, removed.id, 'deleted', removed.title);
+      await this.record(tx, issue, actor, removed.id, 'deleted', recordedTitle(removed.title));
     });
   }
 }

@@ -464,6 +464,10 @@ export class IssueTransitions {
     await this.issues.update(actor, {id: issue.id}, {...fields, statusId: toStatus}, {includeHidden: true});
   }
 
+  namedRefusal(issue:{id:string}, name:string, actor:Actor) {
+    return this.statuses.namedRefusal(actor, {id:issue.id}, name);
+  }
+
   async transitionNamed(issue:{id:string;projectId:string}, name:string, actor:Actor) {
     return withWorkflowChecks(this.db,()=>this.db.transaction(async ({client}) => {
       await lockIssueConfiguration(client);

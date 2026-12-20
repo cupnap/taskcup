@@ -3,7 +3,7 @@ import { AccessService, ApiError, type Transaction } from '../../core';
 import { validatePrincipals } from '../../core/permission-principals';
 import { requireSiteFeature } from '../../core/site-settings';
 import { restoreIssueComponentsFrom } from '../components';
-import { restoreCustomFieldValuesFrom } from '../customfields';
+import { closedFields, restoreCustomFieldValuesFrom } from '../customfields';
 import { IssueAttachments, IssueStatusChanges, recordImportedIssueHistory } from '../issues';
 import { restoreIssueVersionsFrom } from '../releases';
 import { projectAttachmentRangeSql } from './project-stream-attachment-range';
@@ -22,6 +22,10 @@ const configurationKinds = ['securityLevel','component','version','sprint','fiel
 const relationKinds = ['comment','worklog','estimate','componentLink','versionLink','link','fieldValue','history','watcher','vote'];
 const cursorPosition = "coalesce(right(replace($2::text,'-',''),10)::bigint,-1)";
 const recordCursor = "lpad(position::text,32,'0')::uuid";
+
+const valueTarget = `JOIN LATERAL (SELECT id FROM customfield_definitions f WHERE f.id=field.destination OR
+  field.destination IS NULL AND f.name=a.name AND f.kind=a.kind AND customfield_applies(f,$1,NULL)
+  ORDER BY (f.id=a.field) DESC,(f.owner_project_id=$1) DESC NULLS LAST,f.id LIMIT 1) f ON true`;
 
 type Step = {kind:'issue'; typeIds:string[]} | {kind:'relations'} | {kind:'attachment'};
 
@@ -305,6 +309,10 @@ async function installRelations(tx:Transaction,projectId:string,actorId:string,a
   if (available.has('fieldValue') || available.has('history')) await installReferenceValueFunctions(tx);
   if (available.has('fieldValue')) {
     const fields = data('fieldValue','field uuid,name text,kind text');
+    const closed = await closedFields(client,projectId);
+    if (closed.size && (await client.query(`SELECT FROM ${fields} a LEFT JOIN transfer_refs field ON field.kind='field' AND field.source=a.field
+      ${valueTarget} WHERE f.id=ANY($2::uuid[]) LIMIT 1`,[projectId,[...closed.keys()]])).rowCount)
+      throw new ApiError(409,'SITE_PROJECT_IMPORT_FIELD_CLOSED','Resolve the import conflicts and try again');
     await client.query(`
       INSERT INTO customfield_definitions(owner_project_id,name,kind)
       SELECT DISTINCT $1::uuid,a.name,a.kind FROM ${fields} a WHERE NOT EXISTS (
@@ -319,9 +327,7 @@ async function installRelations(tx:Transaction,projectId:string,actorId:string,a
           THEN ARRAY(SELECT jsonb_array_elements_text(portable.value)) ELSE a.list_value END
       FROM ${withIssue('fieldValue','field uuid,name text,kind text,value jsonb,text_value text,number_value float8,date_value date,time_value timestamptz,user_email text,list_value text[]')}
       LEFT JOIN transfer_refs field ON field.kind='field' AND field.source=a.field
-      JOIN LATERAL (SELECT id FROM customfield_definitions f WHERE f.id=field.destination OR
-        field.destination IS NULL AND f.name=a.name AND f.kind=a.kind AND customfield_applies(f,$1,NULL)
-        ORDER BY (f.id=a.field) DESC,(f.owner_project_id=$1) DESC NULLS LAST,f.id LIMIT 1) f ON true
+      ${valueTarget}
       CROSS JOIN LATERAL (SELECT pg_temp.transfer_field_value(a.kind,a.field::text,
         CASE WHEN a.kind='user' AND a.user_email IS NOT NULL THEN to_jsonb(a.user_email) ELSE a.value END) AS value) portable
       WHERE portable.value IS NOT NULL AND portable.value<>'null'::jsonb`,[projectId]);

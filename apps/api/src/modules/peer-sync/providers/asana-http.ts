@@ -1,7 +1,9 @@
+import {replyFields,replyJson} from './writeback-text';
 import {z} from 'zod';
-import {siteOutbound} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
 import {rejectedRecord} from '../project-reports';
 import {SourceFailure,type RecordProblem,type SourcePerson} from '../project-source';
+import {RequestShare} from '../request-share';
 import type {PeerSyncStore,SyncSite} from '../sync-store';
 import {checkStatus,invalid,read} from './source-http';
 import {sourcePerson} from './source-people';
@@ -47,15 +49,17 @@ type Query=Record<string,string|null|undefined>;
 export type AsanaEvents={served:number} & ({expired:true;sync:string}|{expired:false;sync:string;data:unknown[];more:boolean});
 
 export class AsanaClient {
+  readonly requests=new RequestShare();
   private readonly outbound;
   private readonly api:string;
   constructor(store:PeerSyncStore,site:SyncSite,private readonly token:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.api=site.baseUrl.replace(/\/+$/u,'')+'/api/1.0';
   }
 
   private request(path:string,query:Query,body?:unknown) {
     this.signal.throwIfAborted();
+    this.requests.take();
     const params=new URLSearchParams(Object.entries(query).filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
     return this.outbound.request(this.api+path+(params.size?'?'+params:''),{
       ...body!==undefined&&{method:'PUT' as const,body:JSON.stringify(body)},
@@ -77,10 +81,11 @@ export class AsanaClient {
   }
 
   // https://developers.asana.com/docs/errors answers 401 for a missing or revoked token and 403 for a write the user may not make.
-  async write(path:string,data:Record<string,unknown>) {
-    const reply=await this.request(path,{},{data});
+  async write(path:string,data:Record<string,unknown>,query:Query):Promise<unknown> {
+    const reply=await this.request(path,query,{data});
     if (reply.status===403) throw new SourceFailure('write-denied');
     checkStatus(reply);
+    return replyFields(replyJson(reply.body)).data;
   }
 
   async page(path:string,query:Query,offset:string|null) {

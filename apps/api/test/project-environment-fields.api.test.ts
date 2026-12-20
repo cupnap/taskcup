@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import type {ProjectSyncPreview,ProjectSyncReportPage} from '@taskcup/shared';
 import {response} from './issues-fixture';
 import {until} from './fixtures/webhooks';
 import {passFixture,PassSource,sourceIssue} from './fixtures/project-sync-pass';
@@ -22,7 +23,8 @@ test('field identities, typed values, local edits and empty source values surviv
   const read=async()=> (await f.db.pool.query<{remote:string;value:unknown;field:string;number:number;options:{id:string;name:string}[]}>(
     `SELECT r.remote_id AS remote,v.value,v.number_value AS number,v.field_id AS field,d.options
     FROM peer_project_environment_refs r JOIN customfield_values v ON v.field_id=r.local_id
-    JOIN customfield_definitions d ON d.id=r.local_id WHERE r.kind='field' ORDER BY r.remote_id`)).rows;
+    JOIN customfield_definitions d ON d.id=r.local_id JOIN issues i ON i.id=v.issue_id
+    WHERE r.kind='field' AND customfield_visible(d,i.project_id,i.type_id) ORDER BY r.remote_id`)).rows;
   const initial=await read();
   assert.equal(initial.length,3);
   assert.equal(new Set(initial.map(r=>r.field)).size,3);
@@ -42,10 +44,86 @@ test('field identities, typed values, local edits and empty source values surviv
   assert.equal((await read()).find(r=>r.remote==='measure')?.value,100);
   assert.equal((await f.db.pool.query('SELECT name FROM customfield_definitions WHERE id=$1',[initial[1]!.field])).rows[0].name,captionName);
   assert.equal((await read()).find(r=>r.remote==='approval')?.options[0]?.name,'Проверено');
+  await f.idle();
   choiceReadable=false;
   await f.wake();
   await until(async()=> (await read()).length===1?true:undefined,'previously visible choice was not withdrawn');
   assert.equal((await read())[0]!.remote,'measure');
+});
+
+const transferredFields=async(f:Awaited<ReturnType<typeof passFixture>>)=>Object.fromEntries((await f.db.pool.query<{id:string;value:unknown}>(
+  `SELECT r.remote_id AS id,v.value FROM peer_project_environment_refs r JOIN customfield_values v ON v.field_id=r.local_id
+  JOIN customfield_definitions d ON d.id=v.field_id JOIN issues i ON i.id=v.issue_id WHERE r.kind='field' AND customfield_visible(d,i.project_id,i.type_id)`)).rows.map(row=>[row.id,row.value]));
+const fieldReports=async(f:Awaited<ReturnType<typeof passFixture>>)=>(await f.db.pool.query<{id:string;reason:string}>(
+  "SELECT remote_id AS id,reason FROM peer_project_reports WHERE reason IN ('unlisted-field','kept-field')")).rows;
+
+for (const {name,writeBack,openFields} of [{name:'a pair source',writeBack:'pairs' as const},{name:'a source without a word about it',writeBack:'source' as const},
+  {name:'a source that closes no fields',writeBack:'source' as const,openFields:'all' as const},
+  {name:'a source that names the field as deleted',writeBack:false as const,openFields:['net']}])
+test(name+(openFields?' keeps':' withdraws')+' the value of a field it no longer lists, and the report names the field',async t=>{
+  let listed=true;
+  const source=Object.assign(new PassSource(1),{
+    capabilities:{changes:'cursor' as const,webhooks:false,writeBack,environment:['fields' as const]},
+    environment:async():Promise<SourceEnvironment>=>({...openFields&&{openFields},fields:[{id:'gross',name:'Вес брутто',kind:'number',global:false},
+      ...listed?[{id:'net',name:'Вес нетто',kind:'number' as const,global:false}]:[]]}),
+    issue:(n:number)=>({...sourceIssue(n),environment:{fields:{gross:14,net:12.5}}}),
+  });
+  const f=await passFixture(t,source);
+  await f.start();
+  await f.phase('changes');
+  assert.deepEqual(await transferredFields(f),{gross:14,net:12.5});
+  listed=false;
+  source.changeItems=[{...sourceIssue(1),environment:{fields:{gross:15}}}];
+  await f.wake();
+  await until(async()=>(await transferredFields(f)).gross===15||undefined,'the next value did not arrive');
+  await f.idle();
+  await f.later();
+  await f.wake();
+  await f.idle();
+  assert.deepEqual(await transferredFields(f),openFields?{gross:15,net:12.5}:{gross:15});
+  assert.deepEqual(await fieldReports(f),[{id:'field:net',reason:openFields?'kept-field':'unlisted-field'}]);
+  listed=true;
+  source.changeItems=[{...sourceIssue(1),environment:{fields:{gross:15,net:13}}}];
+  await f.wake();
+  await until(async()=>(await transferredFields(f)).net===13||undefined,'the field that is open again did not arrive');
+  assert.deepEqual(await fieldReports(f),[]);
+});
+
+for (const closing of ['unlisted','unreadable'] as const) test('a field that became '+closing+' is withdrawn from issues that did not change, also from edited and archived ones',async t=>{
+  let closed=false;
+  const net={id:'net',name:'Вес нетто',kind:'number' as const,global:false};
+  const source=Object.assign(new PassSource(4,4),{
+    capabilities:{changes:'cursor' as const,webhooks:false,writeBack:'source' as const,environment:['fields' as const]},
+    environment:async():Promise<SourceEnvironment>=>({fields:closed?closing==='unlisted'?[]:[{...net,readable:false}]:[net]}),
+    issue:(n:number)=>({...sourceIssue(n),environment:{fields:{net:12.5+n}}}),
+  });
+  const f=await passFixture(t,source);
+  await f.start();
+  await f.idle();
+  const [,renamed,archived,recounted]=await f.rows();
+  await f.db.pool.query("UPDATE issues SET title='Поставка для склада 4' WHERE id=$1",[renamed!.id]);
+  await f.db.pool.query('UPDATE issues SET archived_at=now() WHERE id=$1',[archived!.id]);
+  await f.db.pool.query("UPDATE customfield_values SET value='99',number_value=99 WHERE issue_id=$1",[recounted!.id]);
+  await f.db.pool.query('UPDATE customfield_definitions SET required=true');
+  closed=true;
+  await f.wake();
+  await f.idle();
+  await f.later();
+  await f.wake();
+  await until(async()=>(await fieldReports(f)).length||undefined,'the report does not name the field');
+  await f.idle();
+  if (closing==='unlisted') {
+    assert.deepEqual(await transferredFields(f),{});
+    await f.later(24);
+    await f.wake();
+    await f.idle();
+  }
+  assert.deepEqual(await transferredFields(f),{net:99});
+  const left=(await f.db.pool.query<{issue:string;value:unknown}>('SELECT issue_id AS issue,value FROM customfield_values')).rows;
+  assert.deepEqual(left,[{issue:recounted!.id,value:99}],'only the value entered in Taskcup stays');
+  const kept=(await f.db.pool.query<{baseline:unknown}>("SELECT baseline FROM peer_project_environment_values WHERE kind='fields'")).rows;
+  assert.doesNotMatch(JSON.stringify(kept),/1[3-6]\.5/u,'no copy of a closed value stays behind');
+  assert.deepEqual(await fieldReports(f),[{id:'field:net',reason:'unlisted-field'}]);
 });
 
 test('two projects from one tenant share the same global field while their project fields stay separate',async t=>{
@@ -127,4 +205,39 @@ test('the transfer report counts an unrecognized plugin field once and preserves
   const {rows}=await f.db.pool.query(`SELECT text_value FROM customfield_values v JOIN customfield_definitions d ON d.id=v.field_id
     WHERE d.name='Dock indicator'`);
   assert.deepEqual(rows,[{text_value:'Ready for loading'}]);
+});
+
+test('a field found during the transfer whose chosen destination does not fit is named in the report and stops nothing else',async t=>{
+  const code={id:'warehouse-code',name:'Warehouse code',kind:'text' as const,global:false};
+  const state={discovered:false};
+  const source=Object.assign(new PassSource(2),{
+    capabilities:{changes:'cursor' as const,webhooks:false,writeBack:false,environment:['fields' as const]},
+    environment:async():Promise<SourceEnvironment>=>({partial:true,fields:[]}),
+    issue:(n:number)=>({...sourceIssue(n),...state.discovered&&{title:'Recount '+n,environment:{fields:{[code.id]:'ARCHIVE-17'}}}}),
+  });
+  const {issues,changes}=source,found=()=>state.discovered&&{definitions:{fields:[code]}};
+  source.issues=async(...args)=>({...await issues.apply(source,args),...found()});
+  source.changes=async(...args)=>({...await changes.apply(source,args),...found()});
+  const f=await passFixture(t,source);
+  const field=async(name:string,kind:string)=>(await response<{id:string}>(await f.request(f.admin,'/custom-fields','POST',{name,kind,...kind==='text'&&{renderer:'plain'}}),201)).id;
+  const total=await field('Warehouse count','number'),fitting=await field('Shelf code','text');
+  const post=async<T>(endpoint:string,body:object)=>response<T>(await f.request(f.admin,f.path+'/'+endpoint,'POST',{...f.selection,...body}),200);
+  const mapping={statuses:{},types:{},priorities:{},people:{},fields:{[code.id]:total}};
+  await post('start',{mapping});
+  await f.idle();
+  state.discovered=true;
+  source.changeItems=[source.issue(1)];
+  await f.wake();
+  await until(async()=>(await f.rows())[0]?.title==='Recount 1' || undefined,'the change must arrive');
+  const reported=async()=>(await response<ProjectSyncReportPage>(await f.request(f.admin,f.path+'/report?remoteProject='+f.selection.remoteProject),200))
+    .items.filter(row=>row.reason==='incompatible-field').map(({sourceId,values})=>({sourceId,values}));
+  assert.deepEqual(await reported(),[{sourceId:'field:'+code.id,values:['Warehouse code']}]);
+  assert.equal((await f.status())?.state,'running');
+  const {mappingRevision:revision,fields}=await post<ProjectSyncPreview>('preview',{});
+  assert.ok(fields?.find(row=>row.id===code.id)?.compatible.includes(fitting),'the settings offer the field');
+  await post('mapping',{mapping:{...mapping,fields:{[code.id]:fitting}},revision});
+  await f.idle();
+  assert.deepEqual(await reported(),[]);
+  const {rows}=await f.db.pool.query('SELECT field_id AS field,value FROM customfield_values ORDER BY issue_id');
+  assert.deepEqual(rows,[1,2].map(()=>({field:fitting,value:'ARCHIVE-17'})));
 });

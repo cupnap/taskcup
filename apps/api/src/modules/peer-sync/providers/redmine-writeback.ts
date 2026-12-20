@@ -1,10 +1,10 @@
-import {looksLikeWiki} from '@taskcup/shared';
 import {z} from 'zod';
 import {SourceFailure,type SourceIssueIdentity,type SourcePatch,type SourceProject,type WritableField} from '../project-source';
 import {read,redmineDate,redmineId,type RedmineTransport} from './redmine-http';
 import {issueId,issuePath,requireVisibleIssue} from './redmine-records';
+import {redmineFormat,type RedmineFormat} from './redmine-text';
 import {documentToTextile} from './redmine-textile';
-import {sourceDocument,sourceMarkdown,writeRefused,type FileAddress} from './writeback-text';
+import {sourceDocument,sourceMarkdown,writeRefused,writtenText,type FileAddress} from './writeback-text';
 
 export const redmineWritableFields:readonly WritableField[]=['title','description','dueDate'];
 // https://www.redmine.org/projects/redmine/wiki/Rest_Users: memberships list the roles of each project.
@@ -15,15 +15,10 @@ const stored=z.object({subject:z.string(),description:z.string().nullable().opti
   journals:z.array(z.object({notes:z.string().nullable().optional()})).max(10000).optional()});
 const recent=z.object({issues:z.array(z.object({description:z.string().nullable().optional()})).max(100)});
 type Description=NonNullable<SourcePatch['description']>;
-export type RedmineFormat='textile'|'markdown';
 type Format=RedmineFormat;
 const unknownFormat='description:unknown-format';
 // Redmine embeds an attached file by its name in both formats.
 const attachedFile:FileAddress=file=>file.name;
-// Signals the two formats do not share: Textile links, block signatures and @code@, against Markdown links, fences and headings.
-const textileSignals=[/"[^"\n]+":(?:https?:\/\/|\/)\S/u,/^[ \t]*(?:h[1-6]|bq|bc|pre|p)\.[ \t]+\S/mu,/(?:^|\s)@[^@\s][^@\n]*@(?=\s|$)/u,/<pre>/u,/^[ \t]*-{4,}[ \t]*$/mu];
-const markdownSignals=[/\[[^\]\n]*\]\([^)\s]+\)/u,/^[ \t]{0,3}(?:```|~~~)/mu,/^[ \t]{0,3}#{1,6}[ \t]+\S/mu,/\*\*[^*\n]+\*\*/u,/^[ \t]{0,3}>[ \t]/mu];
-
 // https://www.redmine.org/projects/redmine/wiki/Rest_Roles serves the permissions of a role since Redmine 2.2.
 // A key without a membership may still edit a public project through the non-member role, which the API does not expose.
 export async function checkRedmineWriteAccess(transport:RedmineTransport,project:SourceProject) {
@@ -40,23 +35,16 @@ export async function checkRedmineWriteAccess(transport:RedmineTransport,project
   throw new SourceFailure('write-denied');
 }
 
-function formatOf(text:string|null|undefined):Format|undefined {
-  if (!text?.trim()) return;
-  const count=(signals:RegExp[])=>signals.filter(signal=>signal.test(text)).length;
-  const textile=count(textileSignals)+(looksLikeWiki(text)?1:0),markdown=count(markdownSignals);
-  return textile>markdown?'textile':markdown>textile?'markdown':undefined;
-}
-
 // The text formatting is a site setting the REST API does not expose, so it is read from texts the site already formatted:
 // the description, then the notes of the issue, then recent issues of the project.
 async function siteFormat(transport:RedmineTransport,project:SourceProject,before:z.output<typeof stored>) {
   for (const text of [before.description,...(before.journals??[]).map(journal=>journal.notes).reverse()]) {
-    const format=formatOf(text);
+    const format=redmineFormat(text);
     if (format) return format;
   }
   const {issues}=read(recent,await transport.json('/issues.json?project_id='+encodeURIComponent(project.id)+'&status_id=*&sort=updated_on:desc&limit=25'));
   for (const {description} of issues) {
-    const format=formatOf(description);
+    const format=redmineFormat(description);
     if (format) return format;
   }
 }
@@ -93,4 +81,5 @@ export async function writeRedmineIssue(transport:RedmineTransport,project:Sourc
   const after=read(stored,await requireVisibleIssue(transport,project,issue));
   if (body.subject!==undefined && !same(after.subject,body.subject) || body.description!==undefined && !same(after.description,body.description)
     || body.due_date!==undefined && after.due_date!==body.due_date) throw new SourceFailure('write-denied');
+  return {title:writtenText(body.subject,after.subject),description:writtenText(body.description,after.description)};
 }

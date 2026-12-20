@@ -5,21 +5,21 @@ import {SourceFailure,type SourceCheckpoint,type SourceIssue,type SourceIssueIde
 import {githubStatus} from './github-environment';
 import {githubPageSize,pageNumber,type GitHubClient} from './github-http';
 import {epicType,GitHubHierarchy,issueTypeId,plainIssueType,subIssueType} from './github-hierarchy';
-import {githubFieldValues} from './github-project-fields';
+import {githubProjectValues,type GitHubProjectValues} from './github-project-values';
 import {issueShape,isPullRequest,person,userShape,type GitHubIssue} from './github-shapes';
 import {githubText,githubTitle} from './github-text';
+import {endsPage,renderWithinBudget} from './record-budget';
+import {shareAssignees} from './source-assignees';
 import {read} from './source-http';
+import {mergeState} from './writeback-text';
+import {sourceLabels} from './source-labels';
 
-const labelLimit=30;
+// Issues whose project data is asked for together.
+const issueGroup=10;
 // Reads from replicas can trail a write. Each window repeats this part of the previous one.
 const overlapMs=2*60*1000;
 
 export const githubKey=(project:SourceProject,number:number)=>project.key+'-'+number;
-
-function labelNames(issue:GitHubIssue) {
-  const names=issue.labels.map(label=>typeof label==='string'?label:label.name??'').map(name=>name.replace(/[\0\p{Cs}]/gu,'').trim().slice(0,64));
-  return [...new Set(names.filter(Boolean))].slice(0,labelLimit);
-}
 
 function issueType(issue:GitHubIssue,level:'epic'|'standard'|'subtask',context:SourceRenderContext) {
   if (level==='epic') return {id:epicType.id,name:epicType.name};
@@ -30,23 +30,25 @@ function issueType(issue:GitHubIssue,level:'epic'|'standard'|'subtask',context:S
   return {id:plainIssueType.id,name:plainIssueType.name};
 }
 
-type Rendering={project:SourceProject;context:SourceRenderContext;hierarchy:GitHubHierarchy;
-  fields:Awaited<ReturnType<typeof githubFieldValues>>};
+type Rendering={project:SourceProject;context:SourceRenderContext;hierarchy:GitHubHierarchy;fields:GitHubProjectValues|undefined};
 
 async function render(issue:GitHubIssue,{project,context,hierarchy,fields}:Rendering):Promise<SourceIssue> {
   const place=await hierarchy.place(issue.number);
-  const assignees=(issue.assignees??[]).map(person);
+  const assignees=(issue.assignees??[]).map(person),{assignee,others}=shareAssignees(assignees);
   const author=issue.user?person(issue.user):null;
+  const identity=(number:number)=>({id:String(number),key:githubKey(project,number)});
   const environment:SourceIssueEnvironment|undefined=context.environment && {
     ...context.environment.versions&&{fixVersions:issue.milestone?[String(issue.milestone.id)]:[]},
-    ...fields.has(issue.number)&&{fields:fields.get(issue.number)},
+    ...fields,...others,
   };
   return {id:String(issue.number),key:githubKey(project,issue.number),availability:'available',...environment&&{environment},
     participants:[...author?[author]:[],...assignees],title:githubTitle(issue.title),description:githubText(issue.body),
-    created:issue.created_at,updated:issue.updated_at,author,creator:author,assignee:assignees[0]??null,
+    created:issue.created_at,updated:issue.updated_at,author,creator:author,assignee,
     type:issueType(issue,place.level,context),status:githubStatus(issue),priority:null,
-    parent:place.parent===null?null:{id:String(place.parent),key:githubKey(project,place.parent)},
-    labels:labelNames(issue),comments:issue.comments,attachments:0,worklogs:0,links:[]};
+    parent:place.parent===null?place.outside??null:identity(place.parent),...place.loop&&{parentLoop:true as const},
+    ...sourceLabels(issue.labels.map(label=>typeof label==='string'?label:label.name)),comments:issue.comments,attachments:0,worklogs:0,
+    links:place.loop && place.loop.parent!==issue.number?[{type:{id:'parent',name:'relates'},inward:false,other:identity(place.loop.parent)}]:[],
+    ...mergeState(context,{markup:'markdown',text:issue.body??''})};
 }
 
 async function renderPage(client:GitHubClient,project:SourceProject,raw:unknown[],context:SourceRenderContext) {
@@ -54,10 +56,24 @@ async function renderPage(client:GitHubClient,project:SourceProject,raw:unknown[
   const parsed=parseRecords(raw.filter(row=>!isPullRequest(row)),row=>read(issueShape,row));
   const hierarchy=new GitHubHierarchy(client,repo.path);
   for (const issue of parsed.items) hierarchy.remember(issue);
-  const fields=context.environment?await githubFieldValues(client,repo,parsed.items.map(issue=>issue.number),context.environment):new Map();
-  const items:SourceIssue[]=[];
-  for (const issue of parsed.items) items.push(await render(issue,{project,context,hierarchy,fields}));
-  return {items,problems:parsed.problems};
+  async function group(issues:GitHubIssue[],expired:()=>boolean,nothingBefore:boolean) {
+    const fields=context.environment && await githubProjectValues(client,repo,issues.map(issue=>issue.number),context.environment,
+      {repeated:context.repeated===true,expired});
+    const items:SourceIssue[]=[];
+    for (const issue of issues) {
+      if (items.length && expired()) break;
+      try {items.push(await render(issue,{project,context,hierarchy,fields:await fields?.(issue.number,nothingBefore && !items.length)}));}
+      catch (error) {
+        if (!items.length || !endsPage(error)) throw error;
+        break;
+      }
+    }
+    return {items,problems:[],consumed:items.length};
+  }
+  const {items,consumed}=await renderWithinBudget(parsed.items,issueGroup,group);
+  // Undefined when the whole page is rendered.
+  const rendered=consumed<parsed.items.length?parsed.items.slice(0,consumed):undefined;
+  return {items,problems:parsed.problems,rendered};
 }
 
 export async function readGitHubIssue(client:GitHubClient,project:SourceProject,identity:SourceIssueIdentity,context:SourceRenderContext) {
@@ -150,9 +166,11 @@ export async function scanGitHubIssues(client:GitHubClient,project:SourceProject
   const start=from===null?null:new Date(Math.max(0,from-overlapMs)).toISOString().replace(/\.\d{3}Z$/u,'Z');
   const scan=saved??{repo:project.id,changes,until:null,since:start,page:1,seen:{}};
   const page=await scanPage(client,project,scan);
-  const rendered=await renderPage(client,project,page.raw,context);
-  const watermark=changes && page.next?cursor.watermark:String(page.until);
-  return {...rendered,next:page.next?JSON.stringify(page.next):null,watermark};
+  const {items,problems,rendered}=await renderPage(client,project,page.raw,context);
+  // A page read in part is read again without the issues already rendered.
+  const next=rendered?{...scan,until:page.until,seen:{...scan.seen,...changeKeys(rendered)}}:page.next;
+  const watermark=changes && next?cursor.watermark:String(page.until);
+  return {items,problems,next:next?JSON.stringify(next):null,watermark};
 }
 
 export async function githubIssueNumbers(client:GitHubClient,project:SourceProject) {

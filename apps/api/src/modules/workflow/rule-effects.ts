@@ -1,8 +1,10 @@
 import {
-  documentToText, idSchema, richDocumentSchema, workflowResolutionSchema,
+  documentToText, idSchema, richDocumentSchema, workflowResolutionSchema, workflowRuleFields,
   type Actor, type Issue, type IssueTransition, type WorkflowPostFunction,
 } from '@taskcup/shared';
 import {ApiError, type AccessService} from '../../core';
+import {appendAudit} from '../../core/audit';
+import type {HeldFields} from '../customfields';
 import {writeWorkflowResolution, type IssueChange, type IssueConnection, type TransitionPostFunction} from '../issues';
 export {writeWorkflowResolution} from '../issues';
 import {isCustomRuleField, isWorkflowExtensionField, readWorkflowRuleValues, workflowExtensionInput} from './rule-values';
@@ -61,7 +63,7 @@ function invalidRuleValue(field: string) {
 
 export function workflowPostFunctions(
   rules: readonly WorkflowPostFunction[] | undefined,
-  issue: Current, destination: IssueTransition, actor: Actor, access: AccessService,
+  issue: Current, destination: IssueTransition, actor: Actor, access: AccessService, held: HeldFields,
 ): TransitionPostFunction | undefined {
   if (!rules?.length) return;
   return async ({tx, writeFields, readIssue, applySecurityLevel}) => {
@@ -133,7 +135,22 @@ export function workflowPostFunctions(
         }
       }
     }
+    // A rule neither writes into a field that waits for an administrator nor takes anything out of it, nor out of one whose value
+    // is unknown, unless an earlier rule of the transition has filled it.
+    async function heldField(rule: WorkflowPostFunction) {
+      const waiting = workflowRuleFields(rule).flatMap(id => held.get(id) ?? []);
+      const closed = waiting.find(field => field.hidden || field.unconfirmed);
+      if (closed) return closed;
+      const source = waiting.find(({id}) => rule.kind === 'copy-field' ? id === rule.source : rule.kind === 'assign');
+      return source && !(await readWorkflowRuleValues(client, await readIssue(), [source.id], actor, access)).has(source.id) ? source : undefined;
+    }
     for (const rule of rules) {
+      const skipped = await heldField(rule);
+      if (skipped) {
+        await appendAudit(client, undefined, {action: 'workflow.rule.skip', actorId: actor.id, via: 'system', credentialId: null, ip: null, userAgent: 'other',
+          objectId: issue.id, objectName: skipped.name, projectId: issue.projectId, details: {method: 'INTERNAL', route: 'workflow/rules/' + rule.kind}});
+        continue;
+      }
       switch (rule.kind) {
         case 'set-field': await write(rule.field, rule.value); break;
         case 'copy-field': {

@@ -6,8 +6,10 @@ import {AccessService, ApiError} from '../../core';
 import {checkTransactionRegex, prefetchTransactionRegex, type RegexInput, type RegexResult} from '../../core/safe-regex';
 import {actorTimeZoneSql} from '../../core/site-settings';
 import type {IssueConnection} from '../issues';
+import type {HeldFields} from '../customfields';
+import {closedFieldsError} from './closed-rules';
 import {safeRegexStructure} from '../../core/regex-structure';
-import {proposedWorkflowValue, readWorkflowRuleValues, sameWorkflowValue} from './rule-values';
+import {proposedWorkflowValue, proposesField, readWorkflowRuleValues, sameWorkflowValue} from './rule-values';
 
 type Current = Omit<Issue, 'actions' | 'descriptionDocument'>;
 // The issue columns that conditions on availability read; field values are read separately.
@@ -108,12 +110,13 @@ async function childrenMatch(
 
 export async function workflowConditionsAllow(
   edge: WorkflowEdge, issue: WorkflowSubject, actor: Actor, access: AccessService, client: IssueConnection,
-  values: ReadonlyMap<string, unknown>, {lock, includeHidden}: {lock: boolean; includeHidden: boolean},
+  values: ReadonlyMap<string, unknown>, {lock, includeHidden, refused}: {lock: boolean; includeHidden: boolean; refused?: (field: string) => void},
 ) {
   const conditions = edge.conditions ?? [];
   if (!includeHidden && conditions.some(rule => rule.kind === 'hidden')) return false;
   const applicable = conditions.filter(rule => rule.kind !== 'hidden');
   const any = edge.conditionMode === 'any' && applicable.length > 0;
+  const failed: string[] = [];
   for (const rule of applicable) {
     let matches = false;
     switch (rule.kind) {
@@ -130,8 +133,12 @@ export async function workflowConditionsAllow(
         matches = await childrenMatch(client, issue, actor, access, {statuses: rule.statusIds, subtasks: true, lock});
         break;
     }
-    if (matches === any) return any;
+    if (!matches && rule.kind === 'field-value') failed.push(rule.field);
+    if (matches !== any) continue;
+    if (!any) failed.forEach(field => refused?.(field));
+    return any;
   }
+  if (any) failed.forEach(field => refused?.(field));
   return !any;
 }
 
@@ -190,17 +197,26 @@ export async function prefetchWorkflowRegex(
 
 export async function validateWorkflowRules(
   edge: WorkflowEdge, issue: Current, actor: Actor, fields: IssuePatch | undefined, access: AccessService, client: IssueConnection,
+  held: HeldFields,
 ) {
   const validators = edge.validators ?? [];
+  // Whether a rule that came with a copy is about this field is not for the person who fills it to say.
+  const unconfirmed = [...edge.requiredFields ?? [], ...validators.flatMap(workflowRuleFields)].flatMap(id => held.get(id) ?? []).filter(field => field.unconfirmed);
+  if (unconfirmed.length) throw await closedFieldsError(access, client, actor, issue.projectId, 422, unconfirmed);
   if (!validators.length) return;
   const values = await readWorkflowRuleValues(client, issue, validators.flatMap(workflowRuleFields), actor, access);
   const value = (field: string) => proposedWorkflowValue(values, fields, field);
+  const refusal = async (rule: WorkflowValidator, code: string, message: string) => {
+    const waiting = workflowRuleFields(rule).flatMap(field => proposesField(fields, field) ? [] : held.get(field) ?? []);
+    return waiting.length ? closedFieldsError(access, client, actor, issue.projectId, 422, waiting)
+      : new ApiError(422, code, message, 'field' in rule ? {field: rule.field} : undefined);
+  };
   let regexResults: Map<number, RegexResult> | undefined;
-  function regexChecks() {
+  async function regexChecks() {
+    const unsafe = validators.find(rule => rule.kind === 'regex' && !safeRegexStructure(rule.pattern));
+    if (unsafe) throw await refusal(unsafe, 'WORKFLOW_UNSAFE_REGEX', regexTooComplex);
     const checks = validators.flatMap((rule, index) => {
       if (rule.kind !== 'regex') return [];
-      const details = {field: rule.field};
-      if (!safeRegexStructure(rule.pattern)) throw new ApiError(422, 'WORKFLOW_UNSAFE_REGEX', regexTooComplex, details);
       const text = textValue(value(rule.field));
       return text === undefined ? [] : [{index, input: [text, rule.pattern] satisfies RegexInput}];
     });
@@ -211,10 +227,9 @@ export async function validateWorkflowRules(
     let valid = false;
     switch (rule.kind) {
       case 'regex': {
-        const result = (regexResults ??= regexChecks()).get(index);
-        const details = {field: rule.field};
-        if (result === 'invalid') throw new ApiError(422, 'WORKFLOW_UNSAFE_REGEX', 'Invalid workflow regular expression', details);
-        if (result === 'timeout') throw new ApiError(422, 'WORKFLOW_REGEX_TIMEOUT', regexTimedOut, details);
+        const result = (regexResults ??= await regexChecks()).get(index);
+        if (result === 'invalid') throw await refusal(rule, 'WORKFLOW_UNSAFE_REGEX', 'Invalid workflow regular expression');
+        if (result === 'timeout') throw await refusal(rule, 'WORKFLOW_REGEX_TIMEOUT', regexTimedOut);
         valid = result === true;
         break;
       }
@@ -245,7 +260,6 @@ export async function validateWorkflowRules(
         valid = await childrenMatch(client, issue, actor, access, {subtasks: false, lock: true});
         break;
     }
-    if (!valid) throw new ApiError(422, 'WORKFLOW_VALIDATION_FAILED', 'A workflow validator rejected the transition',
-      'field' in rule ? {field: rule.field} : undefined);
+    if (!valid) throw await refusal(rule, 'WORKFLOW_VALIDATION_FAILED', 'A workflow validator rejected the transition');
   }
 }

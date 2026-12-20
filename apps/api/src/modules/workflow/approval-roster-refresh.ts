@@ -35,8 +35,9 @@ export async function refreshApprovalRoster(tx: Transaction, access: AccessServi
   }
 
   const before = round.initialRoster ? [] : await activeApprovalPeople(client,id);
-  const candidates = round.initialRoster || round.refreshSource || round.groupIds.length
+  const chosen = round.initialRoster || round.refreshSource || round.groupIds.length
     ? await approvalCandidates(client,access,issue,step,round.manuallyExcludedGroupUsers) : undefined;
+  const candidates = chosen?.unknown && !round.initialRoster && !round.refreshSource ? undefined : chosen;
   const eligible = candidates ? (candidates.checked ? candidates.userIds :
     await eligibleApprovers(client,access,issue,candidates.userIds,candidates.groupIds.length>0)) :
     await approvalRosterCandidates(client,access,issue,step,[],before);

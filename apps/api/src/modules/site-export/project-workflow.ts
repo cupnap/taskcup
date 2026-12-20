@@ -6,7 +6,9 @@ import type { PoolClient } from 'pg';
 import type { SiteProjectArchiveIssue } from '@taskcup/shared';
 import { AccessService, ApiError } from '../../core';
 import { resourceNotFound } from '../../core/errors';
-import { validateWorkflowReferences } from '../workflow';
+import { rehearse } from '../../core/issue-transfer';
+import { mapWorkflowFields, mapWorkflowStatuses, validatePresetApprovers, validateWorkflowReferences } from '../workflow';
+import { createClosedFields, planClosedFields } from './closed-fields';
 
 type Connection = Pick<PoolClient,'query'>;
 type Conflict = SiteProjectImportPreview['conflicts'][number];
@@ -53,18 +55,18 @@ export async function projectTransferContext(client:Connection, projectId:string
   return {...state,revision:projectTransferHash(state)};
 }
 
-function flowDependencies(workflow:WorkflowScheme) {
+function flowDependencies(workflow:WorkflowScheme, closed:readonly Reference[] = []) {
   const edges = workflow.workflows.flatMap(flow=>flow.transitions);
   return {
     screens:[...new Set(edges.flatMap(edge=>edge.screenId ?? []))],
     fields:[...new Set(edges.flatMap(edge=>[...(edge.requiredFields ?? []),...(edge.screenFields ?? [])]))]
-      .filter(field=>!workflowFields.has(field)),
+      .filter(field=>!workflowFields.has(field) && !closed.some(({id})=>id===field)),
     resolutions:[...new Set(edges.flatMap(edge=>edge.resolution ?? []))],
   };
 }
 
-export async function exportWorkflowReferences(client:Connection, workflow:WorkflowScheme) {
-  const refs = flowDependencies(workflow);
+export async function exportWorkflowReferences(client:Connection, workflow:WorkflowScheme, closed?:readonly Reference[]) {
+  const refs = flowDependencies(workflow,closed);
   return {
     screens:refs.screens.length ? (await client.query<Reference>(
       'SELECT id,name FROM issue_screens WHERE id=ANY($1::uuid[]) ORDER BY id',[refs.screens],
@@ -99,7 +101,7 @@ function mapReferences<T extends Reference>(source:T[], target:T[], code:Conflic
   return mapped;
 }
 
-export async function planProjectTransfer(client:Connection, projectId:string, revision:string, archive:SiteProjectArchive) {
+export async function planProjectTransfer(client:PoolClient, access:AccessService, projectId:string, revision:string, archive:SiteProjectArchive) {
   const target = await projectTransferContext(client,projectId);
   const conflicts: Conflict[] = [];
   if (target.revision!==revision) conflicts.push({code:'TARGET_STALE',reference:null});
@@ -126,7 +128,8 @@ export async function planProjectTransfer(client:Connection, projectId:string, r
     'SELECT id,name FROM issue_resolutions WHERE name=ANY($1::text[]) AND retired_at IS NULL',
     [archive.resolutions.map(value=>value.name)],
   )).rows : [],'RESOLUTION_REFERENCE',conflicts);
-  const dependencies = flowDependencies(archive.workflow);
+  const closedFields = await planClosedFields(client,projectId,archive);
+  const dependencies = flowDependencies(archive.workflow,closedFields);
   const uuid = /^[a-f0-9-]{36}$/;
   for (const [code,references,ids] of [
     ['SCREEN_REFERENCE',screens,dependencies.screens],
@@ -140,21 +143,18 @@ export async function planProjectTransfer(client:Connection, projectId:string, r
   const statuses = new Map(archive.workflow.statuses.map(status=>[status.id,{
     ...status,id:statusByName.get(status.name) ?? randomUUID(),
   }]));
-  const mapStatus = (id:string) => statuses.get(id)!.id;
-  const workflow:WorkflowScheme = {
-    statuses:[...statuses.values()],
+  const closed = new Map(closedFields.map(({id,target})=>[id,target]));
+  const workflow = mapWorkflowFields(mapWorkflowStatuses({
+    ...archive.workflow,
     workflows:archive.workflow.workflows.map(flow=>({
       ...flow,id:randomUUID(),typeIds:flow.typeIds.map(id=>types.get(id)?.id ?? id),
-      initialStatusId:mapStatus(flow.initialStatusId),statusIds:flow.statusIds.map(mapStatus),
       transitions:flow.transitions.map(edge=>({
-        ...edge,from:edge.from===null ? null : mapStatus(edge.from),to:mapStatus(edge.to),
+        ...edge,
         ...(edge.screenId && {screenId:screens.get(edge.screenId)?.id ?? edge.screenId}),
         ...(edge.resolution && {resolution:resolutions.get(edge.resolution)?.id ?? edge.resolution}),
-        ...(edge.requiredFields && {requiredFields:edge.requiredFields.map(id=>fields.get(id)?.id ?? id)}),
-        ...(edge.screenFields && {screenFields:edge.screenFields.map(id=>fields.get(id)?.id ?? id)}),
       })),
     })),
-  };
+  },id=>statuses.get(id)?.id ?? id),id=>closed.get(id) ?? fields.get(id)?.id ?? id);
   const parents = new Map(archive.issues.map(issue=>[issue.number,issue.typeId]));
   const defaultFlow = archive.workflow.workflows.find(flow=>!flow.typeIds.length)!;
   const flowByType = new Map<string,Set<string>>();
@@ -179,8 +179,14 @@ export async function planProjectTransfer(client:Connection, projectId:string, r
     return [{...issue,typeId:type.id,priorityId:priority.id,statusId:status.id,level:type.level}];
   }).sort((a,b)=>b.level-a.level || a.number-b.number);
   if (!conflicts.length) {
+    const approvers = [...new Set(workflow.workflows.flatMap(flow=>(flow.approvals ?? []).flatMap(step=>step.approverIds)))];
+    if (await validatePresetApprovers(client,access,projectId,approvers)===false) conflicts.push({code:'WORKFLOW_REFERENCE',reference:null});
+    // The rules are checked against the fields the import will create.
     try {
-      await validateWorkflowReferences(client,projectId,workflow);
+      await rehearse(client,async()=>{
+        await createClosedFields(client,projectId,closedFields);
+        await validateWorkflowReferences(client,projectId,workflow);
+      });
     } catch (error) {
       if (!(error instanceof ApiError) || error.getStatus()!==400) throw error;
       conflicts.push({code:'WORKFLOW_REFERENCE',reference:null});
@@ -192,5 +198,5 @@ export async function planProjectTransfer(client:Connection, projectId:string, r
     ...[...priorities].map(([from,to])=>({kind:'priorityId',from,to:to.id})),
     ...[...statuses].map(([from,to])=>({kind:'statusId',from,to:to.id})),
   ];
-  return {preview,workflow,issues,mappings};
+  return {preview,workflow,issues,mappings,closedFields};
 }

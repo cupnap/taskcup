@@ -94,7 +94,7 @@ export function registerBoardIssueExtensions() {
       const ids = values.filter((value): value is string => boardIdSchema.safeParse(value).success);
       if (!ids.length) return values.map(() => null);
       const {rows} = await client.query<{id: string; name: string}>(
-        `SELECT s.id,s.name FROM board_sprints s WHERE s.id=ANY($1::uuid[]) AND EXISTS (
+        `SELECT s.id,s.name FROM board_sprints s WHERE s.id=ANY($1::uuid[]) AND NOT s.withdrawn AND EXISTS (
           SELECT 1 FROM board_sprint_history h JOIN issues i ON i.id=h.issue_id AND i.project_id=${sprintHistoryProject('h','s')}
           WHERE h.sprint_id=s.id AND h.issue_id=$2
         )`, [ids, issueId],

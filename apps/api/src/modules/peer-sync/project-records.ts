@@ -25,16 +25,16 @@ export async function writeRecords<T>(tx:Transaction,records:T[],write:(group:T[
   return count;
 }
 
+function recordId(value:unknown,index:number) {
+  const id=value && typeof value==='object' && 'id' in value?value.id:null;
+  return typeof id==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id) || typeof id==='number' && Number.isSafeInteger(id)?String(id):'row-'+String(index+1);
+}
+
 export function parseRecords<T>(raw:unknown[],convert:(value:unknown)=>T) {
   const items:T[]=[],problems:RecordProblem[]=[];
   for (const [index,value] of raw.entries()) {
     try {items.push(convert(value));}
-    catch (error) {
-      const rawId=value && typeof value==='object' && 'id' in value?value.id:null;
-      const id=typeof rawId==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(rawId) || typeof rawId==='number' && Number.isSafeInteger(rawId)
-        ?String(rawId):'row-'+String(index+1);
-      problems.push(rejectedRecord(id,error));
-    }
+    catch (error) {problems.push(rejectedRecord(recordId(value,index),error));}
   }
   return {items,problems};
 }

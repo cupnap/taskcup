@@ -93,6 +93,8 @@ export type RenderContext = {
   // Person mentions are looked up by id, team mentions by 'team:' + id.
   mentionName?: (key: string) => string | undefined;
   media?: (id: string) => RenderMedia | undefined;
+  // Markdown the text of the document still has, such as a table, is written as it was typed.
+  typed?: boolean;
   language?: AppLocale;
   formatDate?: (civilDate: string) => string;
   panelLabel?: (type: PanelType, fallback: string) => string;

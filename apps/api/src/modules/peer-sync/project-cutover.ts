@@ -1,18 +1,38 @@
 import type {Actor,ProjectSyncPending} from '@taskcup/shared';
-import type {Transaction} from '../../core';
+import type {Database,Transaction} from '../../core';
 import {appendAudit,auditActor,auditContext} from '../../core/audit';
 import type {PoolClient} from 'pg';
 import {ApiError} from '../../core';
-import {SourceFailure,type ProjectSource,type SourceProject} from './project-source';
+import {ProjectInventory} from './project-inventory';
+import {detailsMayMiss} from './project-recovery-plan';
+import {SourceFailure,type InventoryProgress,type ProjectSource,type SourceIssuePage,type SourceProject} from './project-source';
 
-export async function cutoverIssueIds(source:ProjectSource,project:SourceProject) {
-  if (source.cutoverIssueIds) return source.cutoverIssueIds(project);
-  const items=new Set<string>(),tokens=new Set<string>(),seen=new Set<string>();
-  let page:string|null=null;
+export async function cutoverIssueIds(db:Database,siteId:string,source:ProjectSource,project:SourceProject) {
+  const context={projectKey:project.key},inventory=new ProjectInventory(db,siteId);
+  const list=(progress?:InventoryProgress)=>source.cutoverIssueIds?source.cutoverIssueIds(project,progress)
+    :listedIssueIds(page=>source.issues(project,{page,watermark:null},context),false,progress);
+  if (source.capabilities.changes!=='cursor') return list();
+  try {
+    const ids=await inventory.complete(list,cursor=>source.changes(project,cursor,context));
+    await inventory.clear();
+    return ids;
+  } catch (error) {
+    if (!(error instanceof SourceFailure)) throw error;
+    if (error.reason!=='retry') await inventory.clear();
+    else if (inventory.advanced()) throw new ApiError(409,'PROJECT_CUTOVER_PARTIAL','The source limits how fast it can be read. The checked part is saved: try disconnecting again in a minute.');
+    throw error;
+  }
+}
+
+// `repeats`: the source lists some issues in more than one place.
+export async function listedIssueIds(read:(page:string|null)=>Promise<SourceIssuePage>,repeats=false,progress?:InventoryProgress) {
+  const saved=await progress?.read()??[];
+  const items=new Set(saved.flatMap(({ids})=>ids)),tokens=new Set<string>(),seen=new Set(items);
+  let page:string|null=saved.at(-1)?.next??null;
   do {
-    const result=await source.issues(project,{page,watermark:null},{projectKey:project.key});
+    const result=await read(page);
     for (const issue of result.items) {
-      if (seen.has(issue.id)) throw new SourceFailure('incomplete-search');
+      if (seen.has(issue.id) && !repeats) throw new SourceFailure('incomplete-search');
       seen.add(issue.id);
       if (issue.availability==='available') items.add(issue.id);
     }
@@ -22,6 +42,7 @@ export async function cutoverIssueIds(source:ProjectSource,project:SourceProject
       if (tokens.has(page)) throw new SourceFailure('invalid-cursor');
       tokens.add(page);
     }
+    await progress?.save(result.items.flatMap(issue=>issue.availability==='available'?[issue.id]:[]),page,result.watermark);
   } while (page!==null);
   return items;
 }
@@ -36,7 +57,8 @@ export async function checkCutover(client:PoolClient,siteId:string,remote:Set<st
       {source:remote.size,transferred:result!.transferred});
 }
 
-export async function cutoverPending(client:PoolClient,siteIds:string[],force=false) {
+// Details that wait for recovery never hold a connection, unless Taskcup itself could not store them. They only count where the user is told what was left unread.
+export async function cutoverPending(client:PoolClient,siteIds:string[],force=false,includeRecovery=false) {
   const total:ProjectSyncPending={relations:0,files:0,details:0,history:0};
   const bySite=new Map<string,ProjectSyncPending>();
   if (siteIds.length) {
@@ -44,7 +66,8 @@ export async function cutoverPending(client:PoolClient,siteIds:string[],force=fa
       FROM unnest($1::uuid[]) site(id) CROSS JOIN LATERAL (
         WITH details AS (
           SELECT binding_id,kind FROM peer_project_detail_pages WHERE site_id=site.id
-          UNION SELECT binding_id,kind FROM peer_project_detail_retries WHERE site_id=site.id
+          UNION SELECT binding_id,kind FROM peer_project_detail_retries WHERE site_id=site.id AND retry_at<'infinity'
+          UNION SELECT binding_id,kind FROM peer_project_recovery_pages WHERE ($2 OR unkept) AND site_id=site.id
         ) SELECT
           ((SELECT count(*) FROM peer_project_links WHERE site_id=site.id AND (NOT applied OR withdrawing))
             +(SELECT count(*) FROM peer_project_waiting_children WHERE site_id=site.id)
@@ -52,6 +75,8 @@ export async function cutoverPending(client:PoolClient,siteIds:string[],force=fa
               JOIN peer_sites s ON s.id=site.id AND s.project_id=i.project_id))::int AS relations,
           count(*) FILTER(WHERE kind='attachment')::int AS files,
           (count(*) FILTER(WHERE kind<>'attachment')
+            +(SELECT count(*) FROM peer_project_passes p JOIN peer_sites s ON s.id=p.site_id WHERE $2 AND p.site_id=site.id AND p.snapshot_completed
+              AND p.state<>'disconnected' AND ${detailsMayMiss})
             +(SELECT count(*) FROM peer_project_documents WHERE site_id=site.id)
             +(SELECT count(*) FROM peer_project_missing_issues WHERE site_id=site.id)
             +(SELECT count(*) FROM peer_project_issue_retries WHERE site_id=site.id)
@@ -59,7 +84,7 @@ export async function cutoverPending(client:PoolClient,siteIds:string[],force=fa
               WHERE b.site_id=site.id AND a.releasing IS NOT NULL))::int AS details,
           coalesce((SELECT greatest(1,jsonb_array_length(issues)) FROM peer_project_history_reads WHERE site_id=site.id),0) AS history
         FROM details
-      ) queues`,[siteIds]);
+      ) queues`,[siteIds,includeRecovery]);
     for (const {id,...counts} of rows) {
       if (!Object.values(counts).some(count=>count>0)) continue;
       bySite.set(id,counts);

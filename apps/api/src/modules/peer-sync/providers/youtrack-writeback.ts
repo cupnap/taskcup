@@ -4,16 +4,17 @@ import {invalid,read} from './source-http';
 import {assignRoles,definitionFields,fieldDefinition,privateField} from './youtrack-fields';
 import {entityId,type YouTrackClient} from './youtrack-http';
 import {visibleIssue} from './youtrack-issues';
-import {sourceMarkdown,writeRefused,type FileAddress} from './writeback-text';
+import {wholeIssue} from './youtrack-nested';
+import {replyFields,sourceMarkdown,writeRefused,writtenText,type FileAddress} from './writeback-text';
 
 export const youtrackWritableFields:readonly WritableField[]=['title','description','dueDate'];
-const fieldSelection=',customFields(id,$type,projectCustomField(isPublic,field('+definitionFields+')))';
+const customFields='id,$type,projectCustomField(isPublic,field('+definitionFields+'))';
 const issueFields=z.object({customFields:z.array(z.object({id:entityId,$type:z.string().min(1).max(64),
   projectCustomField:z.object({isPublic:z.boolean().nullish(),field:fieldDefinition}).nullish()}))});
 
 // The due date is a project custom field; a project without one cannot receive it.
 async function dueDateField(client:YouTrackClient,project:SourceProject,issue:SourceIssueIdentity) {
-  const fields=read(issueFields,await visibleIssue(client,project,issue,fieldSelection)).customFields;
+  const fields=read(issueFields,await wholeIssue(client,await visibleIssue(client,project,issue,',customFields('+customFields+')'),{customFields})).customFields;
   const roles=assignRoles(fields.flatMap(f=>f.projectCustomField?[f.projectCustomField.field]:[]));
   const due=fields.find(f=>f.projectCustomField && roles.get(f.projectCustomField.field.id)==='dueDate');
   if (!due?.projectCustomField) throw writeRefused('dueDate:missing-field');
@@ -42,6 +43,7 @@ export async function writeYouTrackIssue(client:YouTrackClient,project:SourcePro
     ...customFields&&{customFields}};
   if (!Object.keys(body).length) return;
   const id=read(entityId,issue.id);
-  const written=read(z.object({id:entityId}),await client.post('issues/'+encodeURIComponent(id),new URLSearchParams({fields:'id'}),body));
-  if (written.id!==id) throw invalid();
+  const raw=await client.post('issues/'+encodeURIComponent(id),new URLSearchParams({fields:'id,summary,description'}),body),reply=replyFields(raw);
+  if (read(z.object({id:entityId}),raw).id!==id) throw invalid();
+  return {title:writtenText(body.summary,reply.summary),description:writtenText(body.description,reply.description)};
 }

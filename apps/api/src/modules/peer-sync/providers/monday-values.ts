@@ -1,6 +1,7 @@
 import {plainTextDocument} from '@taskcup/shared';
-import type {SourceField,SourceFieldValue} from '../project-environment';
+import type {SourceField,SourceFieldValue,SourceIssueEnvironment} from '../project-environment';
 import type {SourcePerson,SourceText,SourceValue} from '../project-source';
+import {subitemPrefix} from './monday-board';
 import {groupField} from './monday-columns';
 import type {MondayValue} from './monday-shapes';
 import {sourcePerson} from './source-people';
@@ -29,7 +30,14 @@ export function person(id:string,people:People):SourcePerson {
   return people.get(id)??sourcePerson({id,names:[],active:false});
 }
 
-export function statusLabel(value:MondayValue|undefined):{id:string;name:string}|undefined {
+// `unread` when the subitems summed up in the column have different statuses, or one the column does not list.
+export function statusLabel(value:MondayValue|undefined,options:readonly SourceValue[]=[]):{id:string;name:string}|'unread'|undefined {
+  if (value?.battery_value) {
+    const keys=[...new Set(value.battery_value.filter(entry=>entry.count>0).map(entry=>entry.key))];
+    if (!keys.length) return undefined;
+    const label=keys.length===1?options.find(option=>option.id===keys[0]):undefined;
+    return label?label.name?{id:label.id,name:safe(label.name)}:undefined:'unread';
+  }
   const stored=raw(value).index;
   const index=value?.index??(typeof stored==='number'?stored:undefined);
   const name=value?.label??value?.text;
@@ -60,7 +68,10 @@ function fieldValue(field:SourceField,value:MondayValue,people:People):SourceFie
       return text===null?null:Number.isFinite(number)?number:undefined;
     }
     case 'date':return dateValue(value)??null;
-    case 'single':return statusLabel(value)??null;
+    case 'single': {
+      const label=statusLabel(value,field.options);
+      return label==='unread'?undefined:label??null;
+    }
     case 'multiple':return (value.values??[]).map(({id,label}):SourceValue=>({id,name:safe(label)}));
     case 'people':return personIds(value).map(id=>person(id,people));
     case 'labels':return tagNames(value);
@@ -74,18 +85,20 @@ function fieldValue(field:SourceField,value:MondayValue,people:People):SourceFie
 }
 
 export function mondayFieldValues(fields:readonly SourceField[],values:readonly MondayValue[],people:People,prefix:string,
-  group:{id:string;title:string}|null|undefined) {
+  group:{id:string;title:string}|null|undefined):SourceIssueEnvironment {
   const byId=new Map(values.map(value=>[prefix+value.id,value]));
   const result:Record<string,SourceFieldValue>=Object.create(null) as Record<string,SourceFieldValue>;
+  const unread:string[]=[];
   for (const field of fields) {
     if (field.id===groupField) {
       if (!prefix && group) result[field.id]={id:group.id,name:safe(group.title)};
       continue;
     }
-    const value=byId.get(field.id);
-    if (!value) continue;
-    const parsed=fieldValue(field,value,people);
-    if (parsed!==undefined) result[field.id]=parsed;
+    if (field.id.startsWith(subitemPrefix)!==Boolean(prefix)) continue;
+    // monday.com answers every column of the board, an empty one without text, so one it leaves out was not read.
+    const value=byId.get(field.id),parsed=value && fieldValue(field,value,people);
+    if (parsed===undefined) unread.push(field.id);
+    else result[field.id]=parsed;
   }
-  return result;
+  return {fields:result,...unread.length&&{unread}};
 }

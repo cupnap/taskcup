@@ -137,7 +137,7 @@ export class PublicForms {
     const form=await this.allowedTemplate(this.db.pool,await findFormTemplate(this.db.pool,id),'share');
     const actor=form.access==='public'?null:await this.session(req);
     await this.reporter(this.db.pool,form,{kind:'share',actor});
-    const fields=actor ? await this.references.templateFields(this.db.pool,actor,form.projectId,form.fields,form.typeId,true) : form.fields;
+    const fields=await this.references.templateFields(this.db.pool,actor,form.projectId,form.fields,form.typeId,true);
     return formLinkSchema.parse({...form,fields});
   }
 
@@ -156,7 +156,8 @@ export class PublicForms {
     const signature=await this.signature(form.id,await clientAddress(req),payload);
     await this.reporter(this.db.pool,form,{kind:'collector',grant});
     const {buttonText,trigger='floating',environment=[]}=form.collector!;
-    return {form:formLinkSchema.parse(form),buttonText,trigger,environment,parent,grant:payload+'.'+signature};
+    const fields=await this.references.templateFields(this.db.pool,null,form.projectId,form.fields);
+    return {form:formLinkSchema.parse({...form,fields}),buttonText,trigger,environment,parent,grant:payload+'.'+signature};
   }
 
   private async collectorSource(id:string,req:Request):Promise<Source> {
@@ -248,8 +249,7 @@ export class PublicForms {
       const submitterId=current.kind==='share' ? current.actor?.id??null : null;
       const supplied=batch?answersForUploads(form.fields,input.answers,batch.ids):input.answers;
       const submitter=current.kind==='share'?current.actor:null;
-      const fields=submitter
-        ? await this.references.templateFields(client,submitter,form.projectId,form.fields,form.typeId,true) : form.fields;
+      const fields=await this.references.templateFields(client,submitter,form.projectId,form.fields,form.typeId,true);
       const visible=new Set(fields.map(field=>field.id));
       if (form.fields.some(field=>referenceKind(field.kind) && !visible.has(field.id) && Object.hasOwn(supplied,field.id)))
         throw unavailableFormChoice();

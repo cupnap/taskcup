@@ -19,7 +19,7 @@ test('sprint and rank snapshot, catch-up, local changes and incomplete historica
     source_key AS "projectKey",direction FROM peer_project_passes WHERE source_site_id=$1`,[f.site.id,projectId]);
   const actor={id:f.admin.id,sysadmin:true,sessionId:''},store=f.app.get(PeerSyncStore);
   const write=(values:SourceIssueEnvironment[],env=catalogue)=>f.db.transaction(async tx=>{
-    await sprintWriter.catalog?.(tx,actor,target,env,store);
+    await sprintWriter.catalog?.({...tx,recordChanges:()=>{}},actor,target,env,store);
     await sprintWriter.issues?.(tx,actor,target,issues.map((row,i)=>({issueId:row.id,issue:{...sourceIssue(i+1),environment:values[i]}})),store);
   });
   const values=[{rank:'0|zzzzzz:',sprints:['37','72']},{rank:'0|hzzzzz:',sprints:['37']},{rank:'0|000001:',sprints:[]}];

@@ -8,6 +8,7 @@ import {mergeImportedHistory,withdrawImportedHistory} from '../issues';
 import type {ProjectDestination} from './project-batch';
 import type {SourceEnvironment} from './project-environment';
 import {clearSprintChanges,finishSprintChanges,invalidateSprintChanges,stageSprintChanges} from './project-environment-sprint-history';
+import {matchPeople} from './project-people';
 import {stageHistoryRows} from './project-history-values';
 import {rejectedRecord,reportProblems} from './project-reports';
 import {SourceFailure,type ProjectSource,type SourceHistoryPage,type SourceIssue,type SourceIssueIdentity,type SourceProject} from './project-source';
@@ -109,6 +110,7 @@ export async function advanceProjectHistory(store:PeerSyncStore,target:Pass,sour
     const entries=page.items.filter(e=>requested.has(e.issueId)).map(e=>({...e,changes:e.changes.filter(c=>
       !page.visibleFields || page.visibleFields[e.issueId]?.includes(c.field))}));
     if (current.cursor===null) await clearSprintChanges(tx,target,verified);
+    await matchPeople(tx,store.access,actor,target,entries.map(entry=>entry.author));
     await writeRecords(tx,entries,async group=>{
       await stageHistoryRows(tx,target,group,allowed);
       await stageSprintChanges(tx,target,group.filter(e=>allowed.has(e.issueId)));
@@ -135,7 +137,8 @@ export async function advanceProjectHistory(store:PeerSyncStore,target:Pass,sour
 }
 
 async function release(tx:Transaction,site:string,idle=false) {
-  await tx.client.query(`UPDATE peer_project_passes SET ready_at=least(next_audience_at,clock_timestamp()+CASE WHEN $2
+  await tx.client.query(`UPDATE peer_project_passes SET ready_at=least(next_audience_at,clock_timestamp()+CASE WHEN $2 AND NOT checkpoint ? 'refreshed'
+    AND (recovery_until IS NULL OR recovery_until<=clock_timestamp())
     AND NOT EXISTS(SELECT FROM peer_project_detail_pages WHERE site_id=$1) AND NOT EXISTS(SELECT FROM peer_project_documents WHERE site_id=$1)
     THEN interval '30 seconds' ELSE interval '0' END),lease=NULL,lease_until=NULL,failures=0,last_problem=NULL WHERE site_id=$1`,[site,idle]);
 }

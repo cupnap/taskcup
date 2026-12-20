@@ -6,11 +6,21 @@ import { cleanText, Inlines, trimInlines, truncate, withMark } from './inline';
 import { documentVersion, type DocBlock, type DocMark, type DocMedia, type RichDocument } from './model';
 import { safeHref } from './href';
 import { backticks } from './markdown-backticks';
+import { readPictureSizes, trailingSize } from './markdown-picture-size';
+import { typedTable } from './markdown-typed';
 
 type Token = ReturnType<MarkdownIt['parse']>[number];
 type Piece = Inlines | DocMedia;
 type Frame = {blocks: Loose[]} | {items: LooseItem[]};
 type Heading = Extract<DocBlock, {type: 'heading'}>;
+// How a tracker names files in its Markdown. `address` puts another address in place of the one a link or a picture has, or only
+// text in place of a picture; `pictureSizes` reads the sizes some trackers write next to a picture.
+export type MarkdownReading = {
+  pictureSizes?: boolean;
+  address?: (url: string, picture?: {alt: string}) => string | {text: string};
+};
+// `table`: the text is a table, which a document keeps as it was typed, with the bars its cells have.
+type Reading = MarkdownReading & {allowedMentions?: Set<string>; table?: boolean};
 
 const attachmentPath = /^\/api\/issues\/[A-Za-z][A-Za-z0-9_]*-\d+\/attachments\/([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:[?#].*)?$/i;
 const containerMarkers = /^(?: {0,3}(?:>[ \t]?|(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)))+/;
@@ -53,6 +63,7 @@ parser.inline.ruler.before('html_inline', 'literal_tag', (state, silent) => {
   return true;
 });
 parser.inline.ruler.at('backticks', backticks);
+readPictureSizes(parser);
 const inlineParser: MarkdownIt = Object.create(parser, {options: {value: {...parser.options, maxNesting: inlineNesting}}});
 parser.core.ruler.at('inline', (state) => {
   for (const token of state.tokens)
@@ -71,7 +82,7 @@ function plain(tokens: Token[] | null): string {
   return out;
 }
 
-function blocks(tokens: Token[], allowedMentions?: Set<string>): Loose[] {
+function blocks(tokens: Token[], reading: Reading): Loose[] {
   const top: Loose[] = [];
   const frames: Frame[] = [{blocks: top}];
   const out = () => {
@@ -81,9 +92,13 @@ function blocks(tokens: Token[], allowedMentions?: Set<string>): Loose[] {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index]!;
     switch (token.type) {
-      case 'paragraph_open': out().push(...paragraph(tokens[++index]!.children, allowedMentions)); break;
+      case 'paragraph_open': {
+        const {children, content} = tokens[++index]!;
+        out().push(...paragraph(children, content.includes('\\|') && typedTable(content.split('\n')).dashes >= 0 ? {...reading, table: true} : reading));
+        break;
+      }
       case 'heading_open': {
-        const heading = inline(tokens[++index]!.children, false, allowedMentions)[0] as Inlines;
+        const heading = inline(tokens[++index]!.children, false, reading)[0] as Inlines;
         out().push({type: 'heading', attrs: {level: Number(token.tag.slice(1)) as Heading['attrs']['level']}, ...(heading.empty ? {} : {content: heading.items})});
         break;
       }
@@ -119,8 +134,8 @@ function blocks(tokens: Token[], allowedMentions?: Set<string>): Loose[] {
   return top;
 }
 
-function paragraph(children: Token[] | null, allowedMentions?: Set<string>): DocBlock[] {
-  const pieces = inline(children, true, allowedMentions);
+function paragraph(children: Token[] | null, reading: Reading): DocBlock[] {
+  const pieces = inline(children, true, reading);
   if (pieces.length === 1) {
     const only = pieces[0] as Inlines;
     return [{type: 'paragraph', ...(only.empty ? {} : {content: only.items})}];
@@ -132,27 +147,40 @@ function paragraph(children: Token[] | null, allowedMentions?: Set<string>): Doc
   });
 }
 
-function inline(children: Token[] | null, splitMedia: boolean, allowedMentions?: Set<string>): Piece[] {
+function inline(children: Token[] | null, splitMedia: boolean, {address, allowedMentions, pictureSizes, table}: Reading): Piece[] {
   let current = new Inlines();
   const pieces: Piece[] = [current];
   const marks: DocMark[][] = [[]];
   let links = 0;
-  for (const token of children ?? []) {
+  for (const [index, token] of (children ?? []).entries()) {
     const top = marks.at(-1)!;
+    const sizes = pictureSizes && children![index - 1]?.type === 'image';
     switch (token.type) {
-      case 'text': case 'text_special': text(current, token.content, top, links > 0, allowedMentions); break;
+      case 'text': case 'text_special':
+        if (table && token.markup === '\\|') {current.text('\\|', top); break;}
+        text(current, sizes ? token.content.replace(trailingSize, '') : token.content, top, links > 0, allowedMentions); break;
       case 'literal_tag': current.text(token.content, top); break;
       case 'softbreak': lineEnd(current); current.node({type: 'hardBreak'}); break;
       case 'hardbreak': current.node({type: 'hardBreak'}); break;
       case 'em_open': marks.push(withMark(top, {type: 'em'})); break;
       case 'strong_open': marks.push(withMark(top, {type: 'strong'})); break;
-      case 'link_open': marks.push(link(top, token.attrGet('href') ?? '', token.attrGet('title'))); links++; break;
+      case 'link_open': {
+        const target = address?.(token.attrGet('href') ?? '');
+        marks.push(link(top, typeof target === 'string' ? target : token.attrGet('href') ?? '', token.attrGet('title')));
+        links++;
+        break;
+      }
       case 'em_close': case 'strong_close': marks.pop(); break;
       case 'link_close': marks.pop(); links--; break;
       case 'code_inline': current.text(token.content, withMark(top, {type: 'code'})); break;
       case 'image': {
-        const src = token.attrGet('src') ?? '';
         const alt = cleanText(plain(token.children));
+        const target = address?.(token.attrGet('src') ?? '', {alt}) ?? token.attrGet('src') ?? '';
+        if (typeof target !== 'string') {
+          current.text(target.text, top);
+          break;
+        }
+        const src = target;
         const file = splitMedia ? attachmentPath.exec(src)?.[1] : undefined;
         if (file) {
           const media: DocMedia = {type: 'media', attrs: {type: 'file', id: file.toLowerCase(), ...(alt.trim() ? {alt: truncate(alt, 255)} : {})}};
@@ -196,13 +224,13 @@ function link(marks: DocMark[], url: string, title?: string | null) {
   return withMark(marks, {type: 'link', attrs: clean ? {href, title: clean} : {href}});
 }
 
-function parse(source: string): Loose[] {
+function parse(source: string, reading: MarkdownReading): Loose[] {
   try {
     // The legacy mention scanner treats HTML blocks as literal. Use its
     // results when a source can contain both tags and mention tokens.
     const allowedMentions = source.includes('@[') && /<(?:[a-z]|\/[a-z]|!)/i.test(source)
       ? new Set(addedMentionReferences(source).map(mentionKey)) : undefined;
-    return blocks(parser.parse(source, {}), allowedMentions);
+    return blocks(parser.parse(source, {pictureSizes: reading.pictureSizes}), {...reading, allowedMentions});
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     const content = new Inlines();
@@ -211,6 +239,6 @@ function parse(source: string): Loose[] {
   }
 }
 
-export function markdownToDocument(markdown: string): RichDocument {
-  return {type: 'doc', version: documentVersion, content: fitBlocks(parse(markdown))};
+export function markdownToDocument(markdown: string, reading: MarkdownReading = {}): RichDocument {
+  return {type: 'doc', version: documentVersion, content: fitBlocks(parse(markdown, reading))};
 }

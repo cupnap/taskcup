@@ -1,14 +1,16 @@
 import {plainTextDocument} from '@taskcup/shared';
 import {z} from 'zod';
 import type {SourceComponent,SourceEnvironment,SourceField,SourceFieldKind,SourceFieldValue,SourceStatus,SourceType} from '../project-environment';
+import type {SourceDefinitions} from '../project-environment-definitions';
 import {SourceFailure,type SourceProject,type SourceValue} from '../project-source';
-import {type ClickUpClient,isoTime,label,millis,numericId,read,user} from './clickup-http';
-import {clickUpScope} from './clickup-spaces';
+import {type ClickUpClient,type ClickUpReader,isoTime,label,millis,read,user} from './clickup-http';
+import {environmentRequests,meteredReader,refused,type MeteredReader} from './clickup-budget';
+import {clickUpFolderLists,clickUpPlaces,clickUpScope,type ClickUpList} from './clickup-spaces';
+import {otherAssigneesField} from './source-assignees';
 import {visibleName} from './source-people';
 
-const list=z.object({id:numericId,name:label});
-const folder=z.object({id:numericId,name:label,hidden:z.boolean().optional(),lists:z.array(list).optional()});
 const status=z.object({status:z.string().trim().min(1).max(255),type:z.string().optional()});
+const statusRow=(entry:z.infer<typeof status>):SourceStatus=>({id:clickUpStatusId(entry.status),name:entry.status,category:clickUpStatusCategory(entry.type)});
 const option=z.object({id:z.string().min(1).max(255),name:z.string().optional(),label:z.string().optional(),orderindex:z.number().int().optional()});
 const field=z.object({id:z.string().min(1).max(255),name:label,type:z.string(),
   type_config:z.object({options:z.array(option).optional()}).passthrough().optional()});
@@ -27,13 +29,7 @@ export function clickUpStatusCategory(type:string|undefined):SourceStatus['categ
 }
 export const clickUpTypeId=(customItem:number|null|undefined)=>String(customItem??0);
 
-async function spaceLists(client:ClickUpClient,space:string):Promise<{id:string,name:string,folder?:string}[]> {
-  const folders=read(z.object({folders:z.array(folder)}),await client.get('/space/'+space+'/folder',{archived:false})).folders;
-  const loose=read(z.object({lists:z.array(list)}),await client.get('/space/'+space+'/list',{archived:false})).lists;
-  return [...folders.flatMap(group=>(group.lists??[]).map(row=>({...row,folder:group.hidden?undefined:group.name}))),...loose];
-}
-
-async function customTypes(client:ClickUpClient,team:string) {
+async function customTypes(client:ClickUpReader,team:string) {
   try {
     return read(z.object({custom_items:z.array(customItem)}),await client.get('/team/'+team+'/custom_item')).custom_items;
   } catch (error) {
@@ -51,23 +47,53 @@ function sourceField(raw:z.infer<typeof field>):SourceField {
   return {id:raw.id,name:raw.name,kind,global:false,...raw.type==='users'&&{multiple:true},...options?.length&&kind!=='unknown'&&{options}};
 }
 
-export async function clickUpEnvironment(client:ClickUpClient,project:SourceProject):Promise<SourceEnvironment> {
-  const {team,space}=clickUpScope(project);
-  const lists=await spaceLists(client,space);
-  const statuses=new Map<string,SourceStatus>(),fields=new Map<string,SourceField>();
-  for (const row of lists) {
-    const detail=read(z.object({statuses:z.array(status)}),await client.get('/list/'+row.id));
-    for (const entry of detail.statuses) {
-      const id=clickUpStatusId(entry.status);
-      if (!statuses.has(id)) statuses.set(id,{id,name:entry.status,category:clickUpStatusCategory(entry.type)});
+const listRequests=2;
+// False when the source refused a request.
+const allowed=(read:()=>Promise<boolean>)=>read().catch((error:unknown)=>{
+  if (refused(error)) return false;
+  throw error;
+});
+
+async function archivedLists(client:MeteredReader,project:SourceProject,folders:{id:string;name?:string}[]) {
+  const lists:ClickUpList[]=[];
+  const read=async()=>{
+    if (client.left()<listRequests) return false;
+    const archived=await clickUpPlaces(client,project,true);
+    lists.push(...archived.lists);
+    for (const folder of [...folders,...archived.folders]) {
+      if (client.spent()) return false;
+      lists.push(...(await clickUpFolderLists(client,folder.id,true)).map(row=>({...row,folder:folder.name})));
     }
-    for (const entry of read(z.object({fields:z.array(field)}),await client.get('/list/'+row.id+'/field')).fields)
-      if (!fields.has(entry.id)) fields.set(entry.id,sourceField(entry));
-  }
+    return true;
+  };
+  return {partial:!await allowed(read),lists};
+}
+
+const component=(row:ClickUpList):SourceComponent=>({id:row.id,name:row.folder?row.folder+' / '+row.name:row.name});
+
+// Lists in use are read first. A task brings what the catalogue had no requests for, see ownDefinitions.
+export async function clickUpEnvironment(source:ClickUpClient,project:SourceProject):Promise<SourceEnvironment> {
+  const {team}=clickUpScope(project),client=meteredReader(source,environmentRequests);
+  const active=await clickUpPlaces(client,project,false),custom=await customTypes(client,team);
+  const statuses=new Map<string,SourceStatus>(),fields=new Map<string,SourceField>();
+  // False when the requests ran out before the end.
+  const readLists=(lists:ClickUpList[])=>allowed(async()=>{
+    for (const row of lists) {
+      if (client.spent() || client.left()<listRequests) return false;
+      const detail=read(z.object({statuses:z.array(status)}),await client.get('/list/'+row.id));
+      for (const entry of detail.statuses.map(statusRow)) if (!statuses.has(entry.id)) statuses.set(entry.id,entry);
+      for (const entry of read(z.object({fields:z.array(field)}),await client.get('/list/'+row.id+'/field')).fields)
+        if (!fields.has(entry.id)) fields.set(entry.id,sourceField(entry));
+    }
+    return true;
+  });
+  const whole=await readLists(active.lists);
+  const archived=await archivedLists(client,project,active.folders);
+  const partial=!await readLists(archived.lists) || archived.partial || !whole;
   const types=new Map(builtInTypes.map(type=>[type.id,type]));
-  for (const item of await customTypes(client,team)) types.set(String(item.id),{id:String(item.id),name:item.name,level:'standard'});
-  const components:SourceComponent[]=lists.map(row=>({id:row.id,name:row.folder?row.folder+' / '+row.name:row.name}));
-  return {statuses:[...statuses.values()],types:[...types.values(),subtaskType],fields:[...fields.values()],components};
+  for (const item of custom) types.set(String(item.id),{id:String(item.id),name:item.name,level:'standard'});
+  const components=new Map([...archived.lists.map(row=>({...component(row),archived:true})),...active.lists.map(component)].map(row=>[row.id,row]));
+  return {statuses:[...statuses.values()],types:[...types.values(),subtaskType],fields:[otherAssigneesField,...fields.values()],components:[...components.values()],...partial&&{partial}};
 }
 
 const record=(value:unknown):Record<string,unknown>=>typeof value==='object' && value!==null && !Array.isArray(value)?value as Record<string,unknown>:{};
@@ -127,12 +153,36 @@ function fieldValue(definition:SourceField,raw:unknown,row:Record<string,unknown
   }
 }
 
+// Each field of a task comes with its definition. It completes the catalogue, which may lack the field or its newest options.
+function definitionOf(row:Record<string,unknown>,known:SourceField|undefined):SourceField|undefined {
+  const parsed=field.safeParse(row);
+  if (!parsed.success) return known;
+  const own=sourceField(parsed.data);
+  if (!known || known.kind!==own.kind) return known??own;
+  const added=own.options?.filter(choice=>!known.options?.some(option=>option.id===choice.id))??[];
+  return added.length?{...known,options:[...known.options??[],...added]}:known;
+}
+
+// What a task says about its own status, list and fields, where the catalogue lacks it.
+export function ownDefinitions(task:{status:z.infer<typeof status>;list:{id:string;name?:string};folder?:{name:string;hidden?:boolean}|null;custom_fields?:unknown[]|null},
+  environment:SourceEnvironment):SourceDefinitions {
+  const missing=<T extends {id:string}>(known:T[]|undefined,row:T)=>known?.some(entry=>entry.id===row.id)?[]:[row];
+  const known=new Map(environment.fields?.map(definition=>[definition.id,definition]));
+  const {name}=task.list;
+  return {statuses:missing(environment.statuses,statusRow(task.status)),
+    components:name?missing(environment.components,{...component({id:task.list.id,name,folder:task.folder?.hidden?undefined:task.folder?.name}),archived:true}):[],
+    fields:(task.custom_fields??[]).map(record).filter(row=>row.value!==undefined && row.value!==null).flatMap(row=>{
+      const before=known.get(String(row.id)),definition=definitionOf(row,before);
+      return definition && definition!==before?[definition]:[];
+    })};
+}
+
 export function clickUpFieldValues(customFields:readonly unknown[],environment:SourceEnvironment) {
   const definitions=new Map(environment.fields?.map(definition=>[definition.id,definition]));
   const fields:Record<string,SourceFieldValue>=Object.create(null) as Record<string,SourceFieldValue>;
   for (const raw of customFields) {
     const row=record(raw);
-    const definition=typeof row.id==='string'?definitions.get(row.id):undefined;
+    const definition=typeof row.id==='string'?definitionOf(row,definitions.get(row.id)):undefined;
     if (!definition || !Object.hasOwn(row,'value')) continue;
     const value=fieldValue(definition,row.value,row);
     if (value!==undefined) fields[definition.id]=value;

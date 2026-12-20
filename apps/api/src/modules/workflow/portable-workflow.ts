@@ -1,9 +1,7 @@
-import {type PluginProcessRef, type SharedWorkflowExport, type WorkflowCondition, type WorkflowPostFunction, type WorkflowScheme, type WorkflowValidator} from '@taskcup/shared';
+import {type PluginProcessRef, type SharedWorkflowExport, type WorkflowPostFunction, type WorkflowScheme} from '@taskcup/shared';
 import {ApiError} from '../../core';
 import type {IssueConnection} from '../issues';
-import {workflowEdgeFields} from './rule-references';
-import {isCustomRuleField} from './rule-values';
-import {approvalFieldIds} from './approval-sources';
+import {mapWorkflowFields, workflowCustomFields} from './scheme-mapping';
 
 type Reference = {id: string; name: string};
 type Field = Reference & {kind: string};
@@ -12,9 +10,7 @@ type References = NonNullable<SharedWorkflowExport['references']>;
 async function describeReferences(client: IssueConnection, scheme: WorkflowScheme): Promise<References> {
   const types = [...new Set(scheme.workflows.flatMap(workflow => workflow.typeIds))];
   const edges = scheme.workflows.flatMap(workflow => workflow.transitions);
-  const fields = [...new Set([...edges.flatMap(workflowEdgeFields),
-    ...scheme.workflows.flatMap(flow => (flow.approvals ?? []).flatMap(approvalFieldIds))])]
-    .filter(isCustomRuleField);
+  const fields = [...workflowCustomFields(scheme)];
   const resolutions = [...new Set(edges.flatMap(edge => [
     ...(edge.resolution ? [edge.resolution] : []),
     ...(edge.postFunctions ?? []).flatMap(rule =>
@@ -88,41 +84,20 @@ export async function importWorkflow(client: IssueConnection, input: SharedWorkf
   const screens = references.screens?.length ? remap(references.screens, (await client.query<Reference>(
     'SELECT id,name FROM issue_screens',
   )).rows, entry => entry.name) : undefined;
-  const field = (id: string) => fields.get(id) ?? id;
-  function condition(rule: WorkflowCondition): WorkflowCondition {
-    return rule.kind === 'field-value' ? {...rule, field: field(rule.field)} : rule;
-  }
-  function validator(rule: WorkflowValidator): WorkflowValidator {
-    if (rule.kind === 'date-compare' && rule.target.kind === 'field')
-      return {...rule, field: field(rule.field), target: {...rule.target, field: field(rule.target.field)}};
-    return 'field' in rule ? {...rule, field: field(rule.field)} : rule;
-  }
-  function postFunction(rule: WorkflowPostFunction): WorkflowPostFunction {
-    if (rule.kind === 'copy-field') return {...rule, field: field(rule.field), source: field(rule.source)};
-    if (rule.kind === 'set-field' && rule.field === 'resolutionId' && typeof rule.value === 'string')
-      return {...rule, value: resolutions.get(rule.value) ?? rule.value};
-    return 'field' in rule && rule.field ? {...rule, field: field(rule.field)} : rule;
-  }
-  return {
+  const resolved = (rule: WorkflowPostFunction): WorkflowPostFunction =>
+    rule.kind === 'set-field' && rule.field === 'resolutionId' && typeof rule.value === 'string'
+      ? {...rule, value: resolutions.get(rule.value) ?? rule.value} : rule;
+  return mapWorkflowFields({
     ...scheme,
     workflows: scheme.workflows.map(flow => ({
       ...flow,
       typeIds: flow.typeIds.map(typeId => types.get(typeId) ?? typeId),
       transitions: flow.transitions.map(edge => ({
         ...edge,
-        ...(edge.requiredFields && {requiredFields: edge.requiredFields.map(field => fields.get(field) ?? field)}),
-        ...(edge.screenFields && {screenFields: edge.screenFields.map(field => fields.get(field) ?? field)}),
         ...(edge.screenId && {screenId: screens?.get(edge.screenId) ?? edge.screenId}),
         ...(edge.resolution && {resolution: resolutions.get(edge.resolution) ?? edge.resolution}),
-        ...(edge.conditions && {conditions: edge.conditions.map(condition)}),
-        ...(edge.validators && {validators: edge.validators.map(validator)}),
-        ...(edge.postFunctions && {postFunctions: edge.postFunctions.map(postFunction)}),
+        ...(edge.postFunctions && {postFunctions: edge.postFunctions.map(resolved)}),
       })),
-      ...(flow.approvals && {approvals: flow.approvals.map(step => ({
-        ...step,
-        ...(step.source?.kind === 'field' && {source: {...step.source, fieldId: fields.get(step.source.fieldId) ?? step.source.fieldId}}),
-        ...(step.exclude && {exclude: step.exclude.map(field => fields.get(field) ?? field)}),
-      }))}),
     })),
-  };
+  }, id => fields.get(id) ?? id);
 }

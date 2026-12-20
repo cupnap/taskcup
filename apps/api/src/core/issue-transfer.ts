@@ -206,6 +206,16 @@ export async function withWorkerSavepoint<T>(client: PoolClient, work: () => Pro
   return value;
 }
 
+// Does the work only to learn what comes of it: nothing it wrote stays.
+export async function rehearse<T>(client: PoolClient, work: () => Promise<T>) {
+  await client.query('SAVEPOINT rehearsal');
+  try {
+    return await work();
+  } finally {
+    await client.query('ROLLBACK TO SAVEPOINT rehearsal; RELEASE SAVEPOINT rehearsal');
+  }
+}
+
 export async function attemptIssueTransfer<T>(
   db: Database, tx: Transaction, work: (tx: Transaction) => Promise<T>,
   timeouts: {lockMs:number;statementMs:number},

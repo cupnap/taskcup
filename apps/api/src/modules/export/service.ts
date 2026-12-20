@@ -41,7 +41,7 @@ const allFields = ({fields, format, columns}: SearchExport) =>
 const selectedColumns = ({columns}: SearchExport) => columns ?? [...defaultQueryColumns];
 const feed = (format: ExportFormat) => format === 'rss' || format === 'rss-comments';
 function allColumns(catalog: QueryFieldCatalog, projects: Set<string>) {
-  const fields = [...catalog.values()].filter(field => !field.quoted && field.column && (!field.forProjects || field.forProjects(projects)));
+  const fields = [...catalog.values()].filter(field => !field.quoted && !field.closed && field.column && (!field.forProjects || field.forProjects(projects)));
   return [...new Set([...coreExportColumns, ...extraColumns, ...fields.map(field => field.name)])];
 }
 

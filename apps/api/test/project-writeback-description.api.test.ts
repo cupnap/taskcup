@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {test,type TestContext} from 'node:test';
 import type {DocBlock,DocInline,DocMark,DocText,RichDocument} from '@taskcup/shared';
 import {SourceFailure,type ProjectSource,type SourceIssueIdentity,type SourcePatch,type SourceProject} from '../src/modules/peer-sync/project-source';
-import {writeRefused} from '../src/modules/peer-sync/providers/writeback-text';
+import {writeRefused,writtenText} from '../src/modules/peer-sync/providers/writeback-text';
 import {youtrackDescription} from '../src/modules/peer-sync/providers/youtrack-writeback';
 import {writebackDescription} from '../src/modules/peer-sync/writeback-description';
 import {passFixture,PassSource,sourceIssue} from './fixtures/project-sync-pass';
@@ -36,10 +36,11 @@ class WritingSource extends PassSource {
     if (refused) throw refused;
     this.patches.push(patch);
     const state=this.remote.get(issue.id)??{};
-    this.remote.set(issue.id,{...state,...patch.title!==undefined&&{title:patch.title},
-      ...patch.description&&{text:youtrackDescription(patch.description)},updated:new Date().toISOString()});
+    const text=patch.description&&youtrackDescription(patch.description);
+    this.remote.set(issue.id,{...state,...patch.title!==undefined&&{title:patch.title},...text!==undefined&&{text},updated:new Date().toISOString()});
     const lost=this.after?.();
     if (lost) throw lost;
+    return {title:writtenText(patch.title),description:writtenText(text)};
   }
 }
 
@@ -114,8 +115,9 @@ test('a field the source refuses keeps its cause in the report while the other f
     {reason:'writeback-failed',warnings:['description:frame-changed']});
   const {rows:[local]}=await f.db.pool.query<{description:string}>('SELECT description FROM issues WHERE id=$1',[(await f.binding(1)).issue]);
   assert.equal(local!.description,'Сверить пломбы','the refused description stays as Taskcup has it');
-  const {rows:[binding]}=await f.db.pool.query<{state:string}>('SELECT state FROM peer_sync_bindings WHERE id=$1',[(await f.binding(1)).id]);
-  assert.equal(binding!.state,'field-conflict','the issue shows that a field is out of step with its source, as after a refused write');
+  const {id}=await f.binding(1);
+  await until(async()=>(await f.db.pool.query("SELECT FROM peer_sync_bindings WHERE id=$1 AND state='field-conflict'",[id])).rowCount||undefined,
+    'the issue does not show that a field is out of step with its source, as after a refused write',20_000);
 });
 
 test('a write refused by the source names the cause, and an issue deleted in the source is marked unavailable',async t=>{

@@ -1,8 +1,11 @@
 import {z} from 'zod';
 import {ApiError} from '../../../core';
-import {siteOutbound,type OutboundResponse} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
+import type {OutboundResponse} from '../../../core/outbound';
 import {SourceFailure} from '../project-source';
+import {RequestShare} from '../request-share';
 import {rejected} from './source-http';
+import {notePause} from './source-pause';
 import type {PeerSyncStore,StoredCredential} from '../sync-store';
 import {sourcePerson} from './source-people';
 
@@ -74,10 +77,11 @@ function classify(errors:unknown[]):Classified {
 }
 
 export class LinearClient {
+  readonly requests=new RequestShare();
   private readonly outbound;
   private served?:number;
   constructor(store:PeerSyncStore,private readonly authorization:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
   }
 
   private deadline() {
@@ -101,6 +105,7 @@ export class LinearClient {
 
   private async send<S extends z.ZodType>(document:string,variables:Record<string,unknown>,schema:S,
     reasons:{denied:'authorization'|'write-denied';input:'invalid-cursor'|'invalid-response'}):Promise<z.output<S>> {
+    this.requests.take();
     const reply=await this.outbound.request(linearEndpoints.api(),{method:'POST',maxRedirects:0,maxResponseBytes:8*1024*1024,
       signal:this.deadline(),headers:{authorization:this.authorization,'content-type':'application/json'},
       body:JSON.stringify({query:document,variables})});
@@ -121,6 +126,7 @@ export class LinearClient {
     }
     if (reply.status===403) throw new SourceFailure(reasons.denied);
     if (reply.status<200 || reply.status>=300) throw rejected(reply.status);
+    notePause(reply.headers);
     return read(schema,envelope.data);
   }
 
@@ -139,6 +145,7 @@ export class LinearClient {
   async probe(raw:string) {
     const url=this.upload(raw);
     if (!url) throw new SourceFailure('unavailable');
+    this.requests.take();
     const reply=await this.outbound.request(url,{headers:{authorization:this.authorization},maxRedirects:3,captureBytes:1,signal:this.deadline()});
     fileStatus(reply);
     const length=reply.headers['content-length'];

@@ -8,7 +8,7 @@ import {IssueDialog} from '../issues/common';
 import {PendingWork} from './ProjectSyncProgress';
 
 export function SiteRemoval({site,path,close,saved}:{site:PeerSite;path:string;close:()=>void;saved:()=>void}) {
-  const {t}=useText();
+  const {t,number}=useText();
   const task=useTask();
   const preview=useResource<PeerSiteRemoval>(path+'/removal');
   const [refused,setRefused]=useState<ProjectSyncPending>();
@@ -35,6 +35,7 @@ export function SiteRemoval({site,path,close,saved}:{site:PeerSite;path:string;c
       <p>{t('peer-sync.removeStopsTransfers')}</p>
       <PendingWork counts={pending}/>
     </div>}
+    {!!preview.data?.unsentIssues && <p role="status">{t('peer-sync.unsentIssues',{count:number(preview.data.unsentIssues)})}</p>}
     <Notice error={task.error??preview.error}/>
     <div className="issue-actions issue-actions-end">
       <button className="btn" type="button" disabled={task.busy} onClick={close}>{t('issues.cancel')}</button>

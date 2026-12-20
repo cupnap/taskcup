@@ -4,7 +4,7 @@ import type {GitHubClient} from './github-http';
 import {issueId} from './github-issues';
 import type {SourceDescription} from '../project-source';
 import {read} from './source-http';
-import {sourceMarkdown} from './writeback-text';
+import {replyFields,sourceMarkdown,writtenText} from './writeback-text';
 
 // GitHub issues have no due date. Milestone dates belong to the milestone, not to the issue.
 export const githubWritableFields:readonly WritableField[]=['title','description'];
@@ -26,5 +26,6 @@ export const githubBody=(description:SourceDescription)=>sourceMarkdown(descript
 export async function writeGitHubIssue(client:GitHubClient,project:SourceProject,issue:SourceIssueIdentity,patch:SourcePatch) {
   const body={...patch.title!==undefined&&{title:patch.title},...patch.description&&{body:githubBody(patch.description)}};
   if (!Object.keys(body).length) return;
-  await client.write('PATCH',(await client.repository(project)).path+'/issues/'+issueId(issue.id),body);
+  const reply=replyFields((await client.write('PATCH',(await client.repository(project)).path+'/issues/'+issueId(issue.id),body)).body);
+  return {title:writtenText(body.title,reply.title),description:writtenText(body.body,reply.body)};
 }

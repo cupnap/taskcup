@@ -58,6 +58,13 @@ function markOpen(mark: DocMark, context: HtmlContext) {
   }
 }
 
+function imageHtml(id: string, context: HtmlContext, alt?: string, width?: number) {
+  const info = context.media?.(id);
+  const src = info?.url && !context.mail && info.contentType?.startsWith('image/') ? safeHref(info.url) : null;
+  if (!src || !(src.startsWith('/api/') || context.externalImages)) return null;
+  return '<img' + attr('src', src) + attr('alt', alt ?? info!.name) + (width ? attr('width', width + '%') : '') + '>';
+}
+
 function mediaLink(id: string, context: HtmlContext) {
   const media = context.media?.(id);
   if (!media) return '<span class="doc-media-missing">📎 …</span>';
@@ -97,7 +104,7 @@ function inlineHtml(content: DocInline[] | undefined, context: HtmlContext) {
         out += '<span' + attr('class', className) + style + '>' + escape(node.attrs.text) + '</span>';
         break;
       }
-      case 'mediaInline': out += mediaLink(node.attrs.id, context); break;
+      case 'mediaInline': out += (context.externalImages && imageHtml(node.attrs.id, context)) || mediaLink(node.attrs.id, context); break;
     }
   }
   return out;
@@ -156,11 +163,8 @@ function blockHtml(block: DocBlock, context: HtmlContext): string {
       }).join('') + '</tr>').join('') + '</tbody></table>';
     case 'mediaSingle': {
       const media = block.content[0].attrs;
-      const info = context.media?.(media.id);
-      const src = info?.url && !context.mail && info.contentType?.startsWith('image/') ? safeHref(info.url) : null;
-      if (!src || !(src.startsWith('/api/') || context.externalImages)) return '<p class="doc-media">' + mediaLink(media.id, context) + '</p>';
-      const width = block.attrs?.width ? attr('width', block.attrs.width + '%') : '';
-      return '<figure class="doc-media"><img' + attr('src', src) + attr('alt', media.alt ?? info!.name) + width + '></figure>';
+      const image = imageHtml(media.id, context, media.alt, block.attrs?.width);
+      return image ? '<figure class="doc-media">' + image + '</figure>' : '<p class="doc-media">' + mediaLink(media.id, context) + '</p>';
     }
   }
 }

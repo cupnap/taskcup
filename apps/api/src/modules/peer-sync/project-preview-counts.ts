@@ -1,4 +1,5 @@
-import {SourceFailure,type ProjectSource,type SourceIssue,type SourceItem,type SourcePage,type SourcePerson,type SourceProject} from './project-source';
+import type {PreviewedIssue} from './project-preview-sample';
+import {SourceFailure,type ProjectSource,type SourceItem,type SourcePage,type SourcePerson,type SourceProject} from './project-source';
 
 const separateWarnings=new Set(['unmapped-mention','unsafe-link','invalid-document','document-limit']);
 
@@ -12,7 +13,7 @@ export function previewWarnings(warnings:string[],note:(reason:string)=>void) {
   for (const reason of reasons) note(reason);
 }
 
-export async function previewIssueDetails(source:ProjectSource,project:SourceProject,issue:Extract<SourceIssue,{availability:'available'}>,attachmentLimit:number) {
+export async function previewIssueDetails(source:ProjectSource,project:SourceProject,issue:PreviewedIssue,attachmentLimit:number) {
   const people=new Map<string,SourcePerson>();
   const problems=new Map<string,number>();
   const counts={comments:0,worklogs:0,attachments:0};

@@ -4,6 +4,7 @@ import type {SourceProject} from '../project-source';
 import {azureVersions,type AzureDevOpsClient} from './azure-devops-http';
 import {count,identifier,read,timestamp} from './source-http';
 import {typeVariants,type SourceLevel} from './source-hierarchy';
+import {dayEnd} from './source-sprints';
 
 const list=<T extends z.ZodType>(item:T)=>z.object({count,value:z.array(item)});
 const reference=z.object({referenceName:identifier,name:identifier});
@@ -100,14 +101,16 @@ export function iterationState(start:number,finish:number,now=Date.now()):Source
   return now<start?'future':now>=finish+day?'closed':'active';
 }
 
+export function azureSprint(node:ClassificationNode,path:string):SourceSprint {
+  const startDate=node.attributes?.startDate??null,endDate=node.attributes?.finishDate??null;
+  // Dates are optional on an iteration: without both of them it has neither started nor finished.
+  const state=startDate && endDate?iterationState(Date.parse(startDate),Date.parse(endDate)):'future';
+  return {id:String(node.id),name:path,state,calendar:'dates',startDate,endDate,...state==='closed' && endDate && {completeDate:dayEnd(endDate)}};
+}
+
 async function catalogues(client:AzureDevOpsClient,project:SourceProject) {
   const components=(await nodes(client,project,'Areas')).map(({node,path}):SourceComponent=>({id:String(node.id),name:path}));
-  const sprints=(await nodes(client,project,'Iterations')).flatMap(({node,path}):SourceSprint[]=>{
-    const startDate=node.attributes?.startDate,endDate=node.attributes?.finishDate;
-    if (!startDate || !endDate) return [];
-    const state=iterationState(Date.parse(startDate),Date.parse(endDate));
-    return [{id:String(node.id),name:path,state,startDate,endDate,...state==='closed' && {completeDate:endDate}}];
-  });
+  const sprints=(await nodes(client,project,'Iterations')).map(({node,path})=>azureSprint(node,path));
   return {components,sprints};
 }
 

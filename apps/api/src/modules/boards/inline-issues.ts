@@ -39,7 +39,8 @@ export class BoardInlineIssues {
           const candidates = details!.statuses.filter(({id}) => column.statusIds.includes(id));
           const allowed = await this.transitions.availableStatuses(current, candidates, actor, client);
           const target = allowed.find(status => !('screen' in status && status.screen));
-          if (!target) throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'No direct transition to the requested board column');
+          if (!target) throw await this.transitions.closedRefusal(current, column.statusIds, actor, client)
+            ?? new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'No direct transition to the requested board column');
           await this.issues.update(actor, {id: issueId}, {statusId: target.id});
         }
         if (sprintId) {

@@ -6,10 +6,16 @@ import {count,invalid,read,sourceEnum} from './source-http';
 import {assignRoles,definitionFields,elementIds,elementValue,fallbackType,fieldDefinition,fieldKind,fieldValue,openStatus,privateField,valueFields,type FieldRole} from './youtrack-fields';
 import {entityId,instant,limited,millis,pageSize,person,personFields,projectFields,projectShape,visibility,visibilityFields,type YouTrackClient} from './youtrack-http';
 import {youtrackPlacements,type YouTrackPlacement} from './youtrack-hierarchy';
+import {linkedFields,maybeCut,needsWholeLists,wholeIssue,type NestedLists} from './youtrack-nested';
+import {renderWithinBudget} from './record-budget';
+import {openTag,tagFields,tagShape} from './youtrack-tags';
+import {issueSprints,type SprintMembership} from './youtrack-sprints';
 import {youtrackMarkup} from './youtrack-text';
+import {mergeState} from './writeback-text';
+import {sourceLabels} from './source-labels';
 
-export type YouTrackSession={client:YouTrackClient;sprints:(project:SourceProject)=>Promise<Map<string,string[]>>};
-type Rendering=SourceRenderContext & {worklogs?:Map<string,number>;sprints?:Map<string,string[]>;placements?:ReadonlyMap<string,YouTrackPlacement>};
+export type YouTrackSession={client:YouTrackClient;sprints:(project:SourceProject)=>Promise<SprintMembership>};
+type Rendering=SourceRenderContext & {worklogs?:Map<string,number>;sprints?:ReadonlyMap<string,string[]>;placements?:ReadonlyMap<string,YouTrackPlacement>};
 
 export const readableKey=z.string().max(266).regex(/^[A-Za-z][A-Za-z0-9_]*-[1-9][0-9]{0,9}$/u).transform(key=>key.toUpperCase());
 const linked=z.object({id:entityId,idReadable:readableKey}).transform(({id,idReadable})=>({id,key:idReadable}));
@@ -17,16 +23,17 @@ const file=z.object({id:entityId,name:z.string().min(1).max(255),removed:z.boole
 const customField=z.object({value:z.unknown(),projectCustomField:z.object({isPublic:z.boolean().nullish(),field:fieldDefinition}).nullish()});
 const basic=z.object({id:entityId,idReadable:readableKey,project:z.object({id:entityId}),visibility});
 const full=basic.extend({summary:z.string().min(1),description:z.string().nullish(),usesMarkdown:z.boolean().nullish(),created:millis,updated:millis.nullish(),resolved:millis.nullish(),
-  reporter:person.nullish(),tags:z.array(z.object({name:z.string().trim().min(1)})).nullish(),commentsCount:count.nullish(),attachments:z.array(file).nullish(),
+  reporter:person.nullish(),tags:z.array(tagShape).nullish(),commentsCount:count.nullish(),attachments:z.array(file).nullish(),
   parent:z.object({issues:z.array(linked).nullish()}).nullish(),
   links:z.array(z.object({direction:sourceEnum(['OUTWARD','INWARD','BOTH'],'BOTH'),issues:z.array(linked).nullish(),
     linkType:z.object({id:entityId,name:z.string().min(1).max(255),aggregation:z.boolean().nullish()}).nullish()})).nullish(),
   customFields:z.array(customField).nullish()});
-export const issueFields=['id','idReadable','summary','description','usesMarkdown','created','updated','resolved','project(id)',
-  'reporter('+personFields+')','visibility('+visibilityFields+')','tags(name)','commentsCount',
-  'attachments(id,name,removed,visibility('+visibilityFields+'))','parent(issues(id,idReadable))',
-  'links(direction,linkType(id,name,aggregation),issues(id,idReadable))',
-  'customFields(value('+valueFields+'),projectCustomField(isPublic,field('+definitionFields+')))'].join(',');
+const nested={tags:tagFields,attachments:'id,name,removed,visibility('+visibilityFields+')',
+  links:'id,direction,linkType(id,name,aggregation),issues('+linkedFields+')',
+  customFields:'value('+valueFields+'),projectCustomField(isPublic,field('+definitionFields+'))'} satisfies NestedLists;
+const issueFields=['id','idReadable','summary','description','usesMarkdown','created','updated','resolved','project(id)',
+  'reporter('+personFields+')','visibility('+visibilityFields+')','commentsCount','parent(issues('+linkedFields+'))',
+  ...Object.entries(nested).map(([name,fields])=>name+'('+fields+')')].join(',');
 // Default YouTrack link types expressed as Taskcup link directions.
 const linkKinds:Record<string,string>={relates:'relates',depend:'blocks',duplicate:'duplicates'};
 const overlapMs=5*60*1000;
@@ -94,24 +101,28 @@ export function convertIssue(raw:unknown,project:SourceProject,context:Rendering
   const due=values.byRole.get('dueDate');
   if (status===undefined || type===undefined || priority===undefined || !assignee.success) throw invalid();
   const environment=environmentValues(values,id,context);
-  const privateValues=(['status','type','priority','dueDate'] as const).filter(role=>values.hidden.has(role));
+  const tags=f.tags??[],open=tags.filter(tag=>openTag(tag,project.id));
+  const privateValues=[...(['status','type','priority','dueDate'] as const).filter(role=>values.hidden.has(role)),...open.length<tags.length?['labels' as const]:[]];
   // The resolution date follows State, so a private State shows neither.
   const missingStatus=f.resolved!=null && !values.hidden.has('status')?{id:'youtrack-resolved',name:'Resolved'}:openStatus;
+  // The API has no further page for the values of one field.
+  const incomplete=values.definitions.filter(field=>maybeCut(field.value) && !privateField(field)).map(field=>field.id);
   const reporter=f.reporter??null,placed=context.placements?.get(id);
-  return {id,key,availability:'available',...environment && {environment},...privateValues.length && {privateValues},participants:participants(values,reporter),
+  return {id,key,availability:'available',...environment && {environment},...privateValues.length && {privateValues},
+    ...incomplete.length && {incompleteFields:incomplete},participants:participants(values,reporter),
     title:f.summary,description:{...youtrackMarkup(f.description,f.usesMarkdown,context),pairText:f.description??''},created:instant.parse(f.created),updated:instant.parse(f.updated??f.created),
     author:reporter,creator:reporter,assignee:assignee.data,
     type:placed?.type??type??fallbackType,
     status:status??missingStatus,
     priority,parent:placed?placed.parent:f.parent?.issues?.[0]??null,
-    labels:[...new Set((f.tags??[]).map(tag=>tag.name.slice(0,64)))],
+    ...sourceLabels(open.map(tag=>tag.name)),
     dueDate:typeof due==='number'?new Date(due).toISOString().slice(0,10):null,
     comments:f.commentsCount??0,attachments:(f.attachments??[]).filter(a=>!a.removed).length,worklogs:context.worklogs?.get(id)??1,
     links:(f.links??[]).flatMap(link=>{
       if (!link.linkType || link.linkType.aggregation) return [];
       const name=linkKinds[link.linkType.name.toLowerCase()]??link.linkType.name;
       return (link.issues??[]).map(other=>({type:{id:link.linkType!.id,name},inward:link.direction==='INWARD',other}));
-    })};
+    }),...mergeState(context,{markup:f.usesMarkdown===false?'verbatim':'markdown',text:f.description??''})};
 }
 
 async function worklogCounts(client:YouTrackClient,issues:{id:string;idReadable:string}[]) {
@@ -144,14 +155,17 @@ function fileReferences(raw:unknown,known:{file:string;reference:string;localId:
   return result;
 }
 
-async function renderIssues(session:YouTrackSession,raw:unknown[],project:SourceProject,context:SourceRenderContext) {
-  const visible=raw.flatMap(row=>{
+async function renderIssues(session:YouTrackSession,listed:unknown[],project:SourceProject,context:SourceRenderContext) {
+  const visible:z.infer<typeof basic>[]=[],raw:unknown[]=[];
+  for (const row of listed) {
     const parsed=basic.safeParse(row);
-    return parsed.success && parsed.data.project.id===project.id && !limited(parsed.data.visibility)?[parsed.data]:[];
-  });
+    const readable=parsed.success && parsed.data.project.id===project.id && !limited(parsed.data.visibility);
+    if (readable) visible.push(parsed.data);
+    raw.push(readable?await wholeIssue(session.client,row,nested):row);
+  }
   const worklogs=await worklogCounts(session.client,visible);
   const placements=await youtrackPlacements(session.client,project,raw);
-  const rendering:Rendering={...context,placements,...worklogs && {worklogs},...Boolean(context.environment?.sprints?.length) && {sprints:await session.sprints(project)}};
+  const rendering:Rendering={...context,placements,...worklogs && {worklogs},...Boolean(context.environment?.sprints?.length) && {sprints:await issueSprints(session.client,await session.sprints(project),visible.map(issue=>issue.id))}};
   const parsed=parseRecords(raw,row=>({raw:row,issue:convertIssue(row,project,rendering)}));
   const items=parsed.items.map(row=>row.issue);
   const pending=items.filter(i=>i.availability==='available' && i.description.warnings.includes('unmapped-attachment'));
@@ -207,6 +221,21 @@ async function orderedPage(session:YouTrackSession,query:string,saved:Window|nul
 
 // Snapshots page in creation order and deltas from the most recent update; both resume after the last delivered issue,
 // not at an offset, so an issue removed while paging shifts nothing past the cursor.
+// Issues whose lists are read whole cost requests each, so a server that limits them interrupts the page between two issues;
+// the others share their requests.
+function issueGroups(rows:Ordered[]) {
+  const groups:Ordered[][]=[];
+  let alone=true;
+  for (const row of rows) {
+    const costly=needsWholeLists(row.row,nested),last=groups.at(-1);
+    // A row without an order of its own is no place to resume after, so the next row joins it.
+    if (last && (!alone && !costly || last.every(entry=>entry.key===undefined))) last.push(row);
+    else groups.push([row]);
+    alone=costly;
+  }
+  return groups;
+}
+
 export async function searchIssues(session:YouTrackSession,project:SourceProject,cursor:SourceCheckpoint,context:SourceRenderContext,changes:boolean) {
   const saved=cursor.page?continuation(cursor.page,project.id,changes):null;
   const shortName=saved?.shortName??(await currentProject(session.client,project)).shortName;
@@ -218,11 +247,15 @@ export async function searchIssues(session:YouTrackSession,project:SourceProject
   const unread=rows.filter(row=>!saved || row.key===undefined || row.key>saved.last || row.key===saved.last && !saved.seen.includes(row.id!));
   const recent=since===null?unread:unread.filter(row=>row.time===undefined || row.time>=since);
   const more=full && (since===null || rows.every(row=>row.time===undefined || row.time>=since));
-  const keyed=rows.filter((row):row is Ordered & {key:number;id:string}=>row.key!==undefined);
+  const groups=issueGroups(recent);
+  const rendered=await renderWithinBudget(groups,1,part=>renderIssues(session,part.flat().map(row=>row.row),project,context));
+  const cut=rendered.consumed<groups.length;
+  const passed=cut?rows.slice(0,rows.indexOf(groups[rendered.consumed-1]!.at(-1)!)+1):rows;
+  const keyed=passed.filter((row):row is Ordered & {key:number;id:string}=>row.key!==undefined);
   const last=keyed.at(-1);
-  const next=more?JSON.stringify({skip:start+rows.length,from,until,project:project.id,shortName,changes,last:last?.key??saved?.last??0,
+  const next=more || cut?JSON.stringify({skip:start+passed.length,from,until,project:project.id,shortName,changes,last:last?.key??saved?.last??0,
     seen:last?keyed.filter(row=>row.key===last.key).map(row=>row.id).slice(-pageSize):saved?.seen??[]}):null;
-  return {...await renderIssues(session,recent.map(row=>row.row),project,context),next,watermark:changes && next?cursor.watermark:String(until)};
+  return {items:rendered.items,problems:rendered.problems,next,watermark:changes && next?cursor.watermark:String(until)};
 }
 
 export async function readYouTrackIssue(session:YouTrackSession,project:SourceProject,identity:SourceIssueIdentity,context:SourceRenderContext) {

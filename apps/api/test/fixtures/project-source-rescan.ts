@@ -13,7 +13,7 @@ export class RescanSource implements ProjectSource {
   constructor(readonly data:RecordSet) {
     const capabilities:EnvironmentCapability[]=[];
     if (data.environment) {
-      capabilities.push(...Object.keys(data.environment) as (keyof SourceEnvironment)[]);
+      capabilities.push(...Object.keys(data.environment) as EnvironmentCapability[]);
       this.environment=async()=>data.environment!;
     }
     if (data.issues.some(i=>i.availability==='available' && i.environment?.rank!=null)) capabilities.push('rank');

@@ -48,6 +48,8 @@ export const projectCatalogueQuerySchema = searchPageSchema.extend({
 export const projectTemplateSchema = z.object({
   id:projectTemplateIdSchema, name:nameSchema, description:z.string(), type:projectTypeSchema,
   management:projectManagementSchema.optional(), builtIn:z.boolean(),
+  // On creation: the fields that the source of the project closed. Rules over them wait for an administrator in a new project.
+  closedFields:z.array(z.string()).optional(),
 }).strict();
 export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;
 const templateSubjects = taskcupPipeline(idSchema.transform(value=>value.toLowerCase())).array().max(100)

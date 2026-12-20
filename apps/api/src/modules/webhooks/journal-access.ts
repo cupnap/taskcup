@@ -1,5 +1,6 @@
 import {allReadersAllowed,journalDirectoryAccess,notificationJournalCases} from './site-journal-access';
 import {commentEventSnapshotSql,commentIssueKeys} from '../../core/comment-audience';
+import {shownSince} from '../customfields';
 import {commentAudienceSql,commentHistoryAudienceSql} from '../issues';
 import { type Action, type Actor, type WebhookAttempt, type WebhookTransport, type StoredWebhookPayload, storedWebhookPayloadSchema } from '@taskcup/shared';
 import type { PoolClient } from 'pg';
@@ -383,7 +384,7 @@ async function visibleObjects(
     }
     return allowed;
   }
-  const params: unknown[] = [issues.map(issue => issue.id),deliveryId];
+  const params: unknown[] = [issues.map(issue => issue.id),deliveryId,startedAt];
   const readable = readableIssues(access,readers,params, true);
   const targets = '(SELECT targets FROM webhook_deliveries WHERE id=$2)';
   const archive = event.event === 'issue-ops.archived' ? 'TRUE'
@@ -412,6 +413,7 @@ async function visibleObjects(
         SELECT coalesce(array_agg(d.id::text),'{}') AS applicable,
           coalesce(array_agg(d.id::text) FILTER (WHERE d.kind='project'),'{}') AS "projectFields"
         FROM customfield_definitions d WHERE customfield_visible(d,i.project_id,i.type_id)
+          AND ${shownSince('d.id','i.project_id','$3::timestamptz')}
       ) cf WHERE i.id=ANY($1::uuid[]) AND (SELECT id FROM webhook_deliveries WHERE id=$2) IS NOT NULL
         AND (${deleted} OR i.deleted_at IS NULL OR ${deletedTarget})
         AND (${deleted} OR i.archived_at IS NULL OR ${archive})${linkVisibility}`, params,

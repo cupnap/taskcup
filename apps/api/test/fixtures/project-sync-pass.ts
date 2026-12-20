@@ -61,11 +61,15 @@ export class PassSource implements ProjectSource {
   async attachment() {await this.request('download',null);return Readable.from([Buffer.from('abc')]);}
 }
 
-const jiraSite={provider:'jira-cloud',name:'External warehouse',baseUrl:'https://warehouse.example',remoteProject:origin.id,
+export const jiraSite={provider:'jira-cloud',name:'External warehouse',baseUrl:'https://warehouse.example',remoteProject:origin.id,
   credential:{kind:'token',email:'operator@example.test',token:'fixture'} as object};
-export async function passFixture<S extends ProjectSource>(t:TestContext,source:S,options:typeof jiraSite=jiraSite) {
-  t.mock.method(ProjectSources.prototype,'connect',async()=>source);
+export async function passFixture<S extends ProjectSource>(t:TestContext,from:S|((f:Awaited<ReturnType<typeof issueFixture>>)=>Promise<S>),options:typeof jiraSite=jiraSite,
+  prepare?:(app:Awaited<ReturnType<typeof issueFixture>>['app'])=>Promise<void>) {
   const f=await issueFixture(t);
+  await prepare?.(f.app);
+  // As in the application, a source made by a function is connected again for every turn of the worker.
+  const connect=async()=>typeof from==='function'?from(f):from,source=await connect();
+  t.mock.method(ProjectSources.prototype,'connect',connect);
   await f.db.pool.query('UPDATE users SET sysadmin=true WHERE id=$1',[f.admin.id]);
   const sites='/projects/'+f.main.id+'/peer-sites';
   const site=await response<{id:string}>(await f.request(f.admin,sites,'POST',
@@ -83,16 +87,20 @@ export async function passFixture<S extends ProjectSource>(t:TestContext,source:
   };
   const selectionStatus=async()=>(await get<ProjectSyncStatus>('status?remoteProject='+options.remoteProject)).pass;
   const control=(operation:string)=>post<ProjectSyncStatus>('control',{...selection,operation});
-  const wake=()=>f.db.pool.query('UPDATE peer_project_passes SET ready_at=statement_timestamp() WHERE source_site_id=$1',[site.id]);
+  // The next reading of the source, due at once whatever its daily limit of calls.
+  const wake=()=>f.db.pool.query(`UPDATE peer_project_passes SET ready_at=statement_timestamp(),polling=polling||'{"due":true}' WHERE source_site_id=$1`,[site.id]);
+  // The time between two readings of the source catalogue, without waiting for it.
+  const later=(hours=1)=>f.db.pool.query("UPDATE peer_project_environment_refs SET missing_since=missing_since-$1*interval '1 hour'",[hours]);
   const passRow=async()=>{
     const {rows:[row]}=await f.db.pool.query<{phase:string;state:string;processed:string;checkpoint:SourceCheckpoint;lease:string|null;remaining:number;site_id:string;last_problem:string|null}>(
       `SELECT phase,state,processed,checkpoint,lease,site_id,last_problem,extract(epoch FROM ready_at-clock_timestamp())::float8 AS remaining
        FROM peer_project_passes WHERE source_site_id=$1`,[site.id]);
     return row;
   };
-  const start=async(afterPreview?:()=>void)=>{
+  const start=async(afterPreview?:()=>void,choices:{confirmUnrestricted?:boolean;fields?:ProjectSyncMapping['fields']}={})=>{
+    const {fields,...confirmation}=choices;
     const preview=await post<ProjectSyncPreview>('preview',selection);
-    const mapping:ProjectSyncMapping={statuses:{},types:{},priorities:{},people:{}};
+    const mapping:ProjectSyncMapping={statuses:{},types:{},priorities:{},people:{},...fields&&{fields}};
     for (const kind of ['statuses','types','priorities'] as const) {
       for (const value of preview.options[kind]) {
         const match=value.suggested??preview.targets[kind].find(entry=>entry.name.toLowerCase()===value.name.toLowerCase())?.id;
@@ -100,7 +108,7 @@ export async function passFixture<S extends ProjectSource>(t:TestContext,source:
       }
     }
     afterPreview?.();
-    return post<ProjectSyncStatus>('start',{...selection,mapping});
+    return post<ProjectSyncStatus>('start',{...selection,...preview.accessConfirmationRequired&&{confirmUnrestricted:true},...confirmation,mapping});
   };
   const healthy=async()=>{
     const pass=await passRow();
@@ -117,5 +125,5 @@ export async function passFixture<S extends ProjectSource>(t:TestContext,source:
   const rows=async()=>(await f.db.pool.query<{number:number;title:string;state:string;version:string;id:string}>(`
     SELECT i.number,i.title,i.id,b.state,i.xmin::text AS version FROM issues i JOIN peer_sync_bindings b ON b.issue_id=i.id
     JOIN peer_project_passes p ON p.site_id=b.site_id AND p.source_site_id=$1 ORDER BY i.number`,[site.id])).rows;
-  return {...f,source,site,path,selection,control,start,passRow,healthy,phase,idle,wake,rows,status:selectionStatus};
+  return {...f,source,connect,site,path,selection,control,start,passRow,healthy,phase,idle,wake,later,rows,status:selectionStatus};
 }

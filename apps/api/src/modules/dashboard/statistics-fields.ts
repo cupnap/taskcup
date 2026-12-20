@@ -1,6 +1,7 @@
 import { statisticsFieldId, type DashboardField, type DashboardWidget } from '@taskcup/shared';
 import type { PoolClient } from 'pg';
 import { ApiError } from '../../core';
+import { withdrawnDefinition } from '../customfields';
 import type { QueryService } from '../query';
 
 type Prepare = Parameters<Parameters<QueryService['matchSnapshot']>[1]>[1];
@@ -27,7 +28,7 @@ export async function readStatisticsFields(client: PoolClient, prepare: Prepare,
     }
   }
   const {rows} = await client.query<{id: string; name: string}>(
-    'SELECT id,name FROM customfield_definitions WHERE id=ANY($1::uuid[])', [references.map(statisticsFieldId)],
+    `SELECT id,name FROM customfield_definitions d WHERE id=ANY($1::uuid[]) AND NOT ${withdrawnDefinition('d')}`, [references.map(statisticsFieldId)],
   );
   if (rows.length !== references.length) throw new ApiError(404, 'NOT_FOUND', 'Statistics field not found');
   return Object.fromEntries(rows.map(({id, name}) => ['cf[' + id + ']', name]));

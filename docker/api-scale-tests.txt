@@ -59,6 +59,7 @@ test/point-lookups.api.test.ts
 test/profile-preferences-plan.api.test.ts
 test/project-environment-rank-plans.api.test.ts
 test/project-environment-scale.api.test.ts
+test/project-field-withdrawal-scale.api.test.ts
 test/project-sync-plans.api.test.ts
 test/project-sync-scale.api.test.ts
 test/projects-scale.api.test.ts

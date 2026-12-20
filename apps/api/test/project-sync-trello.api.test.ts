@@ -3,7 +3,7 @@ import {test,type TestContext} from 'node:test';
 import {documentToText,type ProjectSyncPreview,type ProjectSyncStatus,type RichDocument} from '@taskcup/shared';
 import {issueFixture,response} from './issues-fixture';
 import {until,withWebhookEnv} from './fixtures/webhooks';
-import {apiKey,board,boardKey,comment,fileBytes,lists,member,token,trelloFixture,upload,writePermissions} from './fixtures/project-source-trello';
+import {apiKey,board,boardKey,comment,fieldDefinitions,fieldIds,fieldItem,fileBytes,filledFields,lists,member,token,trelloFixture,upload,writePermissions,zoneIds} from './fixtures/project-source-trello';
 
 const docs='https://developer.atlassian.com/cloud/trello/';
 const selection={remoteProject:board.id};
@@ -48,8 +48,9 @@ async function issues(f:Awaited<ReturnType<typeof issueFixture>>,projectId:strin
     WHERE i.project_id=$1 ORDER BY i.number`,[projectId])).rows.map(row=>({...row,comments:row.comments.map(doc=>documentToText(doc))}));
 }
 
-async function transfer(t:TestContext) {
+async function transfer(t:TestContext,prepare:(state:Awaited<ReturnType<typeof trelloFixture>>['state'])=>void=()=>{}) {
   const context=await configured(t);
+  prepare(context.state);
   const {f,action}=context;
   const preview=await response<ProjectSyncPreview>(await f.request(f.admin,action+'/preview','POST',selection),200);
   const done=preview.options.statuses.find(s=>s.id===lists[2]!.id)!;
@@ -119,6 +120,108 @@ test(docs+'rest/api-group-boards/ keeps imported cards up to date by rescanning 
       WHERE p.source_site_id=$1 AND b.remote_key=$2`,[site.id,boardKey+'-4']);
     return pair?.state==='remote-unavailable'||undefined;
   },'a deleted card was not confirmed missing',30_000);
+});
+
+test(docs+'guides/rest-api/getting-started-with-custom-fields/ transfers custom fields and their later changes',async t=>{
+  const {f,projectId,preview,state,touch,site}=await transfer(t,state=>{
+    state.customFields=fieldDefinitions();
+    state.cards[0]!.customFieldItems=filledFields(state.cards[0]!);
+  });
+  assert.equal(preview.counts.fields,5);
+  assert.deepEqual(preview.fields?.map(field=>[field.name,field.used,field.action]).sort(),
+    [['Вес, кг',1,'create'],['Забор груза',1,'create'],['Зона',1,'create'],['Перевозчик',1,'create'],['Хрупкое',1,'create']]);
+  const read=async()=>Object.fromEntries((await f.db.pool.query<{name:string;kind:string;value:unknown}>(`SELECT d.name,d.kind,
+      CASE WHEN jsonb_array_length(d.options)>0 THEN (SELECT jsonb_agg(o->>'name') FROM jsonb_array_elements(d.options) o
+        WHERE v.value=o->'id' OR v.value @> jsonb_build_array(o->'id')) ELSE v.value END AS value
+    FROM customfield_values v JOIN customfield_definitions d ON d.id=v.field_id JOIN issues i ON i.id=v.issue_id
+    WHERE i.project_id=$1`,[projectId])).rows
+    .map(row=>[row.name,[row.kind,row.kind==='textarea'?documentToText(row.value as RichDocument):row.value]]));
+  assert.deepEqual(await read(),{'Перевозчик':['textarea','Северный путь'],'Вес, кг':['number',42.5],
+    'Забор груза':['datetime','2025-01-30T16:00:00.000Z'],'Хрупкое':['checkboxes',['Хрупкое']],'Зона':['select',['Холодная']]});
+  const first=state.cards[0]!;
+  state.customFields.find(field=>field.id===fieldIds.zone)!.options![1]!.value.text='Сухая и тёплая';
+  touch(first.id,{customFieldItems:[fieldItem(first,'c002',fieldIds.weight,{value:{number:'40'}}),fieldItem(first,'c005',fieldIds.zone,{idValue:zoneIds.dry})]},
+    '2025-02-02T08:00:00.000Z');
+  await f.db.pool.query('UPDATE peer_project_passes SET ready_at=clock_timestamp() WHERE source_site_id=$1',[site.id]);
+  const changed=await until(async()=>{
+    const values=await read();
+    return values['Вес, кг']?.[1]===40?values:undefined;
+  },'the next board scan did not bring the new field values',30_000);
+  assert.deepEqual(changed,{'Вес, кг':['number',40],'Зона':['select',['Сухая и тёплая']]},'values cleared in Trello are cleared here');
+  assert.deepEqual((await f.db.pool.query("SELECT reason FROM peer_project_reports WHERE reason IN ('unmapped','unread-field','unsupported-field')")).rows,[]);
+});
+
+test(docs+'guides/rest-api/getting-started-with-custom-fields/ brings fields of a board transferred without them and keeps them while the Power-Up is off',async t=>{
+  const {f,projectId,state,site}=await transfer(t);
+  const weight=async()=>(await f.db.pool.query<{value:unknown}>(`SELECT v.value FROM customfield_values v JOIN customfield_definitions d ON d.id=v.field_id
+    JOIN issues i ON i.id=v.issue_id WHERE i.project_id=$1 AND d.name='Вес, кг'`,[projectId])).rows.map(row=>row.value);
+  const scan=()=>f.db.pool.query('UPDATE peer_project_passes SET ready_at=clock_timestamp() WHERE source_site_id=$1',[site.id]);
+  assert.deepEqual(await weight(),[]);
+  state.customFields=fieldDefinitions();
+  state.cards[0]!.customFieldItems=filledFields(state.cards[0]!);
+  await scan();
+  await until(async()=>(await weight())[0]===42.5||undefined,'fields of cards that did not change were not brought',30_000);
+  state.customFields=[];
+  const lists=state.requests.length;
+  await scan();
+  await until(async()=>state.requests.slice(lists).some(request=>JSON.stringify(request).includes('/cards'))||undefined,'the board was not read again',30_000);
+  await until(async()=>(await f.db.pool.query("SELECT FROM peer_project_passes WHERE source_site_id=$1 AND phase='changes' AND lease IS NULL",[site.id])).rowCount||undefined,
+    'the scan did not finish',30_000);
+  assert.deepEqual(await weight(),[42.5]);
+});
+
+async function weighedCard(t:TestContext) {
+  const transferred=await transfer(t,state=>{
+    state.customFields=fieldDefinitions();
+    state.cards[0]!.customFieldItems=filledFields(state.cards[0]!);
+  });
+  const {f,projectId,state,site}=transferred;
+  const weight=async()=>(await f.db.pool.query<{value:unknown}>(`SELECT v.value FROM customfield_values v JOIN customfield_definitions d ON d.id=v.field_id
+    JOIN issues i ON i.id=v.issue_id WHERE i.project_id=$1 AND d.name='Вес, кг'`,[projectId])).rows.map(row=>row.value);
+  const rescan=async()=>{
+    const before=state.requests.length;
+    await f.db.pool.query('UPDATE peer_project_passes SET ready_at=clock_timestamp() WHERE source_site_id=$1',[site.id]);
+    await until(async()=>state.requests.slice(before).some(request=>request.pathname.endsWith('/cards'))||undefined,'the board was not read again',30_000);
+    await settled(f,site.id,'the rescan did not settle');
+  };
+  const reports=async()=>(await f.db.pool.query<{id:string;reason:string;names:string[]|null}>(`SELECT remote_id AS id,reason,lost_values AS names
+    FROM peer_project_reports WHERE reason IN ('unmapped','unread-field','unlisted-field','kept-field','invalid-record') ORDER BY remote_id`)).rows;
+  assert.deepEqual([await weight(),await reports()],[[42.5],[]]);
+  return {...transferred,weight,rescan,reports};
+}
+
+test(docs+'guides/rest-api/getting-started-with-custom-fields/ a card that comes without its field items keeps the values and is named in the report',async t=>{
+  const {state,weight,rescan,reports}=await weighedCard(t);
+  const items=state.cards[0]!.customFieldItems;
+  Reflect.deleteProperty(state.cards[0]!,'customFieldItems');
+  await rescan();
+  assert.deepEqual(await weight(),[42.5]);
+  assert.deepEqual((await reports()).map(row=>[row.id,row.reason,row.names?.sort()]),
+    [[state.cards[0]!.id,'unread-field',state.customFields.map(field=>field.name).sort()]]);
+  state.cards[0]!.customFieldItems=items.filter(item=>item.idCustomField!==fieldIds.weight);
+  await rescan();
+  assert.deepEqual([await weight(),await reports()],[[],[]],'an empty field of a complete answer is cleared');
+});
+
+test(docs+'guides/rest-api/getting-started-with-custom-fields/ a value that cannot be read leaves the one transferred before it',async t=>{
+  const {state,weight,rescan,reports}=await weighedCard(t);
+  const card=state.cards[0]!;
+  card.customFieldItems=card.customFieldItems.map(item=>item.idCustomField===fieldIds.weight?{...item,value:{number:'сорок'}}:item);
+  await rescan();
+  assert.deepEqual([await weight(),await reports()],[[42.5],[{id:card.id,reason:'unread-field',names:[state.customFields.find(field=>field.id===fieldIds.weight)!.name]}]]);
+});
+
+test(docs+'guides/rest-api/getting-started-with-custom-fields/ a field deleted on the board keeps its last values in Taskcup and is named in the report',async t=>{
+  const {state,weight,rescan,reports}=await weighedCard(t);
+  const card=state.cards[0]!,definitions=state.customFields,items=card.customFieldItems;
+  state.customFields=definitions.filter(field=>field.id!==fieldIds.weight);
+  card.customFieldItems=items.filter(item=>item.idCustomField!==fieldIds.weight);
+  await rescan();
+  assert.deepEqual([await weight(),await reports()],[[42.5],[{id:'field:'+fieldIds.weight,reason:'kept-field',names:null}]]);
+  state.customFields=definitions;
+  card.customFieldItems=items.map(item=>item.idCustomField===fieldIds.weight?{...item,value:{number:'40'}}:item);
+  await rescan();
+  assert.deepEqual([await weight(),await reports()],[[40],[]],'a field that is listed again goes on');
 });
 
 test(docs+'guides/rest-api/rate-limits/ resumes a transfer after HTTP 429',async t=>{

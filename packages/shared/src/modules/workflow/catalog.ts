@@ -5,6 +5,7 @@ import {workflowEventNameSchema} from './event-name';
 export const grants = {
   'workflow.admin': {audit: true, tokenScope: 'system:admin', scope: 'global', sysadmin: true},
   'workflow.manage': { audit:true, tokenScope: 'project:admin',scope: 'project', roles: ['admin'], sysadmin: true},
+  'workflow.rule.skip': {scope: 'global', sysadmin: true, sessionOnly: 'Only the server records a skipped workflow rule', audit: true},
   'workflow.approval.vote': {tokenScope: 'write', scope: 'project', extensionRule: true, roles: ['admin','member','viewer'], sysadmin: true},
 } as const;
 const transitionEffect = z.object({projectId: idSchema, issueId: idSchema, actorId: idSchema});

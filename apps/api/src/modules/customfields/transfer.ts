@@ -273,9 +273,13 @@ async function moveFieldBatch(tx: Transaction, transferId: string, actorId: stri
   if (!rows.length) return ids;
 
   const snapshot = {id:field.id, name:field.name, kind:field.kind};
-  const before = rows.map(({value}) => ({...snapshot, value}));
+  // The history tells that a field its source had closed was deleted, but not which one and what it held.
+  const closed = new Set(move.deleteField ? (await client.query<{id: string}>(
+    'SELECT id FROM issues WHERE id=ANY($1::uuid[]) AND customfield_closed($2,project_id)', [ids, field.id],
+  )).rows.map(({id}) => id) : []);
+  const before = rows.map(({issue_id, value}) => ({...snapshot, ...closed.has(issue_id) ? {name: '', value: null} : {value}}));
   const afterValues = rows.map(({value}) => transferredValue(move, value));
-  const afterEntries = afterValues.map(value => ({...snapshot, value}));
+  const afterEntries = afterValues.map((value, i) => ({...before[i]!, value}));
   const changes = await fieldHistory(before, afterEntries, [field], client);
   const history = changes.map((change, i) => ({...change, issue_id:rows[i]!.issue_id}));
   await recordIssueChangesFrom(tx, actorId, {

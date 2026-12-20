@@ -4,7 +4,7 @@ import {invalid,read} from './source-http';
 import type {GitLabClient} from './gitlab-project-http';
 import {gitlabIid,projectPath} from './gitlab-project-scope';
 import {issuesPath} from './gitlab-project-issues';
-import {sourceMarkdown,type FileAddress} from './writeback-text';
+import {replyFields,sourceMarkdown,writtenText,type FileAddress} from './writeback-text';
 
 export const gitlabWritableFields:readonly WritableField[]=['title','description','dueDate'];
 // https://docs.gitlab.com/user/permissions/: editing issues of other authors starts at Planner (15); Guest edits only its own.
@@ -33,6 +33,8 @@ export async function writeGitLabIssue(client:GitLabClient,project:SourceProject
   const body={...patch.title!==undefined&&{title:patch.title},...patch.description&&{description:gitlabDescription(patch.description)},
     ...patch.dueDate!==undefined&&{due_date:patch.dueDate}};
   if (!Object.keys(body).length) return;
-  const written=read(z.object({id:z.number().int().positive().safe()}),await client.write(issuesPath(project)+'/'+String(gitlabIid(project,issue.key)),body));
+  const reply=await client.write(issuesPath(project)+'/'+String(gitlabIid(project,issue.key)),body),shown=replyFields(reply);
+  const written=read(z.object({id:z.number().int().positive().safe()}),reply);
   if (String(written.id)!==issue.id) throw invalid();
+  return {title:writtenText(body.title,shown.title),description:writtenText(body.description,shown.description)};
 }

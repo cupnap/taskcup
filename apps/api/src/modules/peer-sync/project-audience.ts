@@ -8,9 +8,28 @@ import type {ProjectItemChanges,ProjectReceipt} from './project-item-changes';
 import {rejectedRecord,reportProblems} from './project-reports';
 import {writeRecords} from './project-records';
 import {SourceFailure,type ProjectSource,type SourceProject,type SourceRenderContext,type SourceIssueIdentity,type SourceItem} from './project-source';
+import {pauseFor} from './providers/source-pause';
 
 type Row=ProjectReceipt & {binding:string;key:string;remoteKey:string;id:string;issueId:string};
 type Pass=ProjectDestination & {project:SourceProject};
+// How many comments one turn compares, and the seconds before the next turn and before the next round.
+type Pace={comments:number;turn:number;round:number};
+const ordinaryPace:Pace={comments:25,turn:0,round:30},bulkPace:Pace={...ordinaryPace,comments:100},slowPace:Pace={comments:1000,turn:60,round:3600};
+// The requests a turn of the slow pace may take, counted as if every comment was a thread.
+const slowRequests=40;
+
+// Whole issues within the share of requests, at least one: the comments of an issue are read together.
+function affordable(rows:Row[]) {
+  let end=0,issues=0;
+  for (const [index,row] of rows.entries()) {
+    if (rows[index+1]?.binding===row.binding) continue;
+    issues++;
+    if (end && index+1+issues>slowRequests) break;
+    end=index+1;
+  }
+  return rows.slice(0,end);
+}
+
 async function bulkAudience(source:ProjectSource,ids:string[]) {
   try {return await source.publicComments?.(ids);}
   catch (error) {
@@ -49,7 +68,7 @@ export async function confirmedMissing(source:ProjectSource,project:SourceProjec
 }
 
 export async function auditProjectComments(db:Database,changes:ProjectItemChanges,pass:Pass,source:ProjectSource,context:SourceRenderContext,issueIds?:string[]) {
-  const limit=source.publicComments?100:25;
+  const slow=Boolean(source.capabilities.costlyComments),pace=slow?slowPace:source.publicComments?bulkPace:ordinaryPace,limit=pace.comments;
   const {rows}=await db.pool.query<Row>(`SELECT r.remote_id,r.local_id,r.project_hash,r.project_version,b.id AS binding,
     b.remote_id AS id,b.remote_key AS "remoteKey",b.issue_id AS "issueId",concat(local.key,'-',i.number) AS key FROM peer_project_passes p
     JOIN peer_sync_bindings b ON b.site_id=p.site_id JOIN peer_sync_items r ON r.binding_id=b.id
@@ -59,8 +78,17 @@ export async function auditProjectComments(db:Database,changes:ProjectItemChange
       AND ($4::text[] IS NULL OR b.remote_id=ANY($4))
       AND ($4 IS NOT NULL OR p.audience_binding IS NULL OR (b.id,r.remote_id)>(p.audience_binding,p.audience_item))
     ORDER BY b.id,r.remote_id LIMIT $2`,[pass.siteId,limit+1,pass.projectId,issueIds??null]);
-  const batch=rows.slice(0,limit);
+  let batch=slow?affordable(rows.slice(0,limit)):rows.slice(0,limit);
   const closed:Row[]=[],unavailable=new Map<string,Row>(),uncertain=new Map<string,Row>();
+  // In the slow pace a refusal over the limit holds none of the transfer: the issue is reported as not compared, the next one
+  // waits for the next turn, and the wait the source asked for is kept.
+  let limited=false;
+  const overLimit=(error:unknown,row:Row)=>{
+    if (!slow || !(error instanceof SourceFailure) || error.reason!=='retry') return false;
+    pauseFor(error.retryAfterMs);
+    uncertain.set(row.binding,row);
+    return limited=true;
+  };
   const visible=batch.length?await bulkAudience(source,batch.map(r=>r.remote_id)):undefined;
   if (visible) {
     closed.push(...batch.filter(r=>!visible.has(r.remote_id)));
@@ -69,14 +97,20 @@ export async function auditProjectComments(db:Database,changes:ProjectItemChange
       const group=batch.filter(r=>r.binding===binding),row=group[0]!;
       const hidden=await confirmedMissing(source,pass.project,{id:row.id,key:row.remoteKey},'comment',group.map(r=>r.remote_id),context,false)
         .catch((error:unknown)=>{
+          if (overLimit(error,row)) return new Set<string>();
           if (!(error instanceof SourceFailure) || error.retryAfterMs!==undefined || !['unavailable','invalid-response','retry'].includes(error.reason)) throw error;
           uncertain.set(row.binding,row);return new Set<string>();
         });
       closed.push(...group.filter(r=>hidden.has(r.remote_id)));
+      if (limited) {
+        batch=batch.slice(0,batch.lastIndexOf(group.at(-1)!)+1);
+        break;
+      }
     }
   }
   if (source.readIssue) for (const [binding,row] of new Map([...closed,...uncertain.values()].map(row=>[row.binding,row]))) {
-    const issue=await readQueuedIssue(source,pass.project,{id:row.id,key:row.remoteKey},context);
+    const issue=limited?undefined:await readQueuedIssue(source,pass.project,{id:row.id,key:row.remoteKey},context)
+      .catch((error:unknown)=>{if (overLimit(error,row)) return undefined;throw error;});
     if (!issue) uncertain.set(binding,row);
     else if (issue.availability!=='available') {unavailable.set(binding,row);uncertain.delete(binding);}
   }
@@ -101,8 +135,8 @@ export async function auditProjectComments(db:Database,changes:ProjectItemChange
     });
     tx.recordChanges(changed);
     if (issueIds) return;
-    const last=rows.length>limit?batch.at(-1):undefined;
+    const last=rows.length>batch.length?batch.at(-1):undefined;
     await tx.client.query(`UPDATE peer_project_passes SET audience_binding=$2,audience_item=$3,
-      next_audience_at=clock_timestamp()+CASE WHEN $2::uuid IS NULL THEN interval '30 seconds' ELSE interval '0 seconds' END WHERE site_id=$1`,[pass.siteId,last?.binding??null,last?.remote_id??null]);
+      next_audience_at=clock_timestamp()+$4*interval '1 second' WHERE site_id=$1`,[pass.siteId,last?.binding??null,last?.remote_id??null,last?pace.turn:pace.round]);
   }};
 }

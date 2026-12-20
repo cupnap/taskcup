@@ -26,7 +26,7 @@ export const areaId=126391,iterationId=126392;
 
 type Fields=Record<string,unknown>;
 type Relation={rel:string;url:string;attributes:Record<string,unknown>};
-export type FixtureWorkItem={id:number;rev:number;project:string;fields:Fields;relations:Relation[]};
+export type FixtureWorkItem={id:number;rev:number;project:string;fields:Fields;relations:Relation[];multilineFieldsFormat?:Record<string,unknown>};
 
 // A work item of the Basic process; a parent link may point to a work item of any project in the organization.
 export function workItemRow(base:string,id:number,type:string,title:string,{parent,project=azureProject}:{parent?:number;project?:{id:string;name:string}}={}):FixtureWorkItem {
@@ -35,6 +35,10 @@ export function workItemRow(base:string,id:number,type:string,title:string,{pare
   return {id,rev:1,project:project.id,fields,relations:parent===undefined?[]:
     [{rel:'System.LinkTypes.Hierarchy-Reverse',url:base+'/_apis/wit/workItems/'+parent,attributes:{isLocked:false}}]};
 }
+
+// A link to anything but a work item, as in the samples of wit/work-items/update.
+export const resourceLink=(rel:'ArtifactLink'|'Hyperlink',url:string,id:number,extra:Record<string,unknown>={}):Relation=>({rel,url,
+  attributes:{authorizedDate:created,id,resourceCreatedDate:created,resourceModifiedDate:created,revisedDate:'9999-01-01T00:00:00Z',...extra}});
 
 export function azureFixtureState(base:string) {
   const link=(rel:string,id:number,extra:Record<string,unknown>={})=>({rel,url:base+'/_apis/wit/workItems/'+id,attributes:{isLocked:false,...extra}});
@@ -66,8 +70,12 @@ export function azureFixtureState(base:string) {
     url:base+'/'+azureProject.id+'/_apis/wit/workItems/102/comments/'+commentId});
   const comments=[comment(44,'<p>Перенёс в правильную область</p>',created),
     comment(45,'<p>Полина возьмёт задачу, '+image+'</p>','2025-01-18T09:00:00Z')];
-  return {items,comments,status:200,retryAfter:'17',now:new Date('2025-01-20T10:00:00Z'),wiql:[] as string[],
-    authorization:[] as (string|undefined)[],downloads:0,writeStatus:200,
+  return {items,comments,files:new Map([[attachmentId,fileBytes]]),streamed:false,status:200,retryAfter:'17',now:new Date('2025-01-20T10:00:00Z'),wiql:[] as string[],
+    authorization:[] as (string|undefined)[],downloads:0,writeStatus:200,closedFields:new Set<string>(),
+    beforeItem:undefined as ((id:number)=>void)|undefined,
+    // Requests answered before every further one gets 429, and the size of a page of comments.
+    budget:undefined as number|undefined,commentsPerPage:undefined as number|undefined,
+    refuse:undefined as ((path:string)=>boolean)|undefined,
     patches:[] as {path:string;query:string;contentType:string|undefined;operations:{op:string;path:string;value?:unknown}[]}[]};
 }
 type State=ReturnType<typeof azureFixtureState>;
@@ -105,9 +113,9 @@ const node=(id:number,name:string,structureType:'area'|'iteration',extra:Record<
   path:'\\'+azureProject.name+'\\'+(structureType==='area'?'Area':'Iteration')+(name===azureProject.name?'':'\\'+name),...extra,
   url:'https://dev.azure.com/fabrikam/'+azureProject.id+'/_apis/wit/classificationNodes/'+name});
 const areas={...node(126390,azureProject.name,'area'),hasChildren:true,children:[node(areaId,'Web','area')]};
-const iterations={...node(126389,azureProject.name,'iteration'),hasChildren:true,children:[
-  node(iterationId,'Sprint 1','iteration',{attributes:{startDate:'2025-01-13T00:00:00Z',finishDate:'2025-01-24T00:00:00Z'}}),
-  node(126393,'Backlog','iteration')]};
+// An iteration without dates has no "attributes" at all, as "Release 3" in the documented tree.
+export const iterations=[node(iterationId,'Sprint 1','iteration',{attributes:{startDate:'2025-01-13T00:00:00Z',finishDate:'2025-01-24T00:00:00Z'}}),
+  node(126393,'Backlog','iteration')];
 
 function matches(item:FixtureWorkItem,query:string,now:Date) {
   const after=/\[System\.Id\] > (\d+)/u.exec(query)?.[1];
@@ -152,6 +160,7 @@ function serve(state:State,base:string) {
     state.authorization.push(req.headers.authorization);
     const json=(value:unknown)=>res.writeHead(200,{'content-type':'application/json; charset=utf-8; api-version=6.0'}).end(JSON.stringify(value));
     if (state.status!==200) {res.writeHead(state.status,state.status===429?{'Retry-After':state.retryAfter}:{}).end();return;}
+    if (state.refuse?.(url.pathname) || state.budget!==undefined && state.budget--<=0) {res.writeHead(429,{'Retry-After':state.retryAfter}).end();return;}
     if (req.headers.authorization!=='Basic '+Buffer.from(':'+token).toString('base64')) {res.writeHead(401).end();return;}
     const prefix='/'+organization;
     const path=url.pathname.startsWith(prefix)?url.pathname.slice(prefix.length):url.pathname;
@@ -180,7 +189,7 @@ function serve(state:State,base:string) {
       const request=await body(req) as {ids:number[];fields?:string[];'$expand'?:string};
       const value=request.ids.map(id=>state.items.find(item=>item.id===id)).filter(item=>item!==undefined).map(item=>{
         const fields=request.fields?Object.fromEntries(Object.entries(item.fields).filter(([key])=>request.fields!.includes(key))):item.fields;
-        return {id:item.id,rev:item.rev,fields,...request.$expand==='Relations' && item.relations.length>0 && {relations:item.relations},
+        return {id:item.id,rev:item.rev,fields,...item.multilineFieldsFormat && {multilineFieldsFormat:item.multilineFieldsFormat},...request.$expand==='Relations' && item.relations.length>0 && {relations:item.relations},
           url:base+'/_apis/wit/workItems/'+item.id};
       });
       return json({count:value.length,value});
@@ -189,29 +198,39 @@ function serve(state:State,base:string) {
     if (single) {
       const item=state.items.find(row=>row.id===Number(single[1]));
       if (!item) return res.writeHead(404).end();
+      if (req.method!=='PATCH') state.beforeItem?.(item.id);
       if (req.method==='PATCH') return update(req,res,state,item,url.pathname,url.search,base);
-      return json({id:item.id,rev:item.rev,fields:item.fields,...item.relations.length>0 && {relations:item.relations},url:base+'/_apis/wit/workItems/'+item.id});
+      return json({id:item.id,rev:item.rev,fields:item.fields,...item.multilineFieldsFormat && {multilineFieldsFormat:item.multilineFieldsFormat},...item.relations.length>0 && {relations:item.relations},url:base+'/_apis/wit/workItems/'+item.id});
     }
     const commentRoute=/^wit\/workItems\/(\d+)\/comments(?:\/(\d+))?$/u.exec(route);
     if (commentRoute && version==='6.0-preview.3') {
-      const rows=Number(commentRoute[1])===102?state.comments:[];
+      // https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/comments/get-comment: the HTML of a Markdown comment comes only with $expand.
+      const rendered=url.searchParams.get('$expand')==='renderedText';
+      const shown=<T extends {renderedText?:string}>({renderedText,...row}:T)=>rendered && renderedText!==undefined?{...row,renderedText}:row;
+      const rows=(Number(commentRoute[1])===102?state.comments:[]) as (typeof state.comments[number] & {renderedText?:string})[];
       if (commentRoute[2]) {
         const row=rows.find(c=>c.commentId===Number(commentRoute[2]));
-        return row?json(row):res.writeHead(404).end();
+        return row?json(shown(row)):res.writeHead(404).end();
       }
-      return json({totalCount:rows.length,count:rows.length,comments:rows});
+      const start=Number(url.searchParams.get('continuationToken')??0),page=rows.slice(start,start+(state.commentsPerPage??200)),end=start+page.length;
+      return json({totalCount:rows.length,count:page.length,comments:page.map(shown),...end<rows.length && {continuationToken:String(end)}});
     }
-    if (route==='wit/attachments/'+attachmentId) {
+    const file=/^wit\/attachments\/([0-9a-f-]{36})$/u.exec(route);
+    if (file) {
+      const bytes=state.files.get(file[1]!);
+      if (!bytes) return res.writeHead(404).end();
       state.downloads++;
-      return res.writeHead(200,{'content-type':'application/octet-stream','content-length':fileBytes.length}).end(fileBytes);
+      return res.writeHead(200,{'content-type':'application/octet-stream',...!state.streamed && {'content-length':bytes.length}}).end(bytes);
     }
-    if (route==='wit/workitemtypes') return json({count:types.length,value:types});
+    if (route==='wit/workitemtypes') return json({count:types.length,
+      value:types.map(type=>({...type,fields:type.fields.filter(field=>!state.closedFields.has(field.referenceName))}))});
     const statesRoute=/^wit\/workitemtypes\/([^/]+)\/states$/u.exec(route);
     if (statesRoute && version==='6.0-preview.1') return json({count:states.length,value:states});
     if (route==='work/processconfiguration' && version==='6.0-preview.1') return json(processConfiguration);
     if (route==='wit/fields') return json({count:fieldCatalogue.length,value:fieldCatalogue});
     if (route==='wit/classificationnodes/Areas') return json(areas);
-    if (route==='wit/classificationnodes/Iterations') return json(iterations);
+    if (route==='wit/classificationnodes/Iterations') 
+      return json({...node(126389,azureProject.name,'iteration'),hasChildren:true,children:iterations});
     res.writeHead(404).end();
   };
 }

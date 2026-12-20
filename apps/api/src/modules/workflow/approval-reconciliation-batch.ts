@@ -97,8 +97,9 @@ export async function reconcileApprovalBatch(tx: Transaction, access: AccessServ
   const groupReaders = new Map<string, Set<string>>();
   for (const candidate of portion) {
     const {round,issue,source} = candidate;
+    if (excluded.get(issue.id)?.unknown) continue;
     if (source.length > maxApprovalPeople) {
-      const omitted = new Set([...(excluded.get(issue.id) ?? []), ...round.manuallyExcludedGroupUsers]);
+      const omitted = new Set([...(excluded.get(issue.id)?.exclusions ?? []), ...round.manuallyExcludedGroupUsers]);
       const voters = (await approvalVotersInGroup(client,access,round.groupIds,source,[{issue,excluded:omitted}],
         readersPerQuery)).get(issue.id)!;
       if (voters.length > maxApprovalPeople) {
@@ -127,7 +128,7 @@ export async function reconcileApprovalBatch(tx: Transaction, access: AccessServ
     const checked = groupReaders.get(issue.id);
     if (checked) return {issueId:issue.id,userIds:[...checked]};
     const people = round.groupIds.length ? source : peopleByRound.get(round.id)!.filter(person => person.active).map(person => person.id);
-    const omitted = new Set([...(excluded.get(issue.id) ?? []), ...round.manuallyExcludedGroupUsers]);
+    const omitted = new Set([...(excluded.get(issue.id)?.exclusions ?? []), ...round.manuallyExcludedGroupUsers]);
     return {issueId:issue.id,userIds:people.filter(id => !omitted.has(id)),requireVote:round.groupIds.length>0};
   });
   const requested = [...new Set(targets.flatMap(target => target.userIds))];

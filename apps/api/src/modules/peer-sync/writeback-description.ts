@@ -3,7 +3,7 @@ import type {PoolClient} from 'pg';
 import {storedDocument,storedText} from '../issues';
 import {readInstallationAddresses,type InstallationAddresses} from './installation-addresses';
 import {linksFor} from './providers/source-links';
-import {taskcupAddress} from './providers/writeback-text';
+import {attachmentId,taskcupAddress} from './providers/writeback-text';
 import type {SourceDescription,SourceFile} from './project-source';
 
 type Client=Pick<PoolClient,'query'>;
@@ -16,7 +16,6 @@ type Addresses=Targets & {names:ReadonlyMap<string,string>};
 const issueHref=/^\/browse\/([A-Za-z][A-Za-z0-9_]*-[1-9]\d{0,9})(?:[?#].*)?$/u;
 // A source issue linked through its transfer card, as in a project whose key changed in Taskcup.
 const cardHref=/^\/api\/projects\/[\da-f-]{36}\/imported-issue-cards\/([\da-f-]{36})\/([A-Za-z][A-Za-z0-9_]*-[1-9]\d{0,9})(?:[?#].*)?$/iu;
-const attachmentHref=/^\/api\/issues\/[A-Za-z][A-Za-z0-9_]*-\d+\/attachments\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:[?#].*)?$/iu;
 // A file is written by its local id; a key-free projection keeps the fingerprint stable when the project key changes.
 const projection={media:(id:string)=>({name:id,url:'attachment:'+id})};
 
@@ -116,7 +115,7 @@ function rewrite(nodes:readonly Node[]|undefined,addresses:Addresses):Node[]|und
       if (address===undefined) return [mark];
       const {href:_href,...shown}=mark.attrs!,href=addresses.own.path(address)??address;
       const linkTo=(target:string)=>[{...mark,attrs:{...plainAttrs(shown,addresses),href:target}}];
-      if (attachmentHref.test(href)) return linkTo(href);
+      if (attachmentId(href)) return linkTo(href);
       const key=issueHref.exec(href)?.[1],card=cardKey(href,addresses.siteId);
       if (key || card) {
         const target=key?addresses.issues.get(key.toUpperCase()):addresses.cards.get(card!);

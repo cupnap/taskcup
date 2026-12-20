@@ -90,6 +90,37 @@ test(redmineDocs+'Issues#Listing-issues catches up on issues updated after the p
   assert.deepEqual([...await source.cutoverIssueIds!(sourceProject)],['102','103']);
 });
 
+test(redmineDocs+'IssueRelations: every relation type becomes a link of Taskcup, and both issues report the delay between them',async t=>{
+  const {source,state}=await setup(t);
+  // Redmine lists a relation in both issues; a delay belongs to precedes and follows and is null elsewhere.
+  const rows:[string,number|null,string,boolean][]=[['relates',null,'relates',false],['duplicates',null,'duplicates',false],['duplicated',null,'duplicates',true],
+    ['blocks',null,'blocks',false],['blocked',null,'blocks',true],['precedes',3,'blocks',false],['follows',2,'blocks',true],
+    ['copied_to',null,'clones',true],['copied_from',null,'clones',false]];
+  const relations=rows.map(([relation_type,delay],index)=>({id:index+1,issue_id:110,issue_to_id:120+index,relation_type,delay}));
+  state.extra.push(issueRow(110,{relations}),...relations.map(relation=>issueRow(relation.issue_to_id,{relations:[relation]})));
+  const read=async(id:number)=>{
+    const issue=await source.readIssue!(sourceProject,{id:String(id),key:'WO-'+id},context);
+    return issue.availability==='available'?issue:assert.fail();
+  };
+  const issue=await read(110);
+  assert.deepEqual(issue.links.map(link=>[link.other.id,link.type.name,link.inward]),rows.map(([,,name,inward],index)=>[String(120+index),name,inward]));
+  assert.deepEqual(issue.linkProblems,[{reason:'link-delay',warnings:['precedes:WO-125:3','follows:WO-126:2']}]);
+  assert.deepEqual((await read(125)).linkProblems,[{reason:'link-delay',warnings:['follows:WO-110:3']}],'the preceding issue may never be transferred');
+  assert.deepEqual((await read(126)).linkProblems,[{reason:'link-delay',warnings:['precedes:WO-110:2']}]);
+});
+
+test(redmineDocs+'IssueRelations: a delay that is missing, empty or unknown loses nothing, and one pair gets one link of a type',async t=>{
+  const {source,state}=await setup(t);
+  const relation=(id:number,issue_to_id:number,relation_type:string,extra:object)=>({id,issue_id:110,issue_to_id,relation_type,...extra});
+  state.extra.push(issueRow(110,{relations:[relation(1,111,'precedes',{delay:null}),relation(2,112,'precedes',{delay:0}),relation(3,113,'precedes',{}),
+    relation(4,114,'precedes',{delay:'soon'}),relation(5,115,'precedes',{delay:-1}),relation(6,111,'blocks',{delay:null}),relation(7,116,'supersedes',{delay:null})]}));
+  const issue=await source.readIssue!(sourceProject,{id:'110',key:'WO-110'},context);
+  assert.ok(issue.availability==='available');
+  assert.deepEqual(issue.links.map(link=>[link.other.key,link.type.name]),[['WO-111','blocks'],['WO-112','blocks'],['WO-113','blocks'],['WO-114','blocks'],
+    ['WO-115','blocks'],['WO-116','supersedes']]);
+  assert.deepEqual(issue.linkProblems,[{reason:'link-delay',warnings:['precedes:WO-115:-1']}]);
+});
+
 test(redmineDocs+'IssueJournals keeps private notes private and reads time entries of the issue itself',async t=>{
   const {source}=await setup(t);
   const comments=await source.details(sourceProject,issue101,'comment',null,context);
@@ -100,6 +131,7 @@ test(redmineDocs+'IssueJournals keeps private notes private and reads time entri
   const work=await source.details(sourceProject,issue101,'worklog',null,context);
   assert.deepEqual(work.items.map(w=>w.kind==='worklog' && [w.id,w.seconds,w.started]),[['41',5400,'2025-01-17T00:00:00.000Z']],
     'the time entry of the subtask stays with the subtask');
+  assert.deepEqual(work.items.map(w=>w.kind==='worklog' && w.body.text),['Development\nПересчёт'],'the activity is named above the comment');
   assert.deepEqual([...await confirmedMissing(source,sourceProject,issue101,'worklog',['41','98230'],context)],['98230']);
   const files=await source.details(sourceProject,issue101,'attachment',null,context);
   assert.deepEqual(files.items.map(f=>f.kind==='attachment' && [f.id,f.name,f.size,f.mediaType,Boolean(f.restricted)]),

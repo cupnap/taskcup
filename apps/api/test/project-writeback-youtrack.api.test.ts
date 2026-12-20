@@ -39,7 +39,7 @@ test(docs+'operations-api-issues.html receives the summary, the Markdown descrip
     description:described('Сверить **остатки**\n\n- [ ] пломбы'),dueDate:'2025-02-14'});
   assert.deepEqual(remote.writes,[{path:'/api/issues/2-42',body:{summary:'Пересчитать запас к пятнице',description:'Сверить **остатки**\n\n- [ ] пломбы',
     customFields:[{id:'92-7',name:'Due Date',$type:'DateIssueCustomField',value:Date.UTC(2025,1,14,12)}]}}]);
-  assert.equal(remote.calls.at(-1)?.query.get('fields'),'id');
+  assert.equal(remote.calls.at(-1)?.query.get('fields'),'id,summary,description');
   const written=await source.readIssue!(sourceProject,issue,context);
   assert.ok(written.availability==='available');
   assert.equal(written.title,'Пересчитать запас к пятнице');

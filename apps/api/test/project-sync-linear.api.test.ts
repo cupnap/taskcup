@@ -110,7 +110,8 @@ test(docs+'graphql and '+docs+'pagination implement the Linear project source co
   assert.deepEqual(comments.items.map(c=>[c.kind,c.id,c.author?.id]),[['comment','comment-1','user-alice']]);
   const files=await source.details(team,{id:'issue-1',key:'DOCK-1'},'attachment',null,context);
   assert.deepEqual(files.items.map(f=>f.kind==='attachment' && [f.id,f.name,f.size,f.mediaType]),[['attachment-file','manifest.txt',5,'text/plain']]);
-  assert.deepEqual(files.problems,[{id:'attachment-link',reason:'link-attachment'}]);
+  assert.deepEqual(files.links,[{id:'attachment-link',title:'Pull request #42',url:'https://github.com/acme/docks/pull/42',summary:'Open by Alice Rowe'}]);
+  assert.deepEqual(files.problems,[]);
   assert.equal(await readText(await source.attachment(team,{id:'issue-1',key:'DOCK-1'},'attachment-file',5)),'cargo');
   assert.deepEqual((await source.people(team,null)).items.map(p=>p.id),['user-alice','user-bob']);
   assert.deepEqual([...await source.cutoverIssueIds!(team)].sort(),['issue-1','issue-2','issue-3','issue-4']);
@@ -159,8 +160,60 @@ test('a Linear team transfers whole: hierarchy, statuses, people, comments and f
     [['blocks','DOCK-1','DOCK-3'],['relates','DOCK-2','DOCK-4']],'relations and the nested parent survive as links');
   const status=await response<ProjectSyncStatus>(await f.request(f.admin,
     `/projects/${f.main.id}/peer-sites/${site.id}/project-sync/status?remoteProject=${team.id}`),200);
-  assert.ok(status.pass?.problems.some(p=>p.reason==='link-attachment'),'link attachments are reported, not dropped silently');
+  assert.ok(!status.pass?.problems.some(p=>p.reason==='link-attachment'));
+  const {rows:web}=await f.db.pool.query<{key:string;object:object}>(`SELECT b.remote_key AS key,l.data->'object' AS object FROM issue_remote_links l
+    JOIN peer_sync_bindings b ON b.issue_id=l.issue_id JOIN peer_project_passes p ON p.site_id=b.site_id WHERE p.source_site_id=$1`,[site.id]);
+  assert.deepEqual(web,[{key:'DOCK-1',object:{title:'Pull request #42',url:'https://github.com/acme/docks/pull/42',summary:'Open by Alice Rowe'}}],
+    'a link attachment becomes a web link of the issue');
   assert.ok(remote.state.uploadAuthorization.length>0);
+});
+
+test('Linear sub-issues of any depth keep their place: under the top issue with a link to the direct parent',async t=>{
+  const {f,remote,site,idle,begin}=await transfer(t);
+  const sample=remote.state.nodes.get('issue-4')!;
+  const add=(number:number,parent:string,fields:Partial<typeof sample>={})=>remote.state.nodes.set('issue-'+number,
+    {...sample,id:'issue-'+number,identifier:'DOCK-'+number,title:'Level check '+number,parent,...fields});
+  for (let number=5;number<=9;number++) add(number,'issue-'+(number-1));
+  add(20,'issue-3',{trashed:true});
+  add(21,'issue-20');
+  // Sub-issues may live in another team than their parent; that team is a separate project.
+  add(30,'issue-3',{identifier:'YARD-7',teamId:'7a5d2c1b-team-yard',parent:null});
+  add(31,'issue-30');
+  add(32,'issue-31');
+  await begin();
+  await idle();
+  const {rows}=await localIssues(f,site.id);
+  const parents=Object.fromEntries(rows.map(row=>[row.key,row.parent]));
+  assert.deepEqual(parents,{'DOCK-1':null,'DOCK-2':'DOCK-1','DOCK-3':null,...Object.fromEntries([4,5,6,7,8,9].map(number=>['DOCK-'+number,'DOCK-1'])),
+    'DOCK-21':'DOCK-3','DOCK-31':null,'DOCK-32':'DOCK-31'});
+  const links=await until(async()=>{
+    const {rows}=await f.db.pool.query<{pair:string}>(`SELECT sb.remote_key||' '||tb.remote_key AS pair FROM issue_links l
+      JOIN peer_sync_bindings sb ON sb.issue_id=l.source_id JOIN peer_sync_bindings tb ON tb.issue_id=l.target_id AND tb.site_id=sb.site_id
+      JOIN peer_project_passes p ON p.site_id=sb.site_id WHERE p.source_site_id=$1 AND l.kind='relates' ORDER BY sb.remote_key`,[site.id]);
+    return rows.length===6?rows:undefined;
+  },'every nested sub-issue must be linked to its direct parent',20_000);
+  assert.deepEqual(links.map(link=>link.pair.split(' ').sort().join(' ')),[4,5,6,7,8,9].map(number=>'DOCK-'+(number===4?2:number-1)+' DOCK-'+number));
+  const {rows:reports}=await f.db.pool.query<{reason:string;keys:string[]}>(`SELECT r.reason,array_agg(r.remote_issue_key ORDER BY r.remote_issue_key) AS keys
+    FROM peer_project_reports r JOIN peer_project_passes p ON p.site_id=r.site_id WHERE p.source_site_id=$1
+    AND r.reason IN ('nested-subtask','external-parent','missing-parent','unknown-node') GROUP BY r.reason ORDER BY r.reason`,[site.id]);
+  assert.deepEqual(reports,[{reason:'external-parent',keys:['DOCK-31']},{reason:'nested-subtask',keys:[4,5,6,7,8,9].map(number=>'DOCK-'+number)}]);
+  const {rows:web}=await f.db.pool.query<{key:string;link:object}>(`SELECT b.remote_key AS key,l.data->'object' AS link FROM issue_remote_links l
+    JOIN peer_sync_bindings b ON b.issue_id=l.issue_id WHERE l.data->>'relationship'='Parent'`);
+  assert.deepEqual(web,[{key:'DOCK-31',link:{title:'YARD-7',url:workspace+'/issue/YARD-7'}}],'a parent in another team stays reachable');
+});
+
+test('Linear sub-issues whose parents form a loop arrive on their own and are reported',async t=>{
+  const {f,remote,site,idle,begin}=await transfer(t);
+  const sample=remote.state.nodes.get('issue-4')!;
+  for (const [number,parent] of [[5,7],[6,5],[7,6],[8,6]])
+    remote.state.nodes.set('issue-'+number,{...sample,id:'issue-'+number,identifier:'DOCK-'+number,title:'Level check '+number,parent:'issue-'+parent});
+  await begin();
+  await idle();
+  const parents=Object.fromEntries((await localIssues(f,site.id)).rows.map(row=>[row.key,row.parent]));
+  assert.deepEqual(parents,{'DOCK-1':null,'DOCK-2':'DOCK-1','DOCK-3':null,'DOCK-4':'DOCK-1','DOCK-5':null,'DOCK-6':null,'DOCK-7':null,'DOCK-8':'DOCK-6'});
+  const {rows}=await f.db.pool.query<{key:string}>(`SELECT r.remote_issue_key AS key FROM peer_project_reports r
+    JOIN peer_project_passes p ON p.site_id=r.site_id WHERE p.source_site_id=$1 AND r.reason='parent-loop' ORDER BY key`,[site.id]);
+  assert.deepEqual(rows.map(row=>row.key),['DOCK-5','DOCK-6','DOCK-7']);
 });
 
 test(docs+'file-storage-authentication: files dropped into a description or a comment move with the issue',async t=>{

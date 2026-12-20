@@ -1,15 +1,18 @@
 import {useId,useState} from 'react';
-import {maxProjectKeyLength,projectKeyInputPattern,projectSyncRemap,projectSyncStart,type ProjectSyncMapping,type ProjectSyncPreview,type ProjectSyncStatus} from '@taskcup/shared';
+import {maxProjectKeyLength,projectKeyInputPattern,projectSyncPreviewRequest,projectSyncRemap,projectSyncStart,type ProjectSyncMapping,type ProjectSyncPreview,type ProjectSyncStatus} from '@taskcup/shared';
 import {send} from '../../client';
 import {useText} from '../../i18n';
 import {Field,Input,Notice} from '../../ui/components';
 import {useTask} from '../../ui/hooks';
+import {chosenColumns,ProjectSyncColumns,sameColumns} from './ProjectSyncColumns';
 import {ProjectSyncFields} from './ProjectSyncFields';
 import {ProjectSyncProgress,ProjectSyncReport} from './ProjectSyncProgress';
 
 const counts={issues:'workspace.group.issues',comments:'import.entity.comments',attachments:'issues.attachments',
   worklogs:'import.entity.worklogs',people:'teams.people',fields:'customfields.fields',versions:'boards.versions.title',
   components:'components.title',sprints:'projects.feature.sprints',history:'issues.activity.history'} as const;
+// What the preview of a source that limits requests may have left uncounted.
+const uncounted={details:['comments','attachments','worklogs','people'],issues:['issues','comments','attachments','worklogs','people']};
 const categories={statuses:'workflow.statuses',types:'issue-config.types',priorities:'issue-config.priorities',people:'teams.people'} as const;
 type Category=keyof typeof categories;
 const categoryKeys=Object.keys(categories) as Category[];
@@ -21,19 +24,56 @@ function initialMapping(preview:ProjectSyncPreview):ProjectSyncMapping {
     ...preview.fields&&{fields:Object.fromEntries(preview.fields.filter(f=>f.suggested).map(f=>[f.id,f.suggested!]))}};
 }
 
-export function ProjectSyncPreviewForm({preview,path,changed}:{
+// Choices made by hand outlive a new preview as long as the source still offers the value.
+function carryMapping(previous:ProjectSyncPreview,mapping:ProjectSyncMapping,next:ProjectSyncPreview):ProjectSyncMapping {
+  const suggested=initialMapping(previous),result=initialMapping(next);
+  const carry=(group:Category|'fields',ids:string[])=>{
+    const values=result[group];
+    if (!values) return;
+    for (const id of ids) {
+      const value=mapping[group]?.[id];
+      if (value===suggested[group]?.[id]) continue;
+      if (value) values[id]=value;
+      else delete values[id];
+    }
+  };
+  for (const category of categoryKeys) carry(category,next.options[category].map(option=>option.id));
+  carry('fields',(next.fields??[]).map(field=>field.id));
+  return result;
+}
+
+export function ProjectSyncPreviewForm({preview:opened,path,changed}:{
   preview:ProjectSyncPreview;path:string;changed:(status:ProjectSyncStatus)=>void;
 }) {
   const {t,number}=useText();
   const task=useTask();
+  const reading=useTask();
+  const [preview,setPreview]=useState(opened);
   const [targetKey,setTargetKey]=useState(preview.project.key);
   const keyErrorId=useId();
   const creating=!preview.mappingRevision && !preview.reconnect;
   const occupied=creating && ((preview.keyOccupied && targetKey===preview.project.key) || task.error==='PROJECT_KEY_OCCUPIED');
+  const unfinished:readonly string[]=preview.partial?uncounted[preview.partial]:[];
   const [confirmed,setConfirmed]=useState(false);
   const needsConfirmation=preview.accessConfirmationRequired===true && !preview.mappingRevision;
   const issuesUnknown=preview.problems.some(problem=>problem.reason==='unknown-access');
   const [mapping,setMapping]=useState(()=>initialMapping(preview));
+  const [columns,setColumns]=useState(()=>chosenColumns(opened.columns));
+  const chosen=chosenColumns(preview.columns),applied=sameColumns(columns,chosen);
+  const columnHintId=useId();
+  const readColumns=()=>void reading.run(async()=>{
+    const next=await send<ProjectSyncPreview>(path+'/preview','POST',projectSyncPreviewRequest,{remoteProject:preview.project.id,columns});
+    setMapping(current=>carryMapping(preview,current,next));
+    setColumns(chosenColumns(next.columns));
+    setPreview(next);
+  });
+  function mapColumn(id:string,value:string) {
+    setColumns(current=>{
+      const values={...current,[id]:value};
+      if (!value) delete values[id];
+      return values;
+    });
+  }
   function mapValue(category:Category|'fields',id:string,value:string) {
     setMapping(current=>{
       const values={...current[category],[id]:value};
@@ -42,15 +82,16 @@ export function ProjectSyncPreviewForm({preview,path,changed}:{
     });
   }
   const missing=categoryKeys.some(k=>preview.options[k].some(row=>row.requiresMapping && !mapping[k][row.id]));
-  const blocked=occupied||task.busy||missing||needsConfirmation&&!confirmed;
+  const blocked=occupied||task.busy||reading.busy||!applied||missing||needsConfirmation&&!confirmed;
   if (task.busy && !preview.mappingRevision) return <ProjectSyncProgress starting/>;
   return <form className="project-sync-content" onSubmit={event=>{
     event.preventDefault();
     if (blocked) return;
-    const body={remoteProject:preview.project.id,mapping};
+    const external=preview.options.people.filter(person=>person.suggested && !mapping.people[person.id]).map(person=>person.id);
+    const body={remoteProject:preview.project.id,mapping:{...mapping,...Object.keys(chosen).length&&{columns:chosen},...external.length&&{externalPeople:external}}};
     void task.run(async()=>changed(preview.mappingRevision?await send<ProjectSyncStatus>(path+'/mapping','POST',projectSyncRemap,
       {...body,revision:preview.mappingRevision}):await send<ProjectSyncStatus>(path+'/start','POST',projectSyncStart,
-        {...body,...creating&&{targetKey},snapshotTotal:preview.counts.issues,...needsConfirmation&&{confirmUnrestricted:true}})));
+        {...body,...creating&&{targetKey},...preview.partial!=='issues'&&{snapshotTotal:preview.counts.issues},...needsConfirmation&&{confirmUnrestricted:true}})));
   }}>
     <div>
       <h3>{t('admin-settings.preview')}</h3>
@@ -58,7 +99,7 @@ export function ProjectSyncPreviewForm({preview,path,changed}:{
     </div>
     <dl className="project-sync-counts">
       {(Object.keys(counts) as (keyof typeof counts)[]).filter(key=>preview.counts[key]!==undefined).map(key=><div key={key}>
-        <dt>{t(counts[key])}</dt><dd>{number(preview.counts[key]!)}</dd>
+        <dt>{t(counts[key])}</dt><dd>{unfinished.includes(key)?t('dashboard.cappedCount',{count:number(preview.counts[key]!)}):number(preview.counts[key]!)}</dd>
       </div>)}
     </dl>
     {creating&&<div>
@@ -76,6 +117,8 @@ export function ProjectSyncPreviewForm({preview,path,changed}:{
         {t(preview.accessUnmarked&&!issuesUnknown?'peer-sync.acceptUnmarked':'peer-sync.confirmUnrestricted')}
       </label>
     </div>}
+    {!!preview.columns?.length&&<ProjectSyncColumns columns={preview.columns} values={columns} change={mapColumn} applied={applied}
+      apply={readColumns} busy={reading.busy} error={reading.error} hintId={columnHintId}/>}
     <div className="project-sync-mappings">
       {categoryKeys.filter(category=>preview.options[category].length).map(category=><MappingGroup key={category}
         category={category} preview={preview} values={mapping[category]} change={(id,value)=>mapValue(category,id,value)}/>)}
@@ -86,7 +129,7 @@ export function ProjectSyncPreviewForm({preview,path,changed}:{
     <p>{t('peer-sync.inboundRule')}</p>
     {!occupied&&<Notice error={task.error}/>}
     <div className="issue-actions issue-actions-end">
-      <button className="btn primary" type="submit" disabled={blocked}>{t(preview.mappingRevision?'import.saveMapping':'peer-sync.startPass')}</button>
+      <button className="btn primary" type="submit" disabled={blocked} aria-describedby={applied?undefined:columnHintId}>{t(preview.mappingRevision?'import.saveMapping':'peer-sync.startPass')}</button>
     </div>
   </form>;
 }

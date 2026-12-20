@@ -31,7 +31,10 @@ const base={resource_type:'task',resource_subtype:'default_task',completed:false
 export const file={gid:'1200000000000601',resource_type:'attachment',name:'waybill.txt',resource_subtype:'asana',created_at:created,size:5,
   host:'asana',permanent_url:'https://app.asana.com/app/asana/-/get_asset?asset_id=1200000000000601',view_url:null};
 const drive={gid:'1200000000000602',resource_type:'attachment',name:'Loading plan',resource_subtype:'gdrive',created_at:created,
-  host:'gdrive',permanent_url:'https://drive.google.com/file/d/plan',view_url:'https://drive.google.com/file/d/plan'};
+  host:'gdrive',permanent_url:'https://app.asana.com/app/asana/-/get_asset?asset_id=1200000000000602',view_url:'https://drive.google.com/file/d/plan'};
+// view_url is null when the host gives no address; permanent_url opens the file through Asana.
+const box={gid:'1200000000000603',resource_type:'attachment',name:'Customs scan',resource_subtype:'box',created_at:created,
+  host:'box',permanent_url:'https://app.asana.com/app/asana/-/get_asset?asset_id=1200000000000603',view_url:null};
 export const count={...base,gid:'1200000000000301',name:'Count winter stock',assignee:mira,
   notes:'Ask @Mira Stone\nCheck the waybill',
   html_notes:`<body>Ask <a href="https://app.asana.com/0/profile/${mira.gid}" data-asana-gid="${mira.gid}" data-asana-accessible="true" data-asana-type="user" data-asana-dynamic="true">@Mira Stone</a>\n`+
@@ -69,14 +72,14 @@ function select(value:unknown,paths:string[]):unknown {
 }
 
 export type AsanaState={
-  tasks:Row[];subtasks:Map<string,Row[]>;log:Row[];issued:Set<string>;failure:{status:number;retryAfter?:string}|null;maxPage:number;
+  stories:Row[];tasks:Row[];subtasks:Map<string,Row[]>;log:Row[];issued:Set<string>;failure:{status:number;retryAfter?:string}|null;budget?:number;maxPage:number;
   requests:{path:string;query:URLSearchParams;authorization:string|undefined}[];downloads:(string|undefined)[];
-  accessLevel:'admin'|'editor'|'commenter'|'viewer'|null;writeDenied:boolean;writes:{method:string;path:string;body:unknown}[];
+  accessLevel:'admin'|'editor'|'commenter'|'viewer'|null;writeDenied:boolean;writes:{method:string;path:string;body:unknown}[];closedFields:Set<string>;
 };
 
 export async function asanaProjectFixture(t:TestContext) {
-  const state:AsanaState={tasks:[count,ship,label,tape],subtasks:new Map([[count.gid,[label]],[label.gid,[tape]]]),log:[],issued:new Set(),
-    failure:null,maxPage:100,requests:[],downloads:[],accessLevel:'editor',writeDenied:false,writes:[]};
+  const state:AsanaState={stories:[{...comment}],tasks:[count,ship,label,tape],subtasks:new Map([[count.gid,[label]],[label.gid,[tape]]]),log:[],issued:new Set(),
+    failure:null,maxPage:100,requests:[],downloads:[],accessLevel:'editor',writeDenied:false,writes:[],closedFields:new Set()};
   const issue=()=>{
     const token='sync-'+state.log.length;
     state.issued.add(token);
@@ -93,6 +96,7 @@ export async function asanaProjectFixture(t:TestContext) {
     const send=(status:number,body:unknown,headers:Record<string,string>={})=>
       res.writeHead(status,{'content-type':'application/json; charset=UTF-8',...headers}).end(JSON.stringify(body));
     const error=(status:number,message:string,headers?:Record<string,string>)=>send(status,{errors:[{message,help:'For more information on API status codes and how to handle them, read the docs on errors: https://developers.asana.com/docs/errors'}]},headers);
+    if (state.budget!==undefined && state.budget--<=0) return error(429,messages.get(429)!,{'Retry-After':'17'});
     if (state.failure) return error(state.failure.status,messages.get(state.failure.status)??'Server Error',
       state.failure.retryAfter?{'Retry-After':state.failure.retryAfter}:{});
     if (req.headers.authorization!=='Bearer fixture-token') return error(401,'Not Authorized');
@@ -132,7 +136,7 @@ export async function asanaProjectFixture(t:TestContext) {
     if (path==='/workspaces') return page([workspace]);
     if (path==='/workspaces/'+workspace.gid+'/projects') return page([project,returns]);
     if (path==='/projects/'+project.gid+'/sections') return page([backlog,progress]);
-    if (path==='/projects/'+project.gid+'/custom_field_settings') return page([priority,dock,pallets].map((field,index)=>({
+    if (path==='/projects/'+project.gid+'/custom_field_settings') return page([priority,dock,pallets].filter(field=>!state.closedFields.has(field.gid)).map((field,index)=>({
       gid:'12000000000009'+String(index).padStart(2,'0'),resource_type:'custom_field_setting',is_important:true,project,custom_field:field})));
     if (path==='/tasks' && query.get('project')===project.gid) {
       const since=query.get('modified_since');
@@ -143,10 +147,10 @@ export async function asanaProjectFixture(t:TestContext) {
     const owner=/^\/tasks\/(\d+)\/(subtasks|stories|time_tracking_entries)$/u.exec(path);
     if (owner && state.tasks.some(row=>row.gid===owner[1])) {
       if (owner[2]==='subtasks') return page(state.subtasks.get(owner[1]!)??[]);
-      if (owner[2]==='stories') return page(owner[1]===count.gid?[comment]:[]);
+      if (owner[2]==='stories') return page(owner[1]===count.gid?state.stories:[]);
       return page(owner[1]===count.gid?[entry]:[]);
     }
-    if (path==='/attachments' && state.tasks.some(row=>row.gid===query.get('parent'))) return page(query.get('parent')===count.gid?[file,drive]:[]);
+    if (path==='/attachments' && state.tasks.some(row=>row.gid===query.get('parent'))) return page(query.get('parent')===count.gid?[file,drive,box]:[]);
     if (path==='/attachments/'+file.gid)
       return data({...file,parent:compact(count),download_url:cdn+'/assets/'+file.gid+'?X-Amz-Expires=120&X-Amz-Signature=fixture'});
     if (path==='/events' && query.get('resource')===project.gid) {

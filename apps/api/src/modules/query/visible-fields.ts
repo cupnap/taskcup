@@ -15,7 +15,7 @@ export async function visibleQueryFields(client: IssueConnection, access: Access
     if (!field.forProjects) continue;
     const resolved = field.forProjects(projects);
     if (resolved) accessible.set(key, {
-      ...resolved, name: field.name, quoted: field.quoted, label: field.label, forProjects: field.forProjects,
+      ...resolved, name: field.name, quoted: field.quoted, label: field.label, closed: field.closed, forProjects: field.forProjects,
     });
     else accessible.delete(key);
   }

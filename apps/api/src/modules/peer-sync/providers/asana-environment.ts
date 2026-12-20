@@ -70,11 +70,12 @@ export function priorityValue(fields:AsanaFieldValue[]) {
   return fields.find(isPriority)?.enum_value??null;
 }
 
-export function asanaFieldValues(fields:AsanaFieldValue[],environment:SourceEnvironment,extra:{startOn:string|null;projects:SourceValue[]}):SourceIssueEnvironment {
+// Without the list of values the fields of the project are unread, which is not the same as empty.
+export function asanaFieldValues(fields:AsanaFieldValue[]|null|undefined,environment:SourceEnvironment,extra:{startOn:string|null;projects:SourceValue[]}):SourceIssueEnvironment {
   const known=new Set(environment.fields?.map(field=>field.id));
   const values:Record<string,SourceFieldValue>=Object.create(null) as Record<string,SourceFieldValue>;
-  for (const field of fields) if (known.has(field.gid) && !isPriority(field)) values[field.gid]=value(field);
+  for (const field of fields??[]) if (known.has(field.gid) && !isPriority(field)) values[field.gid]=value(field);
   if (known.has(startField)) values[startField]=extra.startOn;
   if (known.has(projectsField)) values[projectsField]=extra.projects;
-  return {fields:values};
+  return {fields:values,...!fields&&{unread:[...known].filter(id=>!Object.hasOwn(values,id))}};
 }

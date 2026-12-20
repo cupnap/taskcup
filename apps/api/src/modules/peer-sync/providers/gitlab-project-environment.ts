@@ -1,6 +1,8 @@
 import type {SourceEnvironment,SourceField,SourceIssueEnvironment,SourceSprint,SourceStatus,SourceType,SourceVersion} from '../project-environment';
 import {SourceFailure,type SourceProject,type SourceValue} from '../project-source';
+import {otherAssigneesField} from './source-assignees';
 import {read} from './source-http';
+import {iterationSprint} from './source-sprints';
 import type {GitLabClient} from './gitlab-project-http';
 import {iterationShape,milestoneShape,type GitLabIssue} from './gitlab-project-shapes';
 import {projectPath} from './gitlab-project-scope';
@@ -38,8 +40,7 @@ function sprintState(state:number|string):SourceSprint['state'] {
 
 export function sprint(raw:z.output<typeof iterationShape>):SourceSprint {
   const name=raw.title?.trim() || [raw.start_date,raw.due_date].filter(Boolean).join(' – ') || 'Iteration '+String(raw.id);
-  return {id:String(raw.id),name,state:sprintState(raw.state),...raw.description&&{goal:raw.description},
-    startDate:raw.start_date??null,endDate:raw.due_date??null};
+  return iterationSprint({id:String(raw.id),name,calendar:'state',state:sprintState(raw.state),goal:raw.description??undefined,startDate:raw.start_date,endDate:raw.due_date});
 }
 
 function version(raw:z.output<typeof milestoneShape>):SourceVersion {
@@ -63,8 +64,9 @@ async function iterations(client:GitLabClient,project:SourceProject) {
   }
 }
 
-// Weight is exposed on issues only where the tier supports it; a sample issue proves the key exists.
-async function weighted(client:GitLabClient,project:SourceProject) {
+// Weight is exposed on issues only where the tier supports it; a sample issue proves the key exists. The same tier lets an
+// issue have several assignees: https://docs.gitlab.com/user/project/issues/multiple_assignees_for_issues/
+async function premium(client:GitLabClient,project:SourceProject) {
   const page=await client.page(projectPath(project.id)+'/issues',new URLSearchParams({scope:'all',order_by:'updated_at',sort:'desc'}),1);
   return page.rows.some(raw=>typeof raw==='object' && raw!==null && Object.hasOwn(raw,'weight'));
 }
@@ -72,7 +74,7 @@ async function weighted(client:GitLabClient,project:SourceProject) {
 export async function gitlabEnvironment(client:GitLabClient,project:SourceProject):Promise<SourceEnvironment> {
   const versions=await collect(client,projectPath(project.id)+'/milestones',new URLSearchParams({include_ancestors:'true'}),raw=>version(read(milestoneShape,raw)));
   const sprints=await iterations(client,project);
-  return {types:[...types],statuses:[...statuses],versions,fields:await weighted(client,project)?[weightField]:[],...sprints&&{sprints}};
+  return {types:[...types],statuses:[...statuses],versions,fields:await premium(client,project)?[weightField,otherAssigneesField]:[],...sprints&&{sprints}};
 }
 
 export function gitlabIssueEnvironment(raw:Record<string,unknown>,issue:GitLabIssue,environment:SourceEnvironment):SourceIssueEnvironment {

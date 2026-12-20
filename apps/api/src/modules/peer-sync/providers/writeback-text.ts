@@ -1,5 +1,5 @@
 import {documentToHtml,documentToMarkdown,documentToText,documentVersion,type DocBlock,type RenderContext,type RichDocument} from '@taskcup/shared';
-import {SourceFailure,type SourceDescription,type SourceFile} from '../project-source';
+import {SourceFailure,type SourceDescription,type SourceFile,type SourceMarkup,type SourceRenderContext,type SourceWritten} from '../project-source';
 
 type Mark={type:string;attrs?:Record<string,unknown>};
 type Node={type:string;attrs?:Record<string,unknown>;content?:Node[];marks?:Mark[]};
@@ -11,7 +11,23 @@ const attachmentHref=/^\/api\/issues\/[A-Za-z][A-Za-z0-9_]*-\d+\/attachments\/([
 // An address with a scheme or a host of its own leads outside Taskcup; any other one is a Taskcup page the source cannot open.
 const outsideAddress=/^(?:[a-z][a-z\d+.-]*:|\/\/)/iu;
 export const taskcupAddress=(href:string)=>!outsideAddress.test(href);
+export const attachmentId=(href:string)=>attachmentHref.exec(href)?.[1];
 const blockText=(block:DocBlock)=>documentToMarkdown({type:'doc',version:documentVersion,content:[block]});
+
+export const mergeState=({merging}:Pick<SourceRenderContext,'merging'>,source:SourceMarkup,revision?:string)=>
+  merging?{merge:{source,...revision!==undefined&&{revision}}}:{};
+
+// What a write left in the source: the text its reply shows, where null is an empty one, or else the text that was sent.
+export function writtenText(sent:string|undefined,answer?:unknown):SourceWritten|undefined {
+  if (sent===undefined) return;
+  return typeof answer==='string' || answer===null?{text:answer??''}:{text:sent,sent:true};
+}
+// The write has happened whatever its reply looks like.
+export const replyFields=(reply:unknown)=>(reply && typeof reply==='object'?reply:{}) as Partial<Record<string,unknown>>;
+export function replyJson(body:Buffer):unknown {
+  try {return JSON.parse(body.toString('utf8'));}
+  catch {return undefined;}
+}
 
 // A write the source cannot take as it is. The detail names the field and the cause for the transfer report.
 export const writeRefused=(detail:string)=>new SourceFailure('invalid-response',undefined,detail);
@@ -38,7 +54,7 @@ export function sourceDocument(description:SourceDescription,address:FileAddress
     const marks=own?.flatMap(mark=>{
       const href=mark.type==='link' && typeof mark.attrs?.href==='string'?mark.attrs.href:undefined;
       if (href===undefined) return [mark];
-      const id=attachmentHref.exec(href)?.[1];
+      const id=attachmentId(href);
       if (id) return [{...mark,attrs:{...mark.attrs,href:file(id)}}];
       return taskcupAddress(href)?[]:[mark];
     });
@@ -54,7 +70,7 @@ export function sourceDocument(description:SourceDescription,address:FileAddress
 
 export function sourceMarkdown(description:SourceDescription,address:FileAddress=noFiles) {
   const {document,context}=sourceDocument(description,address);
-  return documentToMarkdown(document,context);
+  return documentToMarkdown(document,{...context,typed:true});
 }
 
 // The source's own file addresses are image sources there, unlike Taskcup HTML, which embeds only its own files.
@@ -78,7 +94,7 @@ export function framedMarkdown(description:SourceDescription,sourceHead:readonly
   const end=blocks.length-tail.length;
   const same=(expected:readonly DocBlock[],from:number)=>expected.every((block,index)=>blockText(block)===blockText(blocks[from+index]!));
   if (end<head.length || !same(head,0) || !same(tail,end)) throw writeRefused('description:frame-changed');
-  return documentToMarkdown({type:'doc',version:documentVersion,content:blocks.slice(head.length,end)},context);
+  return documentToMarkdown({type:'doc',version:documentVersion,content:blocks.slice(head.length,end)},{...context,typed:true});
 }
 
 // The source text a framed description is compared by: its own text and the frame Taskcup shows around it.

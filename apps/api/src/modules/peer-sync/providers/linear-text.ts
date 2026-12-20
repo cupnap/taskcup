@@ -21,6 +21,12 @@ function issueHref(href:string,context:LinearTextContext) {
   return context.cardPath && context.targetKey && context.targetKey!==context.projectKey?context.cardPath+key:'/browse/'+key;
 }
 
+// The address of an issue may end with its name, which opens nothing else.
+export function linearAddress(baseUrl:string) {
+  const issue=baseUrl.replace(/\/?$/u,'/issue/');
+  return (href:string)=>href.startsWith(issue)?issue+href.slice(issue.length).replace(/^([^/?#]+)\/[^/?#]*/u,'$1'):href;
+}
+
 const attrText=(value:unknown)=>typeof value==='string' || typeof value==='number'?String(value):'';
 
 class Rewriter {

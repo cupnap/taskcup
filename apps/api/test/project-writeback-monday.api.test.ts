@@ -22,6 +22,7 @@ async function setup(t:TestContext) {
   const source=await connectMondayProjectSource(local.app.get(PeerSyncStore),site,{kind:'token',token:'monday-fixture'},new AbortController().signal);
   return {source,state:fixture.state};
 }
+const refusal=(detail:string)=>(error:unknown)=>error instanceof SourceFailure && error.reason==='invalid-response' && error.detail===detail;
 const rejects=(promise:Promise<unknown>,reason:SourceFailure['reason'],detail?:number|string)=>
   assert.rejects(promise,error=>error instanceof SourceFailure && error.reason===reason && (typeof detail!=='number' || error.retryAfterMs===detail),
     typeof detail==='string'?detail:undefined);
@@ -46,8 +47,13 @@ test(docs+'reference/columns#change-multiple-column-values writes the name, the 
   await rejects(source.writeBack!(project,draft,{description:described('Черновик')}),'invalid-response',
     'the subitem board has no long text column');
   assert.equal(state.writes.length,2,'nothing is sent when a field has no column');
-  await rejects(source.writeBack!(project,press,{description:described('x'.repeat(2001))}),'invalid-response',
-    'reference/long-text accepts up to 2,000 characters');
+  await assert.rejects(source.writeBack!(project,press,{title:'Не уйдёт',description:described('x'.repeat(2001))}),
+    refusal('description:too-long:2001:2000'),'reference/long-text accepts up to 2,000 characters');
+  await assert.rejects(source.writeBack!(project,press,{description:described('📦'.repeat(1001))}),
+    refusal('description:too-long:2002:2000'),'characters outside the basic plane count as the two units they take');
+  assert.equal(state.writes.length,2);
+  await source.writeBack!(project,press,{description:described('ж'.repeat(2000))});
+  assert.equal(state.pressText?.length,2000,'a description of exactly the limit is written');
 });
 
 test(docs+'reference/me and '+docs+'reference/boards decide whether the account may edit the board',async t=>{

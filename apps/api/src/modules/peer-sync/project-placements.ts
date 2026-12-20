@@ -70,10 +70,10 @@ export async function applyPlacements(tx:Transaction,actor:Actor,issues:Issues,t
 
 const placementReads=5;
 
-// Records read again together share their round: each round waits twice as long as the one before. After a few rounds
+// Records whose placement or content could not be settled. Records read again together share their round: each round waits twice as long as the one before. After a few rounds
 // they are read only once an hour, so the source re-delivering one of them does not start the rounds again; the batch that
 // places a record removes it. Returns the records past their last round, for the caller to report.
-async function queuePlacementReads(tx:Transaction,siteId:string,issues:{id:string;key:string}[]) {
+export async function queueRepeatedReads(tx:Transaction,siteId:string,issues:{id:string;key:string}[]) {
   if (!issues.length) return new Set<string>();
   const {rows}=await tx.client.query<{id:string}>(`WITH incoming AS (SELECT id,key FROM jsonb_to_recordset($2::jsonb) i(id text,key text)),
     round AS (SELECT coalesce(max(q.attempts)+1,0) AS attempts FROM peer_project_issue_retries q JOIN incoming i ON i.id=q.remote_id WHERE q.site_id=$1),
@@ -99,7 +99,7 @@ export async function placeUpdates(tx:Transaction,actor:Actor,issues:Issues,targ
     if (placement.refused.has(row.issueId)) problems.push(rejectedRecord(row.issue.id,
       new ApiError(409,'ISSUE_HAS_INCOMPATIBLE_CHILDREN','Move the child issues before changing the issue type')));
   }
-  const unresolved=await queuePlacementReads(tx,target.siteId,placement.reread);
+  const unresolved=await queueRepeatedReads(tx,target.siteId,placement.reread);
   for (const row of saved) if (unresolved.has(row.issue.id)) problems.push(rejectedRecord(row.issue.id,
     new ApiError(409,'PLACEMENT_UNRESOLVED','The source hierarchy of this record could not be placed')));
   return placement.reread;

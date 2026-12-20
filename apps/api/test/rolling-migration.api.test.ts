@@ -75,6 +75,21 @@ test('rolling migration refuses unclassified schema work and applies a declared 
   await migrate(f.db.pool,undefined,{rolling:true});
 });
 
+test('transfer report values and web links can migrate while an old replica serves traffic', async t => {
+  const f = await createTestServer(undefined, undefined, '4620', async pool => {
+    await pool.query("INSERT INTO cluster_nodes(release,state) VALUES('scheduler-leases','ready')");
+    await migrate(pool, '4625', {rolling:true});
+    for (const name of ['4620_peer_sync_report_values.sql','4621_peer_sync_web_links.sql','4622_peer_sync_cutover_pages.sql','4623_peer_sync_parent_links.sql',
+      '4624_peer_sync_external_people.sql']) assert.equal(await recorded(pool, name), true);
+    await pool.query("UPDATE cluster_nodes SET state='draining' WHERE release='scheduler-leases'");
+  });
+  t.after(() => f.close());
+  // The previous release names the columns it writes, so a new one must not be required.
+  const {rows} = await f.db.pool.query<{required:boolean}>(`SELECT attnotnull AND NOT atthasdef AS required FROM pg_attribute
+    WHERE attrelid='peer_project_reports'::regclass AND attname='lost_values'`);
+  assert.deepEqual(rows, [{required:false}]);
+});
+
 const unclassified = '3715_observability_export_source_scope.sql';
 
 async function pendUnclassified(pool:Pool) {
@@ -182,4 +197,19 @@ test('a cluster image is refused on the scheduler-leases schema while a schedule
   assert.throws(() => assertImageAdmitted({family:'cluster',known:cluster,applied,admitted}),
     /Release cluster cannot run on a database migrated by a newer release \(3753_cluster_compatible_images\.sql\)/);
   assertImageAdmitted({family:'scheduler-leases',known:applied,applied,admitted});
+});
+
+test('a replica of release 1.3.0 keeps its transfers while the polling state of sources with a daily call limit is added', async t => {
+  const migration = '4632_peer_sync_polling.sql';
+  const f = await createTestServer(undefined, undefined, '4632', async pool => {
+    assert.equal(await recorded(pool, migration), false);
+    await pool.query("INSERT INTO cluster_nodes(release,state) VALUES('scheduler-leases','ready')");
+    await migrate(pool, '4633', {rolling:true});
+    assert.equal(await recorded(pool, migration), true);
+    await pool.query("UPDATE cluster_nodes SET state='draining' WHERE release='scheduler-leases'");
+  });
+  t.after(() => f.close());
+  const {rows:[column]} = await f.db.pool.query<{nullable:string;initial:string|null}>(`SELECT is_nullable AS nullable,column_default AS initial
+    FROM information_schema.columns WHERE table_name='peer_project_passes' AND column_name='polling'`);
+  assert.deepEqual(column, {nullable:'YES', initial:null});
 });

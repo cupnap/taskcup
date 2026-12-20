@@ -1,14 +1,20 @@
-import {canonicalJson,customFieldChoices,documentReferences,type CustomFieldDefinition,type CustomFieldValue} from '@taskcup/shared';
+import {canonicalJson,customFieldChoices,documentReferences,type Actor,type CustomFieldDefinition,type CustomFieldValue} from '@taskcup/shared';
 import {resolveIssueScreens} from '../screens';
 import {requireLiveMutationToken} from '../../core/token-admission';
-import {ApiError} from '../../core';
-import {applicableFields,pendingFieldTransfers,storeProjectFieldChanges,validatedValue} from '../customfields';
-import type {SourceField,SourceFieldValue} from './project-environment';
-import type {EnvironmentWriter} from './project-environment-write';
+import {ApiError,type Transaction} from '../../core';
+import {applicableFields,noteKnownValues,noteUnknownValues,pendingFieldTransfers,storeProjectFieldChanges,validatedValue,type ValueKey} from '../customfields';
+import {assigneePlaces,type AssigneePlaces} from './project-environment-assignees';
+import type {EnvironmentIssue,SourceField,SourceFieldValue} from './project-environment';
+import type {EnvironmentDestination,EnvironmentWriter} from './project-environment-write';
+import type {FieldAbsence} from './project-environment-absence';
+import {bringsField,noteFieldAnswers} from './project-environment-fields-unlisted';
 import {expandOptions,optionValue,type OptionLabels} from './project-environment-fields-options';
+import {reportIssueGaps} from './project-environment-gaps';
 import {reportProblems} from './project-reports';
+import type {PeerSyncStore} from './sync-store';
 
-type Ref={id:string;local:string;readable:boolean;baseline:{owned:boolean;field:SourceField;labels?:OptionLabels}};
+// Declared: the source lists the field. Awaited: it left the field out, and nothing confirms yet that it is closed.
+type Ref={id:string;local:string;readable:boolean;declared:boolean;awaited:boolean;absence:FieldAbsence|null;baseline:{owned:boolean;field:SourceField;labels?:OptionLabels}};
 type Receipt={binding:string;issue:string;type:string;baseline:Record<string,CustomFieldValue>|null};
 type References={people:Record<string,string>;versions:Map<string,string>;groups:Map<string,string>;projects:Map<string,string>};
 const choice=(d:CustomFieldDefinition)=>customFieldChoices.some(v=>v===d.kind);
@@ -37,16 +43,26 @@ function translated(field:CustomFieldDefinition,input:SourceFieldValue,refs:Refe
 }
 
 export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,actor,target,rows,store)=>{
-  const incoming=rows.filter(r=>r.issue.environment?.fields);
-  if (!incoming.length) return;
+  const places=await assigneePlaces(tx,actor.id,target,rows.filter(r=>r.issue.environment),store);
+  await writeValues(tx,actor,target,rows,store,places);
+  await places.report();
+  await reportIssueGaps(tx,target,rows);
+};
+
+async function writeValues(tx:Transaction,actor:Actor,target:EnvironmentDestination,rows:EnvironmentIssue[],store:PeerSyncStore,places:AssigneePlaces) {
   const {client}=tx;
+  await noteFieldAnswers(tx,target,rows);
   const {rows:fields}=await client.query<Ref>(`WITH declared AS MATERIALIZED (
-      SELECT entry->>'id' AS remote,(entry->>'readable') IS DISTINCT FROM 'false' AS readable,entry?'unverified' AS unverified
+      SELECT entry->>'id' AS remote,(entry->>'readable') IS DISTINCT FROM 'false' AS readable,entry?|array['unverified','unread'] AS untouched
       FROM peer_project_passes p CROSS JOIN jsonb_array_elements(p.environment->'fields') entry WHERE p.site_id=$1
-    ) SELECT remote_id AS id,local_id AS local,baseline,coalesce(a.readable,false) AS readable
+    ), kept AS MATERIALIZED (SELECT p.environment->'openFields' AS fields FROM peer_project_passes p WHERE p.site_id=$1) SELECT remote_id AS id,local_id AS local,baseline,absence,
+      coalesce(a.readable,false) AS readable,a.remote IS NOT NULL AS declared,$2 AND a.remote IS NULL AS awaited
     FROM peer_project_environment_refs r LEFT JOIN declared a ON a.remote=r.remote_id
-    WHERE r.site_id=$1 AND r.kind='field' AND a.unverified IS NOT TRUE`,[target.siteId]);
-  if (!fields.length) return;
+    WHERE r.site_id=$1 AND r.kind='field' AND a.untouched IS NOT TRUE AND coalesce(absence,'missing') IN ('missing','answered')
+      AND (a.remote IS NOT NULL OR NOT EXISTS(SELECT FROM kept WHERE fields='"all"' OR fields ? r.remote_id))`,[target.siteId,target.writeback?.mode!=='pairs']);
+  const assignees=fields.find(f=>f.baseline.field.service==='assignees');
+  const incoming=rows.filter(r=>r.issue.environment?.fields || assignees && r.issue.environment);
+  if (!fields.length || !incoming.length) return;
   const fresh=new Set(incoming.filter(r=>r.fresh).map(r=>r.issueId));
   const edits=await store.access.can(actor,'issue.edit',{projectId:target.projectId,issueIds:incoming.filter(r=>!r.fresh).map(r=>r.issueId)},client,'write');
   const editable=new Set([...fresh,...edits]);
@@ -72,17 +88,17 @@ export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,
     JOIN peer_sites s ON s.id=other.site_id WHERE own.site_id=$1`,[target.siteId]);
   const groupNames=new Set<string>();
   for (const {issue} of incoming) for (const f of fields) if (f.baseline.field.kind==='groups') {
-    const input=issue.environment!.fields![f.id];
+    const input=issue.environment!.fields?.[f.id];
     for (const v of Array.isArray(input)?input:[input]) if (v && typeof v==='object' && 'name' in v) groupNames.add(v.name);
   }
   const groups=groupNames.size?(await client.query<{id:string;name:string}>('SELECT id,name FROM permission_groups WHERE name=ANY($1)',[[...groupNames]])).rows:[];
   const refs={people:target.mapping.people,versions:new Map(versions.map(r=>[r.remote_id,r.local_id])),groups:new Map(groups.map(r=>[r.name,r.id])),
     projects:new Map(projects.map(r=>[r.remote_project,r.project_id]))};
-  const problems=incoming.filter(r=>!editable.has(r.issueId)).map(r=>({id:r.issue.id,reason:'unmapped'}));
+  const problems=incoming.filter(r=>!editable.has(r.issueId) && (r.issue.environment!.fields || r.issue.environment!.otherAssignees)).map(r=>({id:r.issue.id,reason:'unmapped'}));
   const changes:Parameters<typeof storeProjectFieldChanges>[1]=[];
   const saved:{binding:string;baseline:Record<string,CustomFieldValue>}[]=[];
   const optionsById=new Map<string,CustomFieldDefinition>();
-  for (const ref of fields.filter(f=>f.readable && f.baseline.owned)) for (const [type,local] of types) {
+  for (const ref of fields.filter(f=>(f.readable || !f.declared) && f.baseline.owned)) for (const [type,local] of types) {
     const d=local.get(ref.local);
     if (!d||!choice(d)) continue;
     const id=d.id+':'+(d.contextId??'');
@@ -90,7 +106,7 @@ export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,
     if (known) {d.options=known.options;d.contextId=known.contextId;continue;}
     const inputs=incoming.flatMap(r=>{
       const receipt=receipts.get(r.issueId);
-      const v=r.issue.environment!.fields![ref.id];
+      const v=r.issue.environment!.fields?.[ref.id];
       if (!receipt || v==null) return [];
       const effective=types.get(receipt.type)?.get(d.id);
       const screen=screens.get(receipt.type)?.[fresh.has(r.issueId)?'create':'edit'];
@@ -102,28 +118,52 @@ export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,
     types.set(type,local);
   }
   const validated=new Map<string,CustomFieldValue>();
-  for (const {issueId,issue} of incoming) {
+  const answered:ValueKey[]=[],unanswered:ValueKey[]=[];
+  for (const row of incoming) {
+    const {issueId,issue}=row;
     const receipt=receipts.get(issueId);
     if (!receipt) continue;
     const baseline={...receipt.baseline};
-    const values=issue.environment!.fields!;
+    const values=issue.environment!.fields,unread=new Set(issue.environment!.unread);
     for (const ref of fields) {
+      if (ref!==assignees && !values) continue;
+      const key={issueId,fieldId:ref.local};
+      if (ref.awaited && !bringsField(row,ref.id)) {
+        // Other issues still bring this field, so this one may simply be empty. Before that nobody can tell.
+        if (ref.absence==='answered') answered.push(key);
+        else if (fresh.has(issueId)) unanswered.push(key);
+        continue;
+      }
+      if (unread.has(ref.id)) continue;
+      const input=ref===assignees?places.value(row):values && Object.hasOwn(values,ref.id)?values[ref.id]:undefined;
       const field=types.get(receipt.type)?.get(ref.local);
       if (!field) continue;
       const screen=screens.get(receipt.type)?.[fresh.has(issueId)?'create':'edit'];
-      if (screen && !screen.tabs.some(tab=>tab.fields.includes(field.id))) {problems.push({id:issue.id,reason:'unmapped'});continue;}
+      if (screen && !screen.tabs.some(tab=>tab.fields.includes(field.id))) {
+        if (ref!==assignees) problems.push({id:issue.id,reason:'unmapped'});
+        continue;
+      }
       const has=Object.hasOwn(baseline,field.id);
-      if (!has && !Object.hasOwn(values,ref.id)) continue;
+      if (!has && input===undefined) {
+        if (ref===assignees) places.placed(row);
+        if (ref.readable) answered.push(key);
+        else if (fresh.has(issueId)) unanswered.push(key);
+        continue;
+      }
       const previous=old.get(issueId+':'+field.id)??null;
       // A local edit, including clearing a formerly populated field, wins until reconciliation.
       if ((has || previous!==null) && canonicalJson(previous)!==canonicalJson(baseline[field.id]??null)) {
-        problems.push({id:issue.id,reason:'conflict'});continue;
+        problems.push({id:issue.id,reason:'conflict'});
+        if (ref===assignees) places.settled(row);
+        continue;
       }
-      const raw=ref.readable && Object.hasOwn(values,ref.id)?values[ref.id]??null:null;
+      // A field missing from the catalogue is still there when the issue gives its value.
+      const shown=ref.readable || !ref.declared && input!==undefined;
+      const raw=shown?input??null:null;
       const candidate=choice(field)?optionValue(field,raw,target.projectId,ref.baseline.owned):translated(field,raw,refs);
       if (candidate===undefined || candidate===null && (field.required || screen?.required.includes(field.id))) {problems.push({id:issue.id,reason:'unmapped'});continue;}
-      const key=canonicalJson([field.id,field.contextId??null,candidate,previous]);
-      let value=validated.get(key);
+      const same=canonicalJson([field.id,field.contextId??null,candidate,previous]);
+      let value=validated.get(same);
       if (value===undefined) {
         try {
           value=await validatedValue(field,candidate,target.projectId,client,store.access,actor,false,previous,false);
@@ -131,10 +171,13 @@ export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,
           if (!(e instanceof ApiError)||e.getStatus()>=500) throw e;
           problems.push({id:issue.id,reason:'unmapped'});continue;
         }
-        validated.set(key,value);
+        validated.set(same,value);
       }
       if (canonicalJson(value)!==canonicalJson(previous)) changes.push({issueId,field,previous,value});
       baseline[field.id]=value;
+      if (shown) answered.push(key);
+      else if (previous!==null || fresh.has(issueId)) unanswered.push(key);
+      if (ref===assignees && ref.readable) places.placed(row);
     }
     if (Object.keys(baseline).length && canonicalJson(baseline)!==canonicalJson(receipt.baseline)) saved.push({binding:receipt.binding,baseline});
   }
@@ -142,8 +185,10 @@ export const writeFieldValues:NonNullable<EnvironmentWriter['issues']>=async(tx,
     await requireLiveMutationToken(client,actor,target.projectId);
     await storeProjectFieldChanges(client,changes);
   }
+  await noteKnownValues(client,answered);
+  await noteUnknownValues(client,unanswered);
   if (saved.length) await client.query(`INSERT INTO peer_project_environment_values(binding_id,kind,baseline)
     SELECT binding,'fields',baseline FROM jsonb_to_recordset($1::jsonb) r(binding uuid,baseline jsonb)
     ON CONFLICT(binding_id,kind) DO UPDATE SET baseline=excluded.baseline`,[JSON.stringify(saved)]);
   await reportProblems(tx,target.siteId,problems);
-};
+}

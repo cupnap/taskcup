@@ -3,7 +3,7 @@ import {test,type TestContext} from 'node:test';
 import type {ProjectSyncMapping,ProjectSyncPreview,ProjectSyncStatus} from '@taskcup/shared';
 import {issueFixture,response} from './issues-fixture';
 import {until,withWebhookEnv} from './fixtures/webhooks';
-import {redmineDocs,redmineFixture} from './fixtures/project-source-redmine';
+import {issueRow,redmineDocs,redmineFixture} from './fixtures/project-source-redmine';
 
 type Pass={phase:string;state:string;lease:string|null;remaining:number;last_problem:string|null;site_id:string};
 
@@ -159,4 +159,94 @@ test('a Redmine site offers project transfers only and accepts only an API key',
   assert.equal(oauth.status,400);
   const sites=await response<{items:{provider:string}[]}>(await f.request(f.admin,'/projects/'+f.main.id+'/peer-sites/available'),200);
   assert.ok(!sites.items.some(site=>site.provider==='redmine'),'remote issue links point to Jira and Taskcup sites only');
+});
+
+test(redmineDocs+'IssueRelations turns a schedule dependency into a blocking link and reports its delay on both issues',async t=>{
+  const s=await setup(t);
+  const relation={id:9,issue_id:105,issue_to_id:106,relation_type:'precedes',delay:3};
+  s.state.extra.push(issueRow(105,{subject:'Разгрузить фуру',relations:[relation]}),issueRow(106,{subject:'Разложить по полкам',relations:[relation]}));
+  const {preview,pass}=await transfer(s);
+  assert.equal(preview.problems.find(problem=>problem.reason==='link-delay')?.count,2);
+  const linked=await until(async()=>{
+    const {rows}=await s.f.db.pool.query<{source:string;target:string;kind:string}>(`SELECT a.remote_id AS source,b.remote_id AS target,l.kind FROM issue_links l
+      JOIN peer_sync_bindings a ON a.issue_id=l.source_id AND a.site_id=$1 JOIN peer_sync_bindings b ON b.issue_id=l.target_id AND b.site_id=$1
+      WHERE a.remote_id='105'`,[pass.site_id]);
+    return rows.length?rows:undefined;
+  },'the dependency did not arrive');
+  assert.deepEqual(linked,[{source:'105',target:'106',kind:'blocks'}]);
+  const {rows}=await s.f.db.pool.query(`SELECT remote_id,reason,warning_codes FROM peer_project_reports WHERE site_id=$1 AND reason IN ('link-delay','unsupported-link') ORDER BY remote_id`,[pass.site_id]);
+  assert.deepEqual(rows,[{remote_id:'105',reason:'link-delay',warning_codes:['precedes:WO-106:3']},{remote_id:'106',reason:'link-delay',warning_codes:['follows:WO-105:3']}]);
+});
+
+test(redmineDocs+'IssueRelations: schedule and blocking relations that close a circle leave no circle of blocking links',async t=>{
+  const s=await setup(t);
+  // Redmine checks each kind of relation for circles by itself.
+  const relations=[{id:26,issue_id:105,issue_to_id:106,relation_type:'precedes',delay:0},{id:27,issue_id:106,issue_to_id:107,relation_type:'blocks',delay:null},
+    {id:28,issue_id:107,issue_to_id:105,relation_type:'blocks',delay:null}];
+  const row=(id:number,kept:typeof relations,updated='2025-01-18T15:20:00Z')=>issueRow(id,{updated_on:updated,relations:kept.filter(r=>r.issue_id===id || r.issue_to_id===id)});
+  s.state.extra.push(...[105,106,107].map(id=>row(id,relations)));
+  const {pass}=await transfer(s);
+  const links=async()=>(await s.f.db.pool.query<{source:string;target:string;kind:string}>(`SELECT a.remote_id AS source,b.remote_id AS target,l.kind FROM issue_links l
+    JOIN peer_sync_bindings a ON a.issue_id=l.source_id AND a.site_id=$1 JOIN peer_sync_bindings b ON b.issue_id=l.target_id AND b.site_id=$1
+    WHERE a.remote_id IN ('105','106','107') ORDER BY l.kind,a.remote_id`,[pass.site_id])).rows;
+  const report=async()=>(await response<{items:{reason:string;issueKey:string;values?:string[]}[]}>(await s.f.request(s.f.admin,s.action+'/report?remoteProject='+s.selection.remoteProject),200)).items
+    .filter(item=>item.reason==='link-cycle').map(({issueKey,values})=>({issueKey,values}));
+  const before=await links();
+  assert.deepEqual(before.map(link=>link.kind),['blocks','blocks','relates']);
+  const [closing]=await report();
+  assert.equal((await report()).length,1);
+  const last=relations.find(r=>closing!.issueKey==='WO-'+r.issue_id)!;
+  assert.deepEqual(closing!.values?.length,1);
+  assert.deepEqual(before.filter(link=>link.kind==='blocks').map(link=>link.source),relations.map(r=>String(r.issue_id)).filter(id=>id!==String(last.issue_id)));
+
+  const opened=relations.filter(r=>r.id!==(last.id===27?26:27));
+  s.state.extra.splice(-3,3,...[105,106,107].map(id=>row(id,opened,'2025-01-18T15:40:00Z')));
+  await s.wake();
+  await until(async()=>(await links()).length===2||undefined,'the relation removed in Redmine is still in Taskcup',30_000);
+  await s.idle();
+  assert.deepEqual((await links()).map(link=>[link.source,link.kind]),opened.map(r=>[String(r.issue_id),'blocks']),'the circle is open, so every relation blocks again');
+  assert.deepEqual(await report(),[]);
+});
+
+// 105 blocks 106 blocks 107, and 107 blocks 105 closes the circle: the last one is kept as "relates to".
+async function circle(t:Parameters<typeof setup>[0]) {
+  const s=await setup(t);
+  const relations=[[26,105,106],[27,106,107],[28,107,105]].map(([id,issue_id,issue_to_id])=>({id,issue_id,issue_to_id,relation_type:'blocks',delay:null}));
+  const rows=(kept:typeof relations,updated:string)=>[105,106,107].map(id=>issueRow(id,{updated_on:updated,relations:kept.filter(r=>r.issue_id===id || r.issue_to_id===id)}));
+  s.state.extra.push(...rows([],'2025-01-18T15:20:00Z'));
+  const {pass}=await transfer(s);
+  const key=async(id:number)=>(await s.f.db.pool.query<{key:string}>(`SELECT p.key||'-'||i.number AS key FROM peer_sync_bindings b JOIN issues i ON i.id=b.issue_id
+    JOIN projects p ON p.id=i.project_id WHERE b.site_id=$1 AND b.remote_id=$2`,[pass.site_id,String(id)])).rows[0]!.key;
+  const links=async()=>(await s.f.db.pool.query<{link:string}>(`SELECT CASE l.kind WHEN 'relates' THEN greatest(a.remote_id,b.remote_id)||' relates '||least(a.remote_id,b.remote_id)
+      ELSE a.remote_id||' '||l.kind||' '||b.remote_id END AS link FROM issue_links l
+    JOIN peer_sync_bindings a ON a.issue_id=l.source_id AND a.site_id=$1 JOIN peer_sync_bindings b ON b.issue_id=l.target_id AND b.site_id=$1
+    WHERE a.remote_id IN ('105','106','107') ORDER BY link`,[pass.site_id])).rows.map(row=>row.link);
+  const reported=async()=>(await s.f.db.pool.query("SELECT FROM peer_project_reports WHERE site_id=$1 AND reason='link-cycle'",[pass.site_id])).rowCount;
+  const relate=async(kept:typeof relations,updated:string,done:()=>Promise<boolean>)=>{
+    s.state.extra.splice(-3,3,...rows(kept,updated));
+    await s.wake();
+    await until(async()=>await done() || undefined,'the relations did not arrive',30_000);
+    await s.idle();
+  };
+  const close=()=>relate(relations,'2025-01-18T15:40:00Z',async()=>await reported()===1);
+  const open=()=>relate(relations.filter(r=>r.id!==27),'2025-01-18T15:50:00Z',async()=>!(await links()).includes('106 blocks 107'));
+  return {...s,key,links,reported,close,open};
+}
+
+test(redmineDocs+'IssueRelations: a relation kept as a link a person had already made blocks again once the circle is open',async t=>{
+  const s=await circle(t);
+  await response(await s.f.request(s.f.admin,'/issues/'+await s.key(107)+'/links','POST',{type:'relates',targetKey:await s.key(105)}),201);
+  await s.close();
+  assert.deepEqual(await s.links(),['105 blocks 106','106 blocks 107','107 relates 105']);
+  await s.open();
+  assert.deepEqual(await s.links(),['105 blocks 106','107 blocks 105','107 relates 105'],'the link of the person stays');
+  assert.equal(await s.reported(),0);
+});
+
+test(redmineDocs+'IssueRelations: a link a person removed does not come back when the circle is open',async t=>{
+  const s=await circle(t);
+  await s.close();
+  await s.f.db.pool.query("DELETE FROM issue_links l USING peer_sync_bindings b WHERE l.kind='relates' AND b.issue_id=l.source_id AND b.remote_id IN ('105','107')");
+  await s.open();
+  assert.deepEqual(await s.links(),['105 blocks 106']);
 });

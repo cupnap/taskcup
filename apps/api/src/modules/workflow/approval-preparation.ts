@@ -5,7 +5,7 @@ import {customIssueVisibility, type AccessService} from '../../core';
 import {capturePermissionReads, reusePermissionReads} from '../../core/permission-reads';
 import type {FoundIssue, IssueConnection} from '../issues';
 import {approvalCandidates, approvalExclusions, approvalGroupQuorum, approvalRosterCandidates} from './approval-sources';
-import {activeApprovalPeople, eligibleApprovers, roundColumns, type ApprovalRoundRow} from './approval-storage';
+import {activeApprovalPeople, eligibleApprovers, roundColumns, type ApprovalIssue, type ApprovalRoundRow} from './approval-storage';
 
 export type PreparedRoster = {
   round: ApprovalRoundRow; step: WorkflowApprovalStep; basis: string; people: string[]; needsApprovers: boolean;
@@ -18,10 +18,10 @@ async function rosterBasis(client: IssueConnection, issue: RosterIssue, step: Wo
   const {rows: [row]} = await client.query(`SELECT project_id,type_id,status_id,author_id,assignee_id,security_level_id,
       deleted_at,archived_at,CASE WHEN $2 THEN xmin::text END AS version FROM issues WHERE id=$1`,
   [issue.id, customIssueVisibility()]);
-  const excluded = [...await approvalExclusions(client, issue, step)].sort();
+  const {exclusions, unknown} = await approvalExclusions(client, issue, step);
   const configured = round.initialRoster || round.refreshSource;
-  const before = round.groupIds.length || configured ? [] : await activeApprovalPeople(client, round.id);
-  return JSON.stringify({row, excluded, before, required: round.requiredApprovals, groups: round.groupIds,
+  const before = (round.groupIds.length || configured) && !unknown ? [] : await activeApprovalPeople(client, round.id);
+  return JSON.stringify({row, excluded: [...exclusions].sort(), unknown, before, required: round.requiredApprovals, groups: round.groupIds,
     manual: round.manuallyExcludedGroupUsers, configured, sourceVersion:round.refreshSource ? round.version : null, workflow: round.workflowId, revision: round.configurationVersion});
 }
 
@@ -56,10 +56,14 @@ async function computeRoster(client: IssueConnection, access: AccessService, iss
   return {people, needsApprovers};
 }
 
+// Once nobody can tell whom the step leaves out, the people chosen so far stay, and others come from an administrator.
+export const approvalFollowsGroups = async (client: IssueConnection, issue: ApprovalIssue, step: WorkflowApprovalStep,
+  round: Pick<ApprovalRoundRow, 'groupIds'>) => round.groupIds.length > 0 && !(await approvalExclusions(client,issue,step)).unknown;
+
 export async function currentApprovalVoters(client: IssueConnection, access: AccessService, issue: RosterIssue,
   step: WorkflowApprovalStep, round: ApprovalRoundRow) {
-  if (round.groupIds.length) return approvalVoters(client,access,issue,step,round);
-  if (!round.initialRoster && !round.refreshSource)
+  if (await approvalFollowsGroups(client,issue,step,round)) return approvalVoters(client,access,issue,step,round);
+  if (round.groupIds.length || !round.initialRoster && !round.refreshSource)
     return approvalVoters(client,access,issue,step,round,await activeApprovalPeople(client,round.id));
   const candidates = await approvalCandidates(client,access,issue,step,round.manuallyExcludedGroupUsers);
   return eligibleApprovers(client,access,issue,candidates.userIds);

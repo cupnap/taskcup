@@ -9,7 +9,7 @@ import {connectAsanaProjectSource} from '../src/modules/peer-sync/providers/asan
 import {PeerSyncStore,type Config,type StoredCredential,type SyncSite} from '../src/modules/peer-sync/sync-store';
 import {issueFixture,response} from './issues-fixture';
 import {until,withWebhookEnv} from './fixtures/webhooks';
-import {asanaProjectFixture,backlog,count,docs,file,label,mira,oleg,project,replaceTask,ship,sourceProject,tape} from './fixtures/project-source-asana';
+import {asanaProjectFixture,backlog,count,created,docs,file,label,mira,oleg,project,replaceTask,ship,sourceProject,tape} from './fixtures/project-source-asana';
 
 const key=(gid:string)=>sourceProject.key+'_'+gid+'-1';
 const person=(user:typeof mira)=>({id:user.gid,name:user.name,active:true,email:user.email});
@@ -104,7 +104,9 @@ test(docs+'get-stories-for-task, '+docs+'get-time-tracking-entries-for-a-task an
   assert.deepEqual(time.items.map(item=>item.kind==='worklog' && [item.seconds,item.started]),[[5400,'2025-01-17T00:00:00.000Z']]);
   const files=await source.details(sourceProject,issue,'attachment',null,context);
   assert.deepEqual(files.items.map(item=>item.kind==='attachment' && [item.id,item.name,item.size]),[[file.gid,'waybill.txt',5]]);
-  assert.deepEqual(files.problems,[{id:'1200000000000602',reason:'external-attachment'}]);
+  assert.deepEqual(files.links,[{id:'1200000000000602',title:'Loading plan',url:'https://drive.google.com/file/d/plan'},
+    {id:'1200000000000603',title:'Customs scan',url:'https://app.asana.com/app/asana/-/get_asset?asset_id=1200000000000603'}]);
+  assert.deepEqual(files.problems,[]);
   let reference:string|undefined;
   assert.equal(await readText(await source.attachment(sourceProject,issue,file.gid,5,value=>{reference=value;})),'cargo');
   assert.equal(reference,file.gid);
@@ -202,9 +204,12 @@ test(docs+'get-tasks-for-project transfers an Asana project with subtasks, comme
   assert.deepEqual(details.rows,[{comments:1,seconds:5400,files:['waybill.txt']}]);
   await until(async()=>{
     const {rows}=await f.db.pool.query<{source:string;target:string;kind:string}>(`SELECT a.title AS source,b.title AS target,l.kind FROM issue_links l
-      JOIN issues a ON a.id=l.source_id AND a.project_id=$1 JOIN issues b ON b.id=l.target_id`,[f.projectId]);
-    return rows.length===1 && rows[0]!.source==='Count winter stock' && rows[0]!.target==='Ship pallets' && rows[0]!.kind==='blocks' || undefined;
-  },'the dependency must become a blocks link',15_000);
+      JOIN issues a ON a.id=l.source_id AND a.project_id=$1 JOIN issues b ON b.id=l.target_id ORDER BY l.kind`,[f.projectId]);
+    if (rows.length<2) return;
+    assert.deepEqual([rows[0],{kind:rows[1]!.kind,titles:[rows[1]!.source,rows[1]!.target].sort()}],
+      [{source:'Count winter stock',target:'Ship pallets',kind:'blocks'},{kind:'relates',titles:['Buy tape','Label boxes']}]);
+    return true;
+  },'the dependency and the nested subtask must become issue links',15_000);
   const {rows:[stored]}=await f.db.pool.query<{id:string}>(`SELECT a.id FROM issue_attachments a JOIN issues i ON i.id=a.issue_id
     WHERE i.project_id=$1 AND a.name='waybill.txt'`,[f.projectId]);
   await until(async()=>{
@@ -212,8 +217,10 @@ test(docs+'get-tasks-for-project transfers an Asana project with subtasks, comme
       WHERE project_id=$1 AND title='Count winter stock'`,[f.projectId]);
     return row?.description.includes(stored!.id) || undefined;
   },'the embedded image must point at the imported file',15_000);
-  const report=await f.db.pool.query("SELECT remote_id FROM peer_project_reports WHERE site_id=$1 AND reason='external-attachment'",[(await f.pass())!.site_id]);
-  assert.equal(report.rowCount,1);
+  const {rows:web}=await f.db.pool.query<{title:string;url:string}>(`SELECT l.data->'object'->>'title' AS title,l.data->'object'->>'url' AS url
+    FROM issue_remote_links l JOIN issues i ON i.id=l.issue_id WHERE i.project_id=$1 AND i.title='Count winter stock' ORDER BY title`,[f.projectId]);
+  assert.deepEqual(web,[{title:'Customs scan',url:'https://app.asana.com/app/asana/-/get_asset?asset_id=1200000000000603'},
+    {title:'Loading plan',url:'https://drive.google.com/file/d/plan'}],'files kept in other storage become web links');
   assert.deepEqual(f.state.downloads,[undefined]);
   await response(await f.request(f.admin,f.path+'/sync','PUT',{...f.settings,version:1,enabled:true,credential:undefined}),400);
 });
@@ -286,4 +293,78 @@ test(docs+'get-events marks the subtasks of a task removed from the project unav
   const delta=await source.changes(sourceProject,{watermark:snapshot.watermark,page:null},context);
   assert.deepEqual(delta.items.map(item=>[item.id,item.availability]),
     [[count.gid,'unavailable'],[label.gid,'unavailable'],[tape.gid,'unavailable']]);
+});
+
+// https://asana.com/guide/help/tasks/subtasks: subtasks nest up to five levels and can be added to a project of their own.
+const subtaskOf=(parent:{gid:string;name:string},gid:string,name:string,fields:Record<string,unknown>={})=>
+  ({...tape,gid,name,completed:false,completed_at:null,parent:{gid:parent.gid,resource_type:'task',name:parent.name,resource_subtype:'default_task'},...fields});
+
+test(docs+'get-subtasks-for-task keeps subtasks of any depth under the top task, linked to their direct parent',async t=>{
+  const {source,state}=await connectSource(t);
+  const listed=[{project,section:backlog}];
+  const measure=subtaskOf(tape,'1200000000000305','Measure the roll',{num_subtasks:1});
+  const note=subtaskOf(measure,'1200000000000306','Write the length down');
+  // A subtask added to the project of its own is listed next to the top tasks.
+  const listedSubtask=subtaskOf(label,'1200000000000307','Print the labels',{memberships:listed,num_subtasks:1,modified_at:created});
+  const inner=subtaskOf(listedSubtask,'1200000000000308','Order paper');
+  const audit={gid:'1200000000000390',name:'Yearly audit'};
+  const foreign=subtaskOf(audit,'1200000000000309','Audit the ramp',{memberships:listed});
+  state.tasks.push(measure,note,listedSubtask,inner,foreign,{...ship,...audit,memberships:[]});
+  state.subtasks.set(label.gid,[{...tape,num_subtasks:1},listedSubtask]).set(tape.gid,[measure]).set(measure.gid,[note]).set(listedSubtask.gid,[inner]);
+  const page=await source.issues(sourceProject,{watermark:null,page:null},{projectKey:sourceProject.key});
+  const shown=page.items.map(item=>{
+    const {id,type,status,parent,nested,links}=available(item);
+    return {id,type:type.id,status:status.name,parent:parent?.id??null,nested:nested??false,
+      relates:links.filter(link=>link.type.name==='relates').map(link=>link.other.id)};
+  });
+  const row=(id:string,parent:string|null,direct?:string,status='To Do')=>({id,type:parent?'subtask':'default_task',status,parent,nested:Boolean(direct),
+    relates:direct?[direct]:[]});
+  assert.deepEqual(shown.filter(item=>![count.gid,ship.gid].includes(item.id)).sort((a,b)=>a.id.localeCompare(b.id)),[
+    row(label.gid,count.gid),row(tape.gid,count.gid,label.gid,'Done'),row(measure.gid,count.gid,tape.gid),row(note.gid,count.gid,measure.gid),
+    row(listedSubtask.gid,count.gid,label.gid,'Backlog'),row(inner.gid,count.gid,listedSubtask.gid),
+    {...row(foreign.gid,audit.gid,undefined,'Backlog'),type:'default_task'}]);
+  const outside=available(page.items.find(item=>item.id===foreign.gid));
+  assert.deepEqual(outside.parent,{id:audit.gid,key:key(audit.gid),outside:true,title:audit.name});
+  for (const id of [note.gid,listedSubtask.gid,inner.gid,foreign.gid]) {
+    const read=await source.readIssue!(sourceProject,{id,key:key(id)},{projectKey:sourceProject.key});
+    assert.deepEqual(read,page.items.find(item=>item.id===id),'a single read places '+id+' as the snapshot does');
+  }
+});
+
+test(docs+'get-task: tasks whose parents form a loop stand on their own',async t=>{
+  const {source,state}=await connectSource(t);
+  const listed={memberships:[{project,section:backlog}]},names={first:'1200000000000311',second:'1200000000000312',third:'1200000000000313',below:'1200000000000314'};
+  const first=subtaskOf({gid:names.third,name:'Third'},names.first,'First',listed),second=subtaskOf(first,names.second,'Second',listed),
+    third=subtaskOf(second,names.third,'Third',listed),below=subtaskOf(second,names.below,'Below',listed);
+  state.tasks.push(first,second,third,below);
+  state.subtasks.set(first.gid,[second]).set(second.gid,[third,below]).set(third.gid,[first]);
+  const page=await source.issues(sourceProject,{watermark:null,page:null},{projectKey:sourceProject.key});
+  assert.deepEqual(page.problems??[],[]);
+  const placed=Object.fromEntries(page.items.map(available).map(({id,parent,parentLoop,links})=>[id,[parent?.id??null,parentLoop??false,links.map(link=>link.other.id)]]));
+  assert.deepEqual([first,second,third,below].map(task=>placed[task.gid]),
+    [[null,true,[third.gid]],[null,true,[first.gid]],[null,true,[second.gid]],[second.gid,false,[]]]);
+});
+
+test('an Asana project transfers deep subtasks and a subtask whose parent is in another project',async t=>{
+  const f=await transfer(t);
+  const measure=subtaskOf(tape,'1200000000000305','Measure the roll');
+  const audit={gid:'1200000000000390',name:'Yearly audit'};
+  const foreign=subtaskOf(audit,'1200000000000309','Audit the ramp',{memberships:[{project,section:backlog}]});
+  f.state.tasks.push(measure,foreign,{...ship,...audit,memberships:[]});
+  for (const task of [measure,foreign]) replaceTask(f.state,task);
+  await f.wake();
+  const rows=await until(async()=>{
+    const {rows}=await f.db.pool.query<{title:string;parent:string|null;related:string[];web:{title:string;url:string}|null}>(`
+      SELECT i.title,p.title AS parent,(SELECT l.data->'object' FROM issue_remote_links l WHERE l.issue_id=i.id) AS web,
+        ARRAY(SELECT o.title FROM issue_links l JOIN issues o ON o.id=CASE WHEN l.source_id=i.id THEN l.target_id ELSE l.source_id END
+          WHERE l.kind='relates' AND i.id IN (l.source_id,l.target_id)) AS related
+      FROM issues i LEFT JOIN issues p ON p.id=i.parent_id WHERE i.project_id=$1 AND i.title IN ('Measure the roll','Audit the ramp') ORDER BY i.title`,[f.projectId]);
+    return rows.length===2 && rows[1]!.related.length?rows:undefined;
+  },'the subtasks must reach Taskcup',20_000);
+  assert.deepEqual(rows,[
+    {title:'Audit the ramp',parent:null,related:[],web:{title:'Yearly audit',url:'https://app.asana.com/0/0/'+audit.gid}},
+    {title:'Measure the roll',parent:'Count winter stock',related:['Buy tape'],web:null}]);
+  const reports=await f.db.pool.query<{id:string;reason:string}>(`SELECT remote_id AS id,reason FROM peer_project_reports WHERE site_id=$1
+    AND reason IN ('nested-subtask','external-parent') ORDER BY remote_id`,[(await f.pass())!.site_id]);
+  assert.deepEqual(reports.rows,[{id:tape.gid,reason:'nested-subtask'},{id:measure.gid,reason:'nested-subtask'},{id:foreign.gid,reason:'external-parent'}]);
 });

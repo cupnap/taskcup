@@ -3,7 +3,7 @@ import {SourceFailure,type SourceIssueIdentity,type SourcePatch,type SourceProje
 import {query,read,trelloId,trelloTime,type TrelloClient} from './trello-http';
 import {attachmentFields,attachmentShape,cardLinks,cardResponse,checklistShape,titleOverflows,trelloDueDay} from './trello-project-cards';
 import {trelloFrame} from './trello-project-text';
-import {dueTime,framedMarkdown,shiftedDue} from './writeback-text';
+import {dueTime,framedMarkdown,replyFields,shiftedDue,writtenText} from './writeback-text';
 
 export const trelloWritableFields:readonly WritableField[]=['title','description','dueDate'];
 const permission=z.object({idModel:z.string().max(64),modelType:z.string().max(64),read:z.boolean(),write:z.boolean()});
@@ -39,5 +39,6 @@ export async function writeTrelloCard(client:TrelloClient,project:SourceProject,
     ...patch.description&&frame&&{desc:framedMarkdown(patch.description,frame.head,frame.tail)},
     ...patch.dueDate!==undefined&&{due:patch.dueDate===null?null:card?.due?shiftedDue(card.due,trelloDueDay(card.due),patch.dueDate):dueTime(null,patch.dueDate)}};
   if (!Object.keys(body).length) return;
-  await client.write(project.id,'/cards/'+id,body);
+  const reply=replyFields(await client.write(project.id,'/cards/'+id,body));
+  return {title:writtenText(body.name,reply.name),description:writtenText(body.desc,reply.desc)};
 }

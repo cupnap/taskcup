@@ -3,6 +3,7 @@ import {SourceFailure,type SourceIssueIdentity,type SourceProject,type SourceVal
 import {typeLevel} from './youtrack-environment';
 import {assignRoles,definitionFields,elementValue,fallbackType,fieldDefinition,privateField,valueFields} from './youtrack-fields';
 import {entityId,limited,visibility,visibilityFields,type YouTrackClient} from './youtrack-http';
+import {wholeIssue} from './youtrack-nested';
 import {hierarchyPlacements,type HierarchyNode} from './source-hierarchy';
 
 export type YouTrackPlacement={type:SourceValue;parent:SourceIssueIdentity|null};
@@ -12,8 +13,8 @@ const linked=z.object({id:entityId,idReadable:readableKey});
 const node=z.object({id:entityId,idReadable:readableKey,project:z.object({id:entityId}),visibility,
   parent:z.object({issues:z.array(linked).nullish()}).nullish(),
   customFields:z.array(z.object({value:z.unknown(),projectCustomField:z.object({isPublic:z.boolean().nullish(),field:fieldDefinition}).nullish()})).nullish()});
-const nodeFields=['id','idReadable','project(id)','visibility('+visibilityFields+')','parent(issues(id,idReadable))',
-  'customFields(value('+valueFields+'),projectCustomField(isPublic,field('+definitionFields+')))'].join(',');
+const customFields='value('+valueFields+'),projectCustomField(isPublic,field('+definitionFields+'))';
+const nodeFields=['id','idReadable','project(id)','visibility('+visibilityFields+')','parent(issues(id,idReadable))','customFields('+customFields+')'].join(',');
 
 export function issueType(fields:z.infer<typeof node>['customFields']) {
   const definitions=(fields??[]).flatMap(f=>f.projectCustomField?[{...f.projectCustomField.field,value:privateField(f.projectCustomField)?null:f.value}]:[]);
@@ -28,7 +29,10 @@ export function firstParent(raw:{parent?:{issues?:{id:string;idReadable:string}[
 }
 
 async function readNode(client:YouTrackClient,id:string) {
-  try {return node.safeParse(await client.get('issues/'+encodeURIComponent(id),new URLSearchParams({fields:nodeFields}))).data;}
+  try {
+    const raw=await client.get('issues/'+encodeURIComponent(id),new URLSearchParams({fields:nodeFields}));
+    return node.safeParse(await wholeIssue(client,raw,{customFields})).data;
+  }
   catch (error) {
     if (error instanceof SourceFailure && error.reason==='unavailable') return;
     throw error;

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
 import {test,type TestContext} from 'node:test';
 import {documentReferences,type ProjectSyncPreview,type ProjectSyncReportPage,type ProjectSyncStatus,type RichDocument} from '@taskcup/shared';
 import {connectYouTrackProjectSource} from '../src/modules/peer-sync/providers/youtrack-project';
@@ -26,7 +28,7 @@ function warehouse():YouTrackSource {
   task.attachments=files;
   return {issues:[epic,task,bug,hidden],
     comments:new Map([[task.id,[note,audit]]]),
-    workItems:new Map([[task.id,[workItem('140-1',90,day(4),'Пересчёт полок')]]]),
+    workItems:new Map([[task.id,[workItem('140-1',90,day(4),'Пересчёт полок','Инвентаризация')]]]),
     attachments:new Map([[task.id,files]]),files:new Map([['74-1',image],['74-2',secret]]),
     sprintIssues:[task.id],status:200,calls:[]};
 }
@@ -102,7 +104,7 @@ test('YouTrack: a project transfers with hierarchy, links, tags, states, comment
   const {rows:comments}=await f.db.pool.query<{body:string}>('SELECT body FROM issue_comments WHERE issue_id=$1',[task]);
   assert.deepEqual(comments.map(c=>c.body),['Пересчитал, расхождений нет']);
   const {rows:work}=await f.db.pool.query('SELECT seconds,comment FROM worklog_entries WHERE issue_id=$1',[task]);
-  assert.deepEqual(work,[{seconds:5400,comment:'Пересчёт полок'}]);
+  assert.deepEqual(work,[{seconds:5400,comment:'Инвентаризация\nПересчёт полок'}]);
   const {rows:files}=await f.db.pool.query<{id:string;name:string;size:number}>('SELECT id,name,size FROM issue_attachments WHERE issue_id=$1',[task]);
   assert.deepEqual(files.map(({name,size})=>({name,size})),[{name:'waybill.png',size:image.length}]);
   assert.ok(!source.calls.some(call=>call.path==='/api/files/74-2'),'a file on a restricted comment must not be downloaded');
@@ -162,7 +164,7 @@ test('YouTrack: 429 keeps the checkpoint and waits for Retry-After',async t=>{
   await f.idle();
 });
 
-test('YouTrack: a rejected token asks to reconnect, a forbidden project is unavailable, a lost token stops the transfer',async t=>{
+test('YouTrack: a rejected token asks to reconnect, a forbidden project asks to check the access, a lost token stops the transfer',async t=>{
   const source=warehouse();
   const f=await youtrackTransfer(t,source);
   source.status=401;
@@ -171,7 +173,8 @@ test('YouTrack: a rejected token asks to reconnect, a forbidden project is unava
   assert.equal((await denied.json() as {error:{code:string}}).error.code,'PROJECT_SOURCE_AUTHORIZATION');
   source.status=403;
   const forbidden=await f.request(f.admin,f.action+'/preview','POST',{remoteProject:project.id});
-  assert.equal(forbidden.status,503);
+  assert.equal(forbidden.status,409,'waiting does not open the project');
+  assert.equal((await forbidden.json() as {error:{code:string}}).error.code,'PROJECT_SOURCE_NOT_FOUND');
   source.status=200;
   await response<ProjectSyncStatus>(await f.start(),200);
   await f.idle();
@@ -197,6 +200,7 @@ test('YouTrack: sites accept project transfers only',async t=>{
   assert.ok(!available.items.some(site=>site.id===f.site.id));
 });
 
+const many=<T>(count:number,row:(n:number)=>T)=>Array.from({length:count},(_,index)=>row(index+1));
 const sourceProject={id:project.id,key:'WH',name:project.name};
 const first={page:null,watermark:null};
 
@@ -258,9 +262,57 @@ test('https://www.jetbrains.com/help/youtrack/devportal/api-entity-ProjectCustom
   assert.deepEqual([limited.restricted,limited.author],[true,null],'a limited comment keeps its author private');
 });
 
+test('https://www.jetbrains.com/help/youtrack/devportal/api-entity-IssueWorkItem.html: logged time names its work item type above its text',async t=>{
+  const source=warehouse(),task=source.issues[1]!;
+  const long='я'.repeat(19_999);
+  source.workItems.set(task.id,[workItem('140-1',90,day(4),'Сверил **полки**','Инвентаризация'),workItem('140-2',15,day(4),null,'Testing'),
+    workItem('140-3',30,day(5),'Без типа'),workItem('140-4',30,day(5),null),workItem('140-5',30,day(5),long,'Development')]);
+  const issues=await directSource(t,source);
+  const page=await issues.details(sourceProject,{id:task.id,key:'WH-2'},'worklog',null,{projectKey:'WH'});
+  const bodies=page.items.map(item=>item.kind==='worklog'?item.body:assert.fail());
+  assert.deepEqual(bodies.slice(0,4).map(body=>body.text),['Инвентаризация\nСверил полки','Testing','Без типа','']);
+  assert.deepEqual(bodies[0]!.document?.content[0],{type:'paragraph',content:[{type:'text',text:'Инвентаризация',marks:[{type:'strong'}]}]});
+  assert.deepEqual([bodies[4]!.text,bodies[4]!.warnings],[long,['document-limit']],'a comment without room for the type is kept whole and reported');
+});
+
+// The release before did not note in the checkpoint that a transfer keeps its details up. The migration and the worker do the rest.
+const recovery=resolve(__dirname,'../migrations/peer-sync/4601_peer_sync_detail_recovery.sql');
+test('YouTrack: after the upgrade the time of an unchanged issue gets its work item type, and an edit made in Taskcup stays',
+  async t=>{
+    const source=warehouse(),task=source.issues[1]!;
+    source.workItems.set(task.id,[workItem('140-1',90,day(4),'Пересчёт'),workItem('140-2',30,day(4),'Сверка')]);
+    const f=await youtrackTransfer(t,source),db=f.db.pool;
+    await response(await f.start(),200);
+    const {site_id:site}=await f.idle();
+    const logged=async()=>(await db.query<{id:string;comment:string}>(`SELECT w.id,w.comment FROM peer_sync_bindings b JOIN peer_sync_items r ON r.binding_id=b.id
+      JOIN worklog_entries w ON w.id=r.local_id WHERE b.site_id=$1 AND r.kind='worklog' ORDER BY r.remote_id`,[site])).rows;
+    const before=await logged();
+    assert.deepEqual(before.map(row=>row.comment),['Пересчёт','Сверка']);
+    await db.query("UPDATE worklog_entries SET comment='Исправлено в Taskcup',updated_at=clock_timestamp() WHERE id=$1",[before[1]!.id]);
+    source.workItems.set(task.id,[workItem('140-1',90,day(4),'Пересчёт','Инвентаризация'),workItem('140-2',30,day(4),'Сверка','Testing')]);
+    await db.query(await readFile(recovery,'utf8')+"UPDATE peer_project_passes SET checkpoint=checkpoint-'details',ready_at=clock_timestamp();");
+    const after=await until(async()=>{
+      const rows=await logged();
+      return rows[0]!.comment==='Пересчёт'?undefined:rows;
+    },'the upgrade must bring the type of the logged time',60_000);
+    assert.deepEqual(after,[{id:before[0]!.id,comment:'Инвентаризация\nПересчёт'},{id:before[1]!.id,comment:'Исправлено в Taskcup'}]);
+  });
+
+test('YouTrack: the report names a field whose values may continue past one answer',async t=>{
+  const source=warehouse();
+  source.issues[2]=youtrackIssue(3,{fields:{state:states.open,type:types.bug,fix:Array.from({length:60},(_,n)=>({id:'133-'+(100+n),name:'2026.'+n,$type:'VersionBundleElement'}))}});
+  const f=await youtrackTransfer(t,source);
+  assert.ok((await f.preview()).problems.some(problem=>problem.reason==='unmapped'));
+  await response(await f.start(),200);
+  await f.idle();
+  const {rows}=await f.db.pool.query<{codes:string[]}>(`SELECT r.warning_codes AS codes FROM peer_project_reports r JOIN peer_project_passes p ON p.site_id=r.site_id
+    WHERE p.source_site_id=$1 AND r.remote_id=$2 AND r.reason='unmapped'`,[f.site.id,source.issues[2]!.id]);
+  assert.deepEqual(rows,[{codes:['field:58-5:incomplete']}]);
+});
+
 const builtInFields=['State','Type','Priority','Assignee','Due Date','Fix versions','Affected versions','Subsystem'];
 // Names and dates that only a reader of private fields may know.
-const privateValues=/In Progress|Fixed|Epic|Bug|Major|Секретный Исполнитель|investigator|2025-01-20|2025\.1|Stock|69-2|67-10|67-2|133-19|95-1/u;
+const privateValues=/In Progress|Fixed|Epic|Bug|Major|Секретный Исполнитель|investigator|2025-01-20|2025\.1|Stock|(?<![\w-])(?:69-2|67-10|67-2|133-19|95-1)(?![\w-])/u;
 
 function privateWarehouse() {
   const investigator={...people.oleg,id:'1-9',login:'investigator',fullName:'Секретный Исполнитель'};
@@ -324,6 +376,30 @@ test('YouTrack: private built-in fields reach no issue, history, preview or repo
   assert.doesNotMatch(JSON.stringify(report),privateValues);
   assert.deepEqual(report.items.map(item=>[item.issueKey,item.reason,item.warnings]),[
     ['WH-1','private-field',['status','type','priority','dueDate']],['WH-2','private-field',['status','type','priority','dueDate']]]);
+});
+
+test('YouTrack: the report says that tags were left out and which board could not be checked, without naming a tag',async t=>{
+  const task=youtrackIssue(1,{tags:['stock']});
+  task.tags.push({...task.tags[0]!,id:'6-9',name:'Watch this supplier',readSharingSettings:{permittedGroups:[],permittedUsers:[]}} as never);
+  const others=many(42,n=>({id:'0-'+(100+n),shortName:'X'+n,name:'Project '+n,$type:'Project'}));
+  const foreign=many(42,n=>({...youtrackIssue(n+10),project:{...project,id:'0-101'}}));
+  const source={...plain([task,...foreign]),boards:[{id:'108-9',name:'Shared planning',projects:others,sprints:[{...sprint,issues:foreign.map(row=>row.id)}]}]};
+  const f=await youtrackTransfer(t,source);
+  const preview=await f.preview();
+  assert.deepEqual(preview.problems.filter(row=>['private-field','unread-source'].includes(row.reason)).map(row=>row.reason).sort(),['private-field','unread-source']);
+  const started=await response<ProjectSyncStatus>(await f.start(),200);
+  await f.idle();
+  const {rows}=await f.db.pool.query<{labels:string[]}>('SELECT labels FROM issues WHERE project_id=$1',[started.pass!.projectId]);
+  assert.deepEqual(rows,[{labels:['stock']}]);
+  const read=async()=>(await response<ProjectSyncReportPage>(await f.request(f.admin,f.action+'/report?'+new URLSearchParams({remoteProject:project.id})),200)).items
+    .flatMap(({reason,warnings,values})=>['private-field','unread-source'].includes(reason)?[[reason,values??warnings]]:[]);
+  assert.deepEqual(await read(),[['private-field',['labels']],['unread-source',['Shared planning']]]);
+  const {rows:[leaks]}=await f.db.pool.query(`SELECT (SELECT count(*)::int FROM issues i WHERE to_jsonb(i)::text ~ 'supplier')
+    +(SELECT count(*)::int FROM peer_project_issue_versions v WHERE to_jsonb(v)::text ~ 'supplier')+(SELECT count(*)::int FROM issue_history h WHERE to_jsonb(h)::text ~ 'supplier') AS count`);
+  assert.equal(leaks.count,0);
+  source.boards=[];
+  await f.db.pool.query('UPDATE peer_project_passes SET ready_at=clock_timestamp(),next_snapshot_at=now() WHERE source_site_id=$1',[f.site.id]);
+  await until(async()=>(await read()).length===1 || undefined,'the gap stays after it is gone',15_000);
 });
 
 test('https://www.jetbrains.com/help/youtrack/devportal/api-entity-Issue.html: text written in YouTrack Wiki is not read as Markdown',async t=>{

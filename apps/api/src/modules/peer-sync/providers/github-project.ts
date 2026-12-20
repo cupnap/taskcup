@@ -35,7 +35,7 @@ export async function connectGitHubProjectSource(store:PeerSyncStore,site:SyncSi
   const client=new GitHubClient(store,site,credential.token,signal);
   return {
     capabilities:{changes:'cursor',webhooks:false,writeBack:'source',writableFields:githubWritableFields,issueParticipants:true,
-      environment:['statuses','types','versions','fields']},
+      environment:['statuses','types','versions','fields','sprints']},
     accessUnmarked:async()=>true,
     environment:project=>githubEnvironment(client,project),
     projects:cursor=>repositories(client,cursor),

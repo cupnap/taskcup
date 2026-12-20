@@ -31,7 +31,9 @@ import {
   type TransitionSubject,
 } from '../issues';
 
+import {closedFields} from '../customfields';
 import {hasScreenValue} from '../screens';
+import {asksForFields, closedFieldsError, issueHeldFields, noHeldFields, withoutClosedInput} from './closed-rules';
 import {reusableTransitionScreens} from './screens';
 import {PluginWorkflowRules} from './plugin-rules';
 
@@ -73,6 +75,12 @@ export async function readScheme(
   return state;
 }
 
+// The published scheme as the issues of the project follow it. Its editors read the whole one.
+async function readRules(client: IssueConnection, projectId: string, lock: 'share' | 'none') {
+  const {live} = await readScheme(client, projectId, lock);
+  return {config: asksForFields(live) ? withoutClosedInput(live, await closedFields(client, projectId)) : live};
+}
+
 @Injectable()
 export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleDestroy {
   private release?: () => void;
@@ -103,8 +111,7 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
     issue: Current, statusId: string, actor: Actor, fields: IssuePatch, client: IssueConnection,
     options?: {includeHidden?: boolean},
   ) {
-    const {live} = await readScheme(client, issue.projectId, 'none');
-    const edges = selectWorkflow(live, issue.typeId).transitions.filter(edge =>
+    const edges = selectWorkflow((await readScheme(client, issue.projectId, 'none')).live, issue.typeId).transitions.filter(edge =>
       edge.to === statusId && (edge.from === null || edge.from === issue.statusId) &&
       (options?.includeHidden || !edge.conditions?.some(rule => rule.kind === 'hidden')) &&
       edge.validators?.some(rule => rule.kind === 'regex'));
@@ -225,8 +232,7 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
 
   // Mapping into a status of the target workflow may not bypass the rules of the edges that reach it.
   async mappingHasRules(projectId: string, typeId: string, statusId: string, client: IssueConnection) {
-    const {live} = await readScheme(client, projectId, 'share');
-    return selectWorkflow(live, typeId).transitions.some(edge => edge.to === statusId &&
+    return selectWorkflow((await readScheme(client, projectId, 'share')).live, typeId).transitions.some(edge => edge.to === statusId &&
       !!(edge.conditions?.length || edge.validators?.length || edge.postFunctions?.length));
   }
 
@@ -261,8 +267,9 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
     client: IssueConnection,
     destination?: TransitionStatus,
     {includeHidden = false, readIssue}: TransitionOptions = {},
+    refused?: (to: string, field: string) => void,
   ) {
-    const config = (await readScheme(client, issue.projectId, destination ? 'share' : 'none')).live;
+    const {config} = await readRules(client, issue.projectId, destination ? 'share' : 'none');
     if (
       destination &&
       config.statuses.find((status) => status.id === destination.id)?.category !== destination.category
@@ -294,7 +301,8 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
     const allowed: WorkflowEdge[] = [];
     for (const edge of valid) {
       if (!await this.propertyAllows(edge, 'issue.transition', actor, current, client)) continue;
-      if (!await workflowConditionsAllow(edge, current, actor, this.access, client, values, {lock: !!destination, includeHidden})) continue;
+      if (!await workflowConditionsAllow(edge, current, actor, this.access, client, values,
+        {lock: !!destination, includeHidden, refused: field => refused?.(edge.to, field)})) continue;
       allowed.push(edge);
     }
     return allowed;
@@ -375,6 +383,17 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
       throw new ApiError(409, 'WORKFLOW_SUBTASKS_OPEN', 'Complete the subtasks before this transition');
   }
 
+  // A person sees no transition that a condition forbids. The attempt tells when the condition is over a field that waits for an administrator.
+  async closedRefusal(issue: TransitionSubject | Current, statusIds: readonly string[], actor: Actor, client: IssueConnection,
+    options?: TransitionOptions) {
+    const held = await issueHeldFields(client, issue);
+    if (!held.size) return;
+    const fields = new Set<string>();
+    await this.choices(issue, actor, client, undefined, options, (to, field) => { if (statusIds.includes(to)) fields.add(field); });
+    const waiting = [...fields].flatMap(id => held.get(id) ?? []);
+    return waiting.length ? closedFieldsError(this.access, client, actor, issue.projectId, 409, waiting) : undefined;
+  }
+
   async authorize(
     issue: Current,
     destination: IssueTransition,
@@ -385,7 +404,8 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
     tx?: Transaction,
   ): Promise<IssueChange[] | TransitionAuthorization | undefined> {
     const edge = (await this.choices(issue, actor, client, destination, options)).find((e) => e.to === destination.id);
-    if (!edge) throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'Transition is no longer available');
+    if (!edge) throw await this.closedRefusal(issue, [destination.id], actor, client, options)
+      ?? new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'Transition is no longer available');
     return this.applyEdge(edge, destination, issue, actor, fields, client, tx);
   }
 
@@ -395,8 +415,8 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
       AND (CASE state WHEN 'approved' THEN approved_status_id WHEN 'declined' THEN declined_status_id END)=$5`,
     [proof, issue.projectId, issue.id, issue.statusId, destination.id]);
     if (!rowCount) throw new ApiError(409, 'ISSUE_TRANSITION_UNAVAILABLE', 'Approval outcome is unavailable');
-    const {live} = await readScheme(client, issue.projectId, 'share');
-    const flow = selectWorkflow(live, issue.typeId);
+    const {config} = await readRules(client, issue.projectId, 'share');
+    const flow = selectWorkflow(config, issue.typeId);
     const step = flow.approvals?.find(value => value.statusId === issue.statusId);
     const edge = flow.transitions.find(value => value.to === destination.id && (value.from === null || value.from === issue.statusId));
     if (!step || !edge || (step.approvedStatusId !== destination.id && step.declinedStatusId !== destination.id))
@@ -419,7 +439,8 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
       }
     }
     await this.validate(edge, destination, issue, fields, actor, client);
-    await validateWorkflowRules(edge, issue, actor, fields, this.access, client);
+    const held = edge.requiredFields?.length || edge.validators?.length || edge.postFunctions?.length ? await issueHeldFields(client, issue) : noHeldFields;
+    await validateWorkflowRules(edge, issue, actor, fields, this.access, client, held);
     for (const guard of workflowTransitionGuards(this.access)) {
       const context = {issue, destination, actor, client};
       if (guard.available && !await guard.available(context))
@@ -431,7 +452,7 @@ export class WorkflowPolicy implements TransitionPolicy, OnModuleInit, OnModuleD
       await this.appRules.before(tx, issue, actor, edge, fields);
       await this.appRules.after(tx, issue, actor, edge);
     }
-    const after = workflowPostFunctions(edge.postFunctions, issue, destination, actor, this.access);
+    const after = workflowPostFunctions(edge.postFunctions, issue, destination, actor, this.access, held);
     const submitted = fields?.resolutionId;
     if (submitted !== undefined && !destination.screen?.fields.includes('resolutionId'))
       throw new ApiError(400, 'INVALID_INPUT', 'Resolution can only be set on a configured transition screen');

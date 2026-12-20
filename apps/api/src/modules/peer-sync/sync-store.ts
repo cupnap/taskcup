@@ -1,3 +1,4 @@
+import {wakeRecovery} from './project-detail-queue';
 import {Inject,Injectable} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
 import type {Actor,PeerSite,PeerSyncBinding,PeerSyncBindingInput,PeerSyncConfig,PeerSyncConfigInput,PeerSyncCredential,PeerSyncState} from '@taskcup/shared';
@@ -181,6 +182,17 @@ export class PeerSyncStore {
           AND EXISTS(SELECT FROM issue_types t WHERE t.project_id=$1 AND t.available AND customfield_visible(d,t.project_id,t.id))`,
       [projectId,custom])).rowCount!==custom.length) throw notFound();
       if (!previous && !input.credential) throw new ApiError(400,'INVALID_INPUT','Choose an authentication method');
+      if (previous && input.credential?.kind==='token' && !site.provider.startsWith('jira-')) {
+        const old=await this.credentials(client,siteId);
+        if (old?.kind!=='token' || old.token!==input.credential.token) {
+          await client.query(`INSERT INTO peer_project_recovery_limits AS l(source_site_id,next_at,generation) VALUES($1,'-infinity',1)
+            ON CONFLICT(source_site_id) DO UPDATE SET next_at=excluded.next_at,pace=1,generation=l.generation+1`,[siteId]);
+          await wakeRecovery(client,siteId,true);
+          await client.query(`WITH cleared AS (DELETE FROM peer_project_source_cooldowns WHERE source_site_id=$1 RETURNING source_site_id)
+            UPDATE peer_project_passes SET ready_at=statement_timestamp() WHERE source_site_id IN (SELECT source_site_id FROM cleared)
+              AND state='running'`,[siteId]);
+        }
+      }
       if (input.credential) await this.setCredential(tx,site,actor,input.credential);
       const authentication=input.credential?.kind??previous!.authentication;
       const authorization=input.credential

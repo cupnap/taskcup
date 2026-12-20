@@ -1,12 +1,13 @@
 import {z} from 'zod';
 import {SourceFailure,type SourceCheckpoint,type SourceIssue,type SourceIssuePage,type SourcePerson,type SourceProject,type SourceRenderContext} from '../project-source';
 import {type AsanaClient,asanaRecords,gid} from './asana-http';
-import {descendants,leavingSubtasks,readPlacedTask,renderTask,taskFields,taskPeople,withEmbeddedMedia,type Placement} from './asana-tasks';
+import {descendants,leavingSubtasks,readPlacedTask,renderTask,taskFields,taskPeople,taskPlacer,withEmbeddedMedia,type Placement} from './asana-tasks';
 import {read} from './source-http';
 
 type Context=SourceRenderContext & {baseUrl:string};
 const rootPageSize=25;
 const changeBatch=25;
+const listedTask=z.object({gid,parent:z.object({gid}).nullish(),num_subtasks:z.number().nullish()});
 const token=z.string().min(1).max(4096);
 const scanCursor=z.object({kind:z.literal('scan'),project:gid,sync:token,offset:token.nullable()}).strict();
 const time=z.string().datetime({offset:true});
@@ -45,20 +46,25 @@ export async function startToken(client:AsanaClient,project:SourceProject) {
   return watermark(events.sync,events.served);
 }
 
-// Tasks listed for the project are roots; their subtasks outside the project come with them.
+// The project lists its tasks, including the subtasks added to it on their own; other subtasks come with their parent.
 async function projectTasks(client:AsanaClient,project:SourceProject,rows:unknown[],context:Context) {
-  const raw=new Map<string,unknown>(),places=new Map<string,Placement>();
-  const roots=asanaRecords(rows,value=>{
-    const issue=renderTask(value,project,{root:null},context);
-    raw.set(issue.id,value);
-    places.set(issue.id,{root:null});
-    return {issue,subtasks:read(z.object({num_subtasks:z.number().optional()}),value).num_subtasks??0};
+  const raw=new Map<string,unknown>(),places=new Map<string,Placement>(),placeTask=taskPlacer(client,project,rows);
+  for (const value of rows) {
+    const listed=listedTask.safeParse(value);
+    if (listed.success && listed.data.parent) places.set(listed.data.gid,await placeTask(value)??{root:null});
+  }
+  const listed=asanaRecords(rows,value=>{
+    const {gid:id,num_subtasks:subtasks}=read(listedTask,value),place=places.get(id)??{root:null};
+    const issue=renderTask(value,project,place,context);
+    raw.set(id,value);
+    places.set(id,place);
+    return {issue,place,subtasks:subtasks??0};
   });
-  const items:SourceIssue[]=[],problems=[...roots.problems];
-  for (const {issue,subtasks} of roots.items) {
+  const items:SourceIssue[]=[],problems=[...listed.problems];
+  for (const {issue,place,subtasks} of listed.items) {
     items.push(issue);
     if (!subtasks) continue;
-    const children=await descendants(client,project,issue.id,context,raw,places);
+    const children=await descendants(client,project,issue.id,place,context,raw,places);
     items.push(...children.items);
     problems.push(...children.problems);
   }
@@ -128,10 +134,10 @@ export async function asanaChanges(client:AsanaClient,project:SourceProject,curs
       expand:[...touched].filter(([,arrived])=>arrived).map(([id])=>id),more:events.more};
   }
   const batch=state.pending.slice(0,changeBatch),rest=state.pending.slice(changeBatch);
-  const raw=new Map<string,unknown>(),places=new Map<string,Placement>();
+  const raw=new Map<string,unknown>(),places=new Map<string,Placement>(),placeTask=taskPlacer(client,project);
   const items:SourceIssue[]=[],problems:{id:string;reason:string}[]=[];
   for (const id of batch) {
-    const found=await readPlacedTask(client,project,id,context);
+    const found=await readPlacedTask(client,project,id,context,placeTask);
     items.push(found.issue);
     if (!found.place) {
       if (found.raw!==undefined) items.push(...await leavingSubtasks(client,project,id));
@@ -139,8 +145,8 @@ export async function asanaChanges(client:AsanaClient,project:SourceProject,curs
     }
     raw.set(id,found.raw);
     places.set(id,found.place);
-    if (found.place.root===null && state.expand.includes(id)) {
-      const children=await descendants(client,project,id,context,raw,places);
+    if (state.expand.includes(id)) {
+      const children=await descendants(client,project,id,found.place,context,raw,places);
       items.push(...children.items);
       problems.push(...children.problems);
     }

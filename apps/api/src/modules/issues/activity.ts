@@ -130,7 +130,7 @@ const historyRows = (issue: string, readableSnapshot: string, keys: string, atta
     AND (h.field NOT LIKE 'customFields.%' OR NOT EXISTS (
       SELECT FROM customfield_definitions d WHERE d.id=CASE WHEN pg_input_is_valid(substr(h.field,14),'uuid')
         THEN substr(h.field,14)::uuid END AND NOT customfield_visible(d,i.project_id,i.type_id)
-    ))
+    ) AND NOT customfield_closed(substr(h.field,14),i.project_id))
     AND (h.field NOT LIKE 'customFields%' OR
       ${customHistoryValue('old_value')} IS DISTINCT FROM to_jsonb('[]'::text) OR
       ${customHistoryValue('new_value')} IS DISTINCT FROM to_jsonb('[]'::text))

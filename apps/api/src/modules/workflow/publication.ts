@@ -15,10 +15,12 @@ import {
 } from '@taskcup/shared';
 import {AccessService, ApiError, Database, parse, type Transaction} from '../../core';
 import {assertWorkflowNotMigrating, lockIssueConfiguration, lockProjectIssueConfiguration} from '../../core/issue-configuration';
+import {forgetUnconfirmedRules} from '../customfields';
 import {migrateIssueStatuses, type IssueConnection, type StatusPlacement} from '../issues';
 import {readScheme, selectWorkflow} from './policy';
 import {requireWorkflowRuleConfigurationGrants, validateWorkflowRuleReferences, workflowEdgeFields} from './rule-references';
 import {isCustomRuleField} from './rule-values';
+import {workflowCustomFields} from './scheme-mapping';
 import {validateWorkflowScreens} from './screens';
 import {bindWorkflowPluginRules} from './plugin-rules';
 import {approvalFieldIds, validateApprovalSources, validateProjectApprovalCapacity} from './approval-sources';
@@ -47,6 +49,10 @@ export async function liveWorkflowRevision(client: IssueConnection, projectId: s
   if (!row) throw new ApiError(404, 'NOT_FOUND', 'Workflow scheme not found');
   return row.revision;
 }
+
+// A field its source closed stays in the rules it is in. They pass it over until it returns.
+const usable = (type: string) => `(customfield_visible(d,$2,${type})
+  OR EXISTS (SELECT FROM customfield_withdrawals w WHERE w.project_id=$2 AND w.field_id=d.id AND w.hidden))`;
 
 export async function validateWorkflowReferences(client: IssueConnection, project: string, scheme: WorkflowScheme, projected = false) {
   const {rows: types} = await client.query<{id: string}>('SELECT id FROM issue_types WHERE project_id=$1 AND available', [
@@ -113,8 +119,8 @@ export async function validateWorkflowReferences(client: IssueConnection, projec
              )
          )))
        )
-       AND (cardinality($3::uuid[])>0 OR customfield_visible(d,$2,NULL))
-       AND NOT EXISTS (SELECT FROM unnest($3::uuid[]) type_id WHERE NOT customfield_visible(d,$2,type_id))`,
+       AND (cardinality($3::uuid[])>0 OR ${usable('NULL')})
+       AND NOT EXISTS (SELECT FROM unnest($3::uuid[]) type_id WHERE NOT ${usable('type_id')})`,
       [refs, project, applicable],
     );
     if (matched !== refs.length)
@@ -378,6 +384,7 @@ export class WorkflowPublication {
         'UPDATE workflow_schemes SET version=version+1,live=$2,draft=NULL WHERE project_id=$1 RETURNING version,live,draft',
         [projectId, next],
       );
+      await forgetUnconfirmedRules(client, projectId, workflowCustomFields(next));
       await schedulePublishedApprovals(tx, actor.id, projectId, state.live, next, updated!.version, moved, options.publishEvent !== false);
       await permissions.confirm();
       return localizedState(updated!, actor.language);

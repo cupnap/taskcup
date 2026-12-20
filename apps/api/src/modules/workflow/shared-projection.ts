@@ -1,8 +1,9 @@
 import {randomUUID} from 'node:crypto';
-import type {SharedWorkflowImpact, WorkflowCondition, WorkflowScheme, WorkflowState, WorkflowValidator} from '@taskcup/shared';
+import type {SharedWorkflowImpact, WorkflowScheme, WorkflowState} from '@taskcup/shared';
 import {ApiError} from '../../core';
 import type {IssueConnection, StatusPlacement} from '../issues';
 import {selectWorkflow} from './policy';
+import {mapWorkflowStatuses} from './scheme-mapping';
 
 type TypeBinding = {id: string; catalogueId: string; name: string; available: boolean};
 export type WorkflowTransfer = {projectId: string; placements: StatusPlacement[]};
@@ -62,29 +63,7 @@ function statusBindings(current: ProjectWorkflow, next: WorkflowScheme, sameSche
 }
 
 export function projectWorkflowDefinition(scheme: WorkflowScheme, types: TypeBinding[], projectStatusIds: Record<string, string>) {
-  const local = (id: string) => projectStatusIds[id]!;
-  function condition(rule: WorkflowCondition): WorkflowCondition {
-    if (rule.kind === 'previous-status') return {...rule, statusId: local(rule.statusId)};
-    if (rule.kind === 'subtasks-in-status') return {...rule, statusIds: rule.statusIds.map(local)};
-    return rule;
-  }
-  function validator(rule: WorkflowValidator): WorkflowValidator {
-    return rule.kind === 'previous-status' ? {...rule, statusId: local(rule.statusId)} : rule;
-  }
-  return {
-    statuses: scheme.statuses.map(status => ({...status, id: local(status.id)})),
-    workflows: projectWorkflowTypes(scheme, types).map(flow => ({
-      ...flow, initialStatusId: local(flow.initialStatusId), statusIds: flow.statusIds.map(local),
-      transitions: flow.transitions.map(edge => ({
-        ...edge, from: edge.from === null ? null : local(edge.from), to: local(edge.to),
-        ...(edge.conditions && {conditions: edge.conditions.map(condition)}),
-        ...(edge.validators && {validators: edge.validators.map(validator)}),
-      })),
-      ...(flow.approvals && {approvals: flow.approvals.map(step => ({
-        ...step, statusId: local(step.statusId), approvedStatusId: local(step.approvedStatusId), declinedStatusId: local(step.declinedStatusId),
-      }))}),
-    })),
-  } satisfies WorkflowScheme;
+  return mapWorkflowStatuses({...scheme, workflows: projectWorkflowTypes(scheme, types)}, id => projectStatusIds[id]!);
 }
 
 export async function projectWorkflowPlan(

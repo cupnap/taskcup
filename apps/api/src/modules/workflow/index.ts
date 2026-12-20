@@ -24,7 +24,9 @@ import {SharedWorkflowPublication} from './shared-publication';
 import {SharedWorkflowWorker} from './shared-worker';
 import './approval-query';
 export {liveWorkflowRevision, validateWorkflowReferences} from './publication';
+export {validatePresetApprovers} from './approval-storage';
 export {readScheme, selectWorkflow} from './policy';
+export {mapWorkflowFields, mapWorkflowStatuses, workflowCustomFields} from './scheme-mapping';
 export {projectWorkflowDefinition, workflowTypeBindings} from './shared-projection';
 
 const empty = z.object({}).strict();

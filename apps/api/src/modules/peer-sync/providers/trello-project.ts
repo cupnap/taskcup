@@ -14,7 +14,7 @@ export async function connectTrelloProjectSource(store:PeerSyncStore,site:SyncSi
   const client=TrelloClient.connect(store,site,credential,signal);
   return {
     capabilities:{changes:'rescan',webhooks:false,writeBack:'source',writableFields:trelloWritableFields,issueParticipants:true,
-      environment:['statuses','types']},
+      environment:['statuses','types','fields']},
     accessUnmarked:async()=>true,
     environment:project=>trelloEnvironment(client,project),
     projects:()=>trelloBoards(client),

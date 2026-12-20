@@ -1,34 +1,15 @@
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
-import {test,type TestContext} from 'node:test';
+import {test} from 'node:test';
 import {text as readText} from 'node:stream/consumers';
 import type {ProjectSyncPreview} from '@taskcup/shared';
-import {PeerSyncStore,type SyncSite} from '../src/modules/peer-sync/sync-store';
-import {connectAzureDevOpsProjectSource} from '../src/modules/peer-sync/providers/azure-devops-project';
-import {AzureDevOpsClient} from '../src/modules/peer-sync/providers/azure-devops-http';
 import {azureProjectKey} from '../src/modules/peer-sync/providers/azure-devops-projects';
-import {SourceFailure,type SourceIssue} from '../src/modules/peer-sync/project-source';
-import {issueFixture,response} from './issues-fixture';
-import {until,withWebhookEnv} from './fixtures/webhooks';
-import {attachmentId,azureDevOpsFixture,azureProject,fileBytes,jamal,polina,token,workItemRow} from './fixtures/project-source-azure-devops';
+import {SourceFailure} from '../src/modules/peer-sync/project-source';
+import {response} from './issues-fixture';
+import {until} from './fixtures/webhooks';
+import {available,connectedSite,directSource,project,start} from './fixtures/azure-devops-transfer';
+import {attachmentId,azureProject,fileBytes,jamal,polina,token,workItemRow} from './fixtures/project-source-azure-devops';
 
 const docs='https://learn.microsoft.com/en-us/rest/api/azure/devops/';
-const project={id:azureProject.id,key:'FF',name:azureProject.name};
-const start={page:null,watermark:null};
-
-async function directSource(t:TestContext) {
-  withWebhookEnv(t);
-  const local=await issueFixture(t);
-  const fixture=await azureDevOpsFixture(t);
-  const site:SyncSite={id:randomUUID(),projectId:local.main.id,provider:'azure-devops',baseUrl:fixture.base,version:1,available:true,oauthPeerId:null};
-  const source=await connectAzureDevOpsProjectSource(local.app.get(PeerSyncStore),site,{kind:'token',token},new AbortController().signal);
-  return {source,...fixture};
-}
-
-function available(issue:SourceIssue|undefined) {
-  if (issue?.availability!=='available') throw Error('expected an available work item');
-  return issue;
-}
 
 test('Azure DevOps project names become stable Taskcup keys',()=>{
   assert.equal(azureProjectKey({id:azureProject.id,name:'Fabrikam Fiber'}),'FF');
@@ -50,7 +31,8 @@ test(docs+'wit/wiql and wit/work-items read work items with hierarchy, links, ta
   assert.deepEqual(environment.fields?.map(field=>[field.id,field.kind,field.service]),
     [['Microsoft.VSTS.Scheduling.Effort','number','estimate'],['Custom.Customer','text',undefined]]);
   assert.deepEqual(environment.components,[{id:'126391',name:'Web'}]);
-  assert.deepEqual(environment.sprints?.map(sprint=>[sprint.id,sprint.name,sprint.state]),[['126392','Sprint 1','closed']]);
+  assert.deepEqual(environment.sprints?.map(sprint=>[sprint.id,sprint.name,sprint.state,sprint.completeDate]),
+    [['126392','Sprint 1','closed','2025-01-24T23:59:59.999Z'],['126393','Backlog','future',undefined]]);
   const page=await source.issues(project,start,{projectKey:project.key,environment});
   assert.deepEqual(page.items.map(issue=>issue.key),['FF-101','FF-102','FF-103'],'a work item of another project is not read');
   assert.equal(page.next,null);
@@ -65,7 +47,7 @@ test(docs+'wit/wiql and wit/work-items read work items with hierarchy, links, ta
   assert.deepEqual([issue!.comments,issue!.attachments,issue!.worklogs],[2,1,0]);
   assert.deepEqual(issue!.author,{id:jamal.id,name:jamal.displayName,active:true,email:jamal.uniqueName});
   assert.deepEqual(issue!.assignee,{id:polina.id,name:polina.displayName,active:true,email:polina.uniqueName});
-  assert.deepEqual(issue!.links,[{type:{id:'System.LinkTypes.Related',name:'Related'},inward:false,other:{id:'103',key:'FF-103'}}]);
+  assert.deepEqual(issue!.links,[{type:{id:'System.LinkTypes.Related',name:'relates'},inward:false,other:{id:'103',key:'FF-103'}}]);
   assert.deepEqual(issue!.environment?.components,['126391']);
   assert.deepEqual(issue!.environment?.sprints,['126392']);
   assert.equal(issue!.environment?.fields?.['Custom.Customer'],'Contoso');
@@ -167,21 +149,6 @@ test(docs+'core/projects reports a rejected personal access token as missing aut
   state.status=403;
   await assert.rejects(source.environment!(project),(error:unknown)=>error instanceof SourceFailure && error.reason==='unavailable');
 });
-
-async function connectedSite(t:TestContext) {
-  withWebhookEnv(t);
-  const fixture=await azureDevOpsFixture(t);
-  const connect=AzureDevOpsClient.connect.bind(AzureDevOpsClient);
-  t.mock.method(AzureDevOpsClient,'connect',(...args:Parameters<typeof AzureDevOpsClient.connect>)=>
-    connect(args[0],{...args[1],baseUrl:fixture.base},args[2],args[3]));
-  const f=await issueFixture(t);
-  await f.db.pool.query('UPDATE users SET sysadmin=true WHERE id=$1',[f.admin.id]);
-  const sites='/projects/'+f.main.id+'/peer-sites';
-  const site=await response<{id:string}>(await f.request(f.admin,sites,'POST',
-    {provider:'azure-devops',name:'Fabrikam',baseUrl:'https://dev.azure.com/fabrikam'}),201);
-  const path=sites+'/'+site.id;
-  return {...f,...fixture,site,path,action:path+'/project-sync',selection:{remoteProject:azureProject.id}};
-}
 
 test('Azure DevOps sites accept a personal access token and refuse issue pairing',async t=>{
   const f=await connectedSite(t);

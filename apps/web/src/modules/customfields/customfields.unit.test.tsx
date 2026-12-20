@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { CustomFieldDefinition, Issue } from '@taskcup/shared';
 import { features } from '../../registry';
 import { issueColumns, issueCreateFields } from '../issues/extensions';
 import type { IssueFieldExtension } from '../issues/Fields';
 import { usePages } from '../../ui/hooks';
+import { FieldDecision } from './closed-field';
+import { ProjectFields } from './management';
 
 vi.mock('../../ui/hooks', async (load) => ({
   ...await load<typeof import('../../ui/hooks')>(), usePages: vi.fn(),
@@ -105,4 +108,26 @@ it('renders project textarea fields as rich text by default and uses a plain tex
   form.append('customField.notes', JSON.stringify(document));
   const read = issueCreateFields.find((item) => item.id === 'customFields')!.read;
   expect(read(form)).toEqual({notes: document});
+});
+
+it('marks a field the source closed and offers to show it again only once no connection manages it',() => {
+  const render = (extra: Partial<CustomFieldDefinition>) => {
+    vi.mocked(usePages).mockImplementation(path => ({
+      items: path === '/projects/p/custom-fields?manage=true' ? [{...field,...extra}] : [], hasMore:false, busy:false, loaded:true, more:vi.fn(), error:undefined,
+    }));
+    const project = {id:'p',name:'Склад',actions:['customfields.manage']};
+    return renderToStaticMarkup(<MemoryRouter><Routes><Route element={<Outlet context={{project}}/>}><Route path="*" element={<ProjectFields/>}/></Route></Routes></MemoryRouter>);
+  };
+  const mark = 'Скрыто: источник закрыл это поле', button = 'Снова показать поле «Масса груза, кг»';
+  expect([render({}).includes(mark),render({}).includes(button)]).toEqual([false,false]);
+  expect([render({sourceClosed:{canShow:false}}).includes(mark),render({sourceClosed:{canShow:false}}).includes(button)]).toEqual([true,false]);
+  expect([render({sourceClosed:{canShow:true}}).includes(mark),render({sourceClosed:{canShow:true}}).includes(button)]).toEqual([true,true]);
+  const waiting = 'Правила процесса по этому полю ждут подтверждения', confirm = 'Подтвердить правила по полю «Масса груза, кг»';
+  expect([render({}).includes(waiting),render({}).includes(confirm)]).toEqual([false,false]);
+  expect([render({rulesUnconfirmed:true}).includes(waiting),render({rulesUnconfirmed:true}).includes(confirm)]).toEqual([true,true]);
+  expect(render({rulesUnconfirmed:true,sourceClosed:{canShow:true}})).not.toContain(confirm);
+  const dialog = (kind: 'show-again'|'confirm-rules') => renderToStaticMarkup(
+    <FieldDecision kind={kind} path="/projects/p/custom-fields" field={field} close={() => undefined} done={() => undefined}/>);
+  expect(dialog('show-again')).toContain('увидят все участники проекта');
+  expect(dialog('confirm-rules')).toContain('будут проверять поле этого проекта');
 });

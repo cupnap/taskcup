@@ -3,8 +3,12 @@ import type { MessageKey } from '../i18n';
 import type { Page } from '@taskcup/shared';
 import { get, page, RequestError } from '../client';
 
-export const codeOf = (error: unknown) =>
-  error instanceof RequestError ? error.code : 'UNKNOWN';
+// The server names the hidden fields to an administrator, and the message shows them.
+export function codeOf(error: unknown) {
+  if (!(error instanceof RequestError)) return 'UNKNOWN';
+  const {closedFields} = (error.details ?? {}) as {closedFields?: string[]};
+  return error.code === 'WORKFLOW_FIELD_CLOSED' && closedFields ? error.code + ':' + closedFields.join(', ') : error.code;
+}
 
 type ReadResult<T> = {data: T} | {error: string};
 export const SnapshotReads = createContext<{

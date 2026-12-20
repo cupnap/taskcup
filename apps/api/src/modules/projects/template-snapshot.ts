@@ -2,7 +2,10 @@ import {randomUUID} from 'node:crypto';
 import {defaultProjectName, idSchema, type Board, type IssueStatusCategory, type Project, type ScreenLayout, type WorkflowScheme} from '@taskcup/shared';
 import type {PoolClient} from 'pg';
 import {ApiError, type Transaction} from '../../core';
-import {projectWorkflowDefinition, validateWorkflowReferences, WorkflowPublication, workflowTypeBindings} from '../workflow';
+import {closedFields} from '../customfields';
+import {
+  mapWorkflowFields, projectWorkflowDefinition, validateWorkflowReferences, workflowCustomFields, WorkflowPublication, workflowTypeBindings,
+} from '../workflow';
 
 type Connection = Pick<PoolClient,'query'>;
 type TypeSelection = {typeIds:string[]; defaultTypeId:string};
@@ -23,6 +26,7 @@ type Description = {typeId:string; description:string};
 export type TemplateSnapshot = TypeSelection & PrioritySelection & {
   localTypes:WorkType[]; workflow:WorkflowScheme; fields:LocalField[]; layouts:Layout[]; descriptions:Description[];
   board:TemplateBoard; features:NonNullable<Project['features']>; assignLead:boolean;
+  closedFields?:string[];
 };
 const shareConflict = () => new ApiError(409,'CONFLICT','Project configuration references data scoped to another project');
 const referencesPeople = new Set(['user','users','group','groups','project','version','versions']);
@@ -51,15 +55,18 @@ export async function snapshot(client:Connection, projectId:string, workflow:Wor
   const config = await selection(client,projectId);
   const {rows:localTypes} = await client.query<WorkType>(`SELECT c.id,c.name,c.description,c.icon,c.position,c.level,
     c.hierarchy_override AS "hierarchyOverride" FROM issue_type_catalogue c WHERE c.team_project_id=$1 AND c.retired_at IS NULL`,[projectId]);
+  // A field the source of the project closed goes along only where a rule names it, without its default values.
+  const closed = await closedFields(client,projectId);
+  const ruled = [...workflowCustomFields(workflow)].filter(id=>closed.has(id));
   const {rows:fields} = await client.query<LocalField>(`SELECT f.id,f.name,f.kind,f.required,f.options,
       f.default_value AS "defaultValue",f.renderer,f.description,f.help_text AS "helpText",
       ARRAY(SELECT t.catalogue_id FROM issue_types t WHERE t.project_id=$1 AND t.id=ANY(f.type_ids)) AS "typeIds",
       coalesce((SELECT jsonb_agg(jsonb_build_object('name',c.name,'options',c.options,'defaultValue',c.default_value,
         'typeIds',ARRAY(SELECT t.catalogue_id FROM issue_types t WHERE t.project_id=$1 AND t.id=ANY(c.type_ids))) ORDER BY c.id)
         FROM customfield_contexts c WHERE c.field_id=f.id AND (cardinality(c.project_ids)=0 OR $1=ANY(c.project_ids))),'[]') AS contexts
-      FROM customfield_definitions f WHERE f.owner_project_id=$1 AND f.kind<>'hidden-switch'
+      FROM customfield_definitions f WHERE f.owner_project_id=$1 AND f.kind<>'hidden-switch' AND f.id<>ALL($2::uuid[])
       AND (cardinality(f.type_ids)=0 OR EXISTS(SELECT FROM issue_types t WHERE t.project_id=$1 AND t.id=ANY(f.type_ids)))
-      ORDER BY f.id`,[projectId]);
+      ORDER BY f.id`,[projectId,[...closed.keys()].filter(id=>!ruled.includes(id))]);
   const {rows:layouts} = await client.query<Layout>(`SELECT t.catalogue_id AS "typeId",l.fields FROM issue_screen_layouts l
     JOIN issue_types t ON t.id=l.type_id WHERE l.project_id=$1 ORDER BY l.type_id`,[projectId]);
   const {rows:descriptions} = await client.query<Description>(`SELECT t.catalogue_id AS "typeId",d.description
@@ -74,7 +81,9 @@ export async function snapshot(client:Connection, projectId:string, workflow:Wor
     FROM boards b WHERE b.project_id=$1 AND b.filter_id IS NULL AND b.location_user_id IS NULL
       AND coalesce(b.location_project_id,b.project_id)=$1 ORDER BY b.id LIMIT 1`,[projectId]);
   return {...config,...metadata!,board:board ?? {name:defaultProjectName('board'),stockName:true,kind:'kanban'},
-    localTypes,fields,layouts,descriptions,workflow:await portableWorkflow(client,projectId,workflow)};
+    localTypes,descriptions,layouts:layouts.map(layout=>({...layout,fields:layout.fields.filter(({field})=>!closed.has(field))})),
+    fields:fields.map(field=>closed.has(field.id) ? {...field,defaultValue:null,contexts:field.contexts.map(context=>({...context,defaultValue:null}))} : field),
+    ...(ruled.length && {closedFields:ruled}),workflow:await portableWorkflow(client,projectId,workflow)};
 }
 
 function localTypeIds(typeIds:readonly string[], types:Map<string,string>) {
@@ -132,10 +141,8 @@ export async function installSnapshotFields(
 }
 
 export function remapWorkflow(workflow:WorkflowScheme, types:Map<string,string>, fields:Map<string,string>) {
-  const fieldIds = (ids:string[]|undefined) => ids?.map(id=>fields.get(id) ?? id);
-  return {...workflow,workflows:workflow.workflows.map(flow=>({...flow,typeIds:flow.typeIds.map(id=>types.get(id) ?? id),
-    transitions:flow.transitions.map(edge=>({...edge,requiredFields:fieldIds(edge.requiredFields),screenFields:fieldIds(edge.screenFields)})),
-  }))};
+  return mapWorkflowFields({...workflow,workflows:workflow.workflows.map(flow=>({...flow,typeIds:flow.typeIds.map(id=>types.get(id) ?? id)}))},
+    id=>fields.get(id) ?? id);
 }
 
 export async function installWorkflow(tx:Transaction, publication:WorkflowPublication, projectId:string,

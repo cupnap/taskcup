@@ -3,11 +3,12 @@ import {SourceFailure,type SourceAttachmentReference,type SourceIssueIdentity,ty
 import {invalid,read,redmineId,redmineMeta,redminePerson,redmineRecords,redmineTime,type RedmineTransport} from './redmine-http';
 import {attachmentShape,commentNotes,issueId,journalShape,privateAttachmentIds,requireVisibleIssue,type RedmineAttachment,type RedmineJournal} from './redmine-records';
 import {redmineText,type RedmineEmbedding} from './redmine-text';
+import {typedWorklog} from './worklog-type';
 
 type Attachment=Extract<SourceItem,{kind:'attachment'}>;
 const pageSize=100;
 const timeEntry=z.object({id:redmineId,issue:z.object({id:redmineId}).optional(),user:redminePerson.optional(),
-  hours:z.number().positive(),comments:z.string().nullable().optional(),spent_on:z.string().date(),created_on:redmineTime,updated_on:redmineTime});
+  activity:z.object({name:z.string().nullish()}).nullish(),hours:z.number().positive(),comments:z.string().nullable().optional(),spent_on:z.string().date(),created_on:redmineTime,updated_on:redmineTime});
 const timeEntries=redmineMeta.extend({time_entries:z.array(z.unknown()).max(pageSize)});
 const issueDetails=z.object({journals:z.array(z.unknown()).optional(),attachments:z.array(z.unknown()).optional()});
 
@@ -93,11 +94,14 @@ async function worklogPage(transport:RedmineTransport,project:SourceProject,issu
   const parsed=redmineRecords(data.time_entries,raw=>read(timeEntry,raw));
   const items=parsed.items.filter(entry=>entry.issue?.id===id).map((entry):SourceItem=>({kind:'worklog',id:entry.id,author:entry.user??null,
     created:entry.created_on,updated:entry.updated_on,started:entry.spent_on+'T00:00:00.000Z',seconds:Math.max(1,Math.round(entry.hours*3600)),
-    restricted:false,body:redmineText(entry.comments)}));
+    restricted:false,body:typedWorklog(entry.activity?.name,redmineText(entry.comments))}));
   const received=data.time_entries.length;
   if (received===0 && start<data.total_count) throw new SourceFailure('retry');
   return {items,problems:parsed.problems,next:start+received<data.total_count?String(start+received):null};
 }
+
+// 1.3.0 transferred spent time without its activity.
+export const redmineRevisedDetails:readonly SourceItem['kind'][]=['worklog'];
 
 export function redmineDetails(transport:RedmineTransport,project:SourceProject,issue:SourceIssueIdentity,kind:SourceItem['kind'],cursor:string|null,
   context?:SourceRenderContext) {

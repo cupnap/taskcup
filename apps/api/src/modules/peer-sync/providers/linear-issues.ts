@@ -5,8 +5,11 @@ import {connection,invalid,linearId,nextCursor,pageInfoFields,personShape,read,u
 import {linearIssueEnvironment,linearTypes} from './linear-environment';
 import {completeLinearIssue,type CompleteIssue} from './linear-issue-graph';
 import {issueSelection,issueShape} from './linear-issue-shape';
-import {linearText} from './linear-text';
+import {linearAddress,linearText} from './linear-text';
 import {linearUploads} from './linear-uploads';
+import {mergeState} from './writeback-text';
+import {sourceLabels} from './source-labels';
+import {nestedUnder,outsideLoop} from './source-nesting';
 
 export type LinearContext=SourceRenderContext & {baseUrl:string};
 type Available=Extract<SourceIssue,{availability:'available'}>;
@@ -38,15 +41,9 @@ function priority(value:number) {
 }
 
 const typeOf=({parent}:CompleteIssue)=>{
-  const {id,name}=parent?linearTypes.subIssue:linearTypes.issue;
+  const {id,name}=parent && !parent.outside?linearTypes.subIssue:linearTypes.issue;
   return {id,name};
 };
-
-function labels(names:string[],warnings:string[]) {
-  const unique=[...new Set(names.map(name=>Array.from(name.trim()).slice(0,64).join('')).filter(Boolean))];
-  if (unique.length>30) warnings.push('label-limit');
-  return unique.slice(0,30);
-}
 
 function render(issue:CompleteIssue,project:SourceProject,context:LinearContext,isUpload:(url:string)=>boolean,files?:ReadonlyMap<string,string>):SourceIssue {
   const {node}=issue;
@@ -58,14 +55,14 @@ function render(issue:CompleteIssue,project:SourceProject,context:LinearContext,
   const links:Available['links']=[
     ...issue.relations.map(r=>({type:{id:r.type,name:relationNames.get(r.type)??r.type},inward:false,other:{id:r.relatedIssue.id,key:r.relatedIssue.identifier}})),
     ...issue.inverseRelations.map(r=>({type:{id:r.type,name:relationNames.get(r.type)??r.type},inward:true,other:{id:r.issue.id,key:r.issue.identifier}})),
-    ...issue.nestedParent?[{type:{id:'parent',name:'relates'},inward:false,other:issue.nestedParent}]:[],
   ];
   const environment=context.environment && linearIssueEnvironment(node,context.environment);
   return {id:node.id,key:node.identifier,availability:'available',...environment&&{environment},...node.creator&&{participants:[node.creator]},
     title:node.title,description,created:node.createdAt,updated:node.updatedAt,author:node.creator,creator:node.creator,assignee:node.assignee,
     type:typeOf(issue),status:{id:node.state.id,name:node.state.name},priority:priority(node.priority),
-    parent:issue.parent,labels:labels(issue.labels,description.warnings),dueDate:node.dueDate,
-    comments:issue.comments.length,attachments:issue.attachments+embedded.size,worklogs:0,links};
+    ...issue.parentLoop?outsideLoop(node.id,issue.directParent,links):nestedUnder(issue.parent,issue.directParent,links),...sourceLabels(issue.labels),dueDate:node.dueDate,
+    comments:issue.comments.length,attachments:issue.attachments+embedded.size,worklogs:0,
+    ...mergeState(context,{markup:'markdown',text:node.description??'',address:linearAddress(context.baseUrl)})};
 }
 
 async function renderPage(client:LinearClient,project:SourceProject,raw:unknown[],context:LinearContext) {
@@ -73,7 +70,7 @@ async function renderPage(client:LinearClient,project:SourceProject,raw:unknown[
   for (const row of raw) {
     const parsed=issueShape.safeParse(row);
     if (parsed.success && parsed.data.team.id===project.id && !parsed.data.trashed)
-      complete.set(row,await completeLinearIssue(client,project,parsed.data));
+      complete.set(row,await completeLinearIssue(client,project,parsed.data,context));
   }
   const isUpload=(url:string)=>client.isUpload(url);
   const withFiles=context.previewDetails?[]:[...complete.values()].filter(issue=>linearUploads(issue.node.description,isUpload).length).map(issue=>issue.node.id);

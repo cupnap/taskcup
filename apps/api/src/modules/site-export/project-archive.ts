@@ -12,6 +12,7 @@ import { requireLiveMutationToken } from '../../core/token-admission';
 import { IssueAttachments } from '../issues';
 import { accountSessionProof } from '../sessions';
 import { chargeProjectLines, projectArchiveResponse } from './project-archive-response';
+import { archivedClosedFields } from './closed-fields';
 import { exportWorkflowReferences, projectTransferContext } from './project-workflow';
 import { portableDescription, projectLines } from './project-stream-source';
 
@@ -72,9 +73,10 @@ export class ProjectArchive {
       if (req.method==='GET' && req.get('range')!==undefined)
         throw new ApiError(416,'SITE_PROJECT_EXPORT_RANGE','Project archives must be downloaded from the beginning');
       const {live:workflow,source,types,priorities} = await projectTransferContext(client,projectId);
+      const hidden = await archivedClosedFields(client,projectId,workflow);
       const metadata = {
         format:'taskcup-project',mode,source,workflow,types,priorities,
-        ...await exportWorkflowReferences(client,workflow),
+        ...await exportWorkflowReferences(client,workflow,hidden.closedFields),...hidden,
       } as const;
       const levels = stream ? [] : (await client.query<NonNullable<SiteProjectArchive['securityLevels']>[number]>(`
         SELECT l.id,l.name,CASE WHEN $3 THEN l.principals ELSE ARRAY(

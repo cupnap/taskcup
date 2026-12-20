@@ -13,12 +13,14 @@ import {AccessService, ApiError, Database, parse, wakeWorkOnCommit, type Transac
 import {assertWorkflowNotMigrating, lockIssueConfiguration, lockProjectIssueConfiguration} from '../../core/issue-configuration';
 import {byName, queryPage} from '../../core/pagination';
 import {requireLiveMutationToken} from '../../core/token-admission';
+import {forgetUnconfirmedRules} from '../customfields';
 import type {IssueConnection} from '../issues';
 import {validateWorkflowNotificationEvents, validateWorkflowReferences, WorkflowPublication} from './publication';
 import {bindWorkflowPluginRules} from './plugin-rules';
 import {projectWorkflowPlan, validateWorkflowMoves, workflowTypeBindings, type ProjectWorkflow, type WorkflowTransfer} from './shared-projection';
 import {validateWorkflowRuleReferences, workflowEdgeFields, workflowSecurityLevelIds} from './rule-references';
 import {isCustomRuleField} from './rule-values';
+import {workflowCustomFields} from './scheme-mapping';
 import {exportWorkflow, importWorkflow} from './portable-workflow';
 import {validateWorkflowScreens} from './screens';
 import {validateApprovalSources, validateProjectApprovalCapacity} from './approval-sources';
@@ -297,6 +299,7 @@ export class SharedWorkflowPublication {
        live=$5,draft=NULL,version=version+1 WHERE project_id=$1 RETURNING version`,
       [projectId, schemeId, plan.bindings, migrationId, plan.scheme],
     );
+    await forgetUnconfirmedRules(client, projectId, workflowCustomFields(plan.scheme));
     await schedulePublishedApprovals(tx, actor.id, projectId, current.live, plan.scheme, published!.version);
     return {projectId, placements: plan.placements};
   }

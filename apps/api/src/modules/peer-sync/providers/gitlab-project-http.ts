@@ -1,5 +1,6 @@
 import {z} from 'zod';
-import {siteOutbound,type OutboundOptions,type OutboundResponse} from '../../../core/outbound';
+import {sourceOutbound} from '../project-recovery-budget';
+import type {OutboundOptions,OutboundResponse} from '../../../core/outbound';
 import {SourceFailure} from '../project-source';
 import type {PeerSyncStore,SyncSite} from '../sync-store';
 import {checkStatus,invalid,read} from './source-http';
@@ -42,7 +43,7 @@ export class GitLabClient {
   private readonly api:string;
   private readonly graphqlUrl:string;
   constructor(readonly site:SyncSite,store:PeerSyncStore,private readonly token:string,private readonly signal:AbortSignal) {
-    this.outbound=siteOutbound(store.db.pool);
+    this.outbound=sourceOutbound(store.db.pool);
     this.api=site.baseUrl+'/api/v4';
     this.graphqlUrl=site.baseUrl+'/api/graphql';
   }

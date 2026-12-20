@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import {z} from 'zod';
 import {Database, parse, registerProjectScope, Require, UnscopedParams, type ActorRequest} from '../../core';
+import {ClosedFields, markClosedFields, ProjectClosedFields} from './closed-fields';
 import {CustomFieldDefinitions} from './definitions';
 import {CustomFieldTransfers} from './transfer';
 import {GlobalFieldTransfers, ProjectFieldTransfers} from './transfer-routes';
@@ -23,7 +24,7 @@ import {FieldConfigurationService, FieldConfigurations, FieldConfigurationScheme
 import {pluginFieldTypes} from './plugin-types';
 export {validatedValue} from './validation';
 export {pendingFieldTransfers} from './transfer';
-export {storeProjectFieldChanges,applyTypeMigrationFields, assertTypeMigrationDefaults, restoreCustomFieldValuesFrom} from './values';
+export {removeTransferredFieldValues,storeProjectFieldChanges,applyTypeMigrationFields, assertTypeMigrationDefaults, restoreCustomFieldValuesFrom} from './values';
 import './group-references';
 import './query';
 
@@ -31,6 +32,8 @@ export {CustomFieldContexts,CustomFieldDefinitions};
 export {fieldContextCanNarrow, fieldIsUnused} from './optimizer';
 export {moveCustomVersionBatch, retireCustomVersionDefaults} from './version-retirement';
 export {currentOptionNames} from './option-names';
+export {awaitConfirmation, forgetUnconfirmedRules, heldRuleFields, noteKnownValues, noteUnknownValues, type HeldField, type HeldFields, type ValueKey} from './rule-fields';
+export {closedFieldNames, closedFields, leaveWithdrawnFields, shownSince, withdrawnDefinition, withdrawProjectFields, type ClosedField} from './withdrawals';
 export {customFieldRegistry, customFieldStorage} from './registry';
 
 const deletion = z.object({confirm: z.literal('true').optional()}).strict();
@@ -54,8 +57,10 @@ class ProjectFields {
   @Get()
   @Require('issue.view', 'projectId')
   @ApiResponse(pageResultSchema(customFieldResponseSchema))
-  list(@Req() request: ActorRequest, @Param('projectId') projectId: string, @ApiQuery(customFieldListSchema) query: unknown) {
-    return this.definitions.list(projectId, query, request.actor);
+  async list(@Req() request: ActorRequest, @Param('projectId') projectId: string, @ApiQuery(customFieldListSchema) query: unknown) {
+    const page = await this.definitions.list(projectId, query, request.actor);
+    return parse(customFieldListSchema, query).manage
+      ? {...page, items: await markClosedFields(this.db.pool, parse(idSchema, projectId), page.items)} : page;
   }
   @Get('picker/groups')
   @ApiResponse(directoryPage)
@@ -157,8 +162,8 @@ class GlobalFields {
 }
 
 @Module({
-  controllers: [ProjectFields, GlobalFields, FieldConfigurations, FieldConfigurationSchemes, ProjectFieldConfiguration, ProjectFieldContexts, GlobalFieldContexts, ProjectFieldTransfers, GlobalFieldTransfers],
-  providers: [CustomFieldDefinitions, CustomFieldContexts, FieldConfigurationService, CustomFieldTransfers],
+  controllers: [ProjectFields, ProjectClosedFields, GlobalFields, FieldConfigurations, FieldConfigurationSchemes, ProjectFieldConfiguration, ProjectFieldContexts, GlobalFieldContexts, ProjectFieldTransfers, GlobalFieldTransfers],
+  providers: [CustomFieldDefinitions, ClosedFields, CustomFieldContexts, FieldConfigurationService, CustomFieldTransfers],
   exports: [CustomFieldDefinitions],
 })
 export class featureModule {}

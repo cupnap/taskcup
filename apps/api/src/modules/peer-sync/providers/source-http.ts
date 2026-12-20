@@ -4,6 +4,7 @@ import {z} from 'zod';
 import type {OutboundResponse} from '../../../core/outbound';
 import {SourceFailure} from '../project-source';
 import type {PeerTransport} from '../remote-transport';
+import {notePause,retryAfterMs} from './source-pause';
 
 export const invalid=()=>new SourceFailure('invalid-response');
 // A refused request keeps its status, so a refused write reports why the source did not take it.
@@ -52,14 +53,10 @@ export function read<S extends z.ZodType>(schema:S,raw:unknown):z.output<S> {
 export function checkStatus(reply:Pick<OutboundResponse,'status'|'headers'>,hasCursor=false) {
   if (reply.status===401) throw new SourceFailure('authorization');
   if ([403,404,410].includes(reply.status)) throw new SourceFailure('unavailable');
-  if (reply.status===429 || reply.status>=500) {
-    const value=reply.headers['retry-after'];
-    const now=Date.parse(String(reply.headers.date));
-    const ms=value && /^\d+$/.test(value)?Number(value)*1000:value && (Date.parse(value)-(Number.isFinite(now)?now:Date.now()));
-    throw new SourceFailure('retry',typeof ms==='number' && Number.isSafeInteger(ms)?Math.max(0,ms):undefined);
-  }
+  if (reply.status===429 || reply.status>=500) throw new SourceFailure('retry',retryAfterMs(reply.headers));
   if (hasCursor && reply.status===400) throw new SourceFailure('invalid-cursor');
   if (reply.status<200 || reply.status>=300) throw rejected(reply.status);
+  notePause(reply.headers);
 }
 
 export async function pageResponse(transport:PeerTransport,path:string,hasCursor=false) {

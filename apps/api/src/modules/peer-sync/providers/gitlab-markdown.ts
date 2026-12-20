@@ -15,6 +15,8 @@ function ownUpload(prefix:string,scope:UploadScope) {
   return prefix==='' || prefix===project || prefix===scope.webUrl || prefix===scope.baseUrl+project;
 }
 
+const uploadAddress=({webUrl}:Pick<UploadScope,'webUrl'>,secret:string,file:string)=>webUrl+'/uploads/'+secret.toLowerCase()+'/'+file;
+
 function decoded(value:string) {
   try {return decodeURIComponent(value);} catch {return value;}
 }
@@ -27,6 +29,10 @@ export function uploadReferences(markdown:string|null,scope:UploadScope):UploadR
   }
   return [...found.values()];
 }
+
+// The full address of a link of the text; a file of the project has several short ones.
+export const gitlabAddress=(scope:UploadScope)=>(href:string)=>new URL(href.replace(uploadLink,(whole:string,prefix:string,secret:string,file:string)=>
+  ownUpload(prefix,scope)?uploadAddress(scope,secret,file):whole),scope.webUrl+'/').href;
 
 export function uploadPath(projectId:string,file:UploadReference) {
   return '/projects/'+projectId+'/uploads/'+file.secret+'/'+encodeURIComponent(file.filename);
@@ -43,7 +49,7 @@ export function convertMarkdown(markdown:string|null,context:MarkdownContext):So
       return '/api/issues/'+context.issueKey+'/attachments/'+local;
     }
     warnings.add('unmapped-attachment');
-    return context.webUrl+'/uploads/'+secret.toLowerCase()+'/'+file;
+    return uploadAddress(context,secret,file);
   });
   const checked=parseMarkup(source,'markdown');
   const render={media:(id:string)=>({name:names.get(id)??''})};

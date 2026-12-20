@@ -22,24 +22,25 @@ const milestone={id:'milestone-beta',name:'Beta',description:null,targetDate:'20
 const roadmap={id:'project-gates',name:'Gates',description:'Gate automation',archivedAt:null};
 const page=<T>(nodes:T[],endCursor:string|null=nodes.length?'cursor-end':null,hasNextPage=false)=>({nodes,pageInfo:{hasNextPage,endCursor}});
 
-type Person={id:string;name:string;email:string;active:boolean};
+export type Person={id:string;name:string;email:string;active:boolean};
 type Node={id:string;identifier:string;title:string;description:string|null;priority:number;estimate:number|null;dueDate:string|null;
   createdAt:string;updatedAt:string;trashed:boolean|null;stateId:string;parent:string|null;cycle:boolean;labels:string[];
-  relations:{id:string;type:string;other:string}[];comments:Comment[];attachments:Attachment[];teamId?:string};
+  relations:{id:string;type:string;other:string}[];comments:Comment[];attachments:Attachment[];teamId?:string;assignee?:Person};
 type Comment={id:string;body:string;createdAt:string;updatedAt:string};
-type Attachment={id:string;title:string;url:string;createdAt:string;updatedAt:string};
+type Attachment={id:string;title:string;subtitle:string|null;url:string;createdAt:string;updatedAt:string};
 
 export const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==','base64');
 
 export async function linearFixture(t:TestContext) {
   const state={
+    budget:undefined as number|undefined,
     mode:'ok' as 'ok'|'ratelimited'|'unauthorized'|'authentication-error'|'forbidden',
     writes:[] as {id:unknown;input:Record<string,unknown>}[],
     authorization:[] as (string|undefined)[],uploadAuthorization:[] as (string|undefined)[],
     operations:[] as string[],issueFilters:[] as unknown[],
     alice:{id:'user-alice',name:'Alice Rowe',email:'alice@example.test',active:true} as Person,
     bob:{id:'user-bob',name:'Bob Stone',email:'bob@example.test',active:false} as Person,
-    nodes:new Map<string,Node>(),
+    nodes:new Map<string,Node>(),estimation:'fibonacci' as 'fibonacci'|'notUsed',
   };
   const uploads=await localSourceServer(t,(req,res)=>{
     state.uploadAuthorization.push(req.headers.authorization);
@@ -54,8 +55,8 @@ export async function linearFixture(t:TestContext) {
       priority:2,estimate:3,dueDate:'2025-01-20',createdAt:created,updatedAt:updated,trashed:null,stateId:'state-progress',parent:null,cycle:true,
       labels:['gates','hardware'],relations:[{id:'relation-1',type:'blocks',other:'issue-3'}],
       comments:[{id:'comment-1',body:'Sensors arrive on *Monday*.',createdAt:created,updatedAt:created}],
-      attachments:[{id:'attachment-file',title:'manifest.txt',url:fileUrl,createdAt:created,updatedAt:created},
-        {id:'attachment-link',title:'Pull request #42',url:'https://github.com/acme/docks/pull/42',createdAt:created,updatedAt:created}]},
+      attachments:[{id:'attachment-file',title:'manifest.txt',subtitle:null,url:fileUrl,createdAt:created,updatedAt:created},
+        {id:'attachment-link',title:'Pull request #42',subtitle:'Open by Alice Rowe',url:'https://github.com/acme/docks/pull/42',createdAt:created,updatedAt:created}]},
     {id:'issue-2',identifier:'DOCK-2',title:'Wire gate sensors',description:null,priority:0,estimate:null,dueDate:null,createdAt:created,updatedAt:updated,
       trashed:null,stateId:'state-backlog',parent:'issue-1',cycle:false,labels:[],relations:[],comments:[],attachments:[]},
     {id:'issue-3',identifier:'DOCK-3',title:'Align schedules',description:'',priority:4,estimate:1,dueDate:null,createdAt:created,updatedAt:updated,
@@ -74,14 +75,14 @@ export async function linearFixture(t:TestContext) {
     if (!id) return null;
     const node=state.nodes.get(id)!;
     if (!depth) return {id:node.id};
-    return {id:node.id,identifier:node.identifier,team:{id:node.teamId??team.id},parent:ancestor(node.parent,depth-1)};
+    return {id:node.id,identifier:node.identifier,trashed:node.trashed,team:{id:node.teamId??team.id},parent:ancestor(node.parent,depth-1)};
   };
   const issueNode=(node:Node)=>{
     const status=states.find(s=>s.id===node.stateId)!;
     const inverse=[...state.nodes.values()].flatMap(other=>other.relations.filter(r=>r.other===node.id).map(r=>({id:r.id,type:r.type,issue:reference(other.id)})));
     return {id:node.id,identifier:node.identifier,title:node.title,description:node.description,priority:node.priority,estimate:node.estimate,
       dueDate:node.dueDate,createdAt:node.createdAt,updatedAt:node.updatedAt,trashed:node.trashed,team:{id:node.teamId??team.id},
-      state:status,creator:person(state.alice),assignee:node.id==='issue-1'?person(state.bob):null,parent:ancestor(node.parent,4),
+      state:status,creator:person(state.alice),assignee:person(node.assignee??(node.id==='issue-1'?state.bob:null)),parent:ancestor(node.parent,4),
       cycle:node.cycle?{id:cycle.id}:null,project:node.id==='issue-1'?{id:roadmap.id}:null,projectMilestone:node.id==='issue-1'?{id:milestone.id}:null,
       labels:page(node.labels.map((name,index)=>({id:'label-'+index,name}))),
       relations:page(node.relations.map(r=>({id:r.id,type:r.type,relatedIssue:reference(r.other)}))),
@@ -94,7 +95,7 @@ export async function linearFixture(t:TestContext) {
     switch (operation) {
       case 'LinearTeams': return {teams:page([team])};
       case 'LinearMembers': return {team:{members:page([person(state.alice),person(state.bob)])}};
-      case 'LinearEnvironment': return {team:{id:team.id,cyclesEnabled:true,issueEstimationType:'fibonacci',states:page(states),cycles:page([cycle]),
+      case 'LinearEnvironment': return {team:{id:team.id,cyclesEnabled:true,issueEstimationType:state.estimation,states:page(states),cycles:page([cycle]),
         projects:page([{...roadmap,projectMilestones:page([milestone])}])}};
       case 'LinearStates': return {team:{id:team.id,states:page(states)}};
       case 'LinearIssueIds': return {issues:page([...state.nodes.values()].map(n=>({id:n.id,trashed:n.trashed,team:{id:n.teamId??team.id}})))};
@@ -103,17 +104,20 @@ export async function linearFixture(t:TestContext) {
         const changes=JSON.stringify(variables.filter).includes('updatedAt');
         const all=[...state.nodes.values()].filter(n=>!changes || Date.parse(n.updatedAt)>Date.parse(updated));
         if (changes) return {issues:page(all.map(issueNode))};
-        const first=variables.after===null;
-        return {issues:page((first?all.slice(0,2):all.slice(2)).map(issueNode),first?'cursor-page-1':'cursor-page-2',first)};
+        // The first page is short, so that a small team has two of them.
+        const number=variables.after===null?0:Number(/\d+$/u.exec(variables.after as string)![0]),size=Number(/issues\(first: (\d+)/u.exec(query)![1]);
+        const start=number?2+(number-1)*size:0,end=number?start+size:2;
+        return {issues:page(all.slice(start,end).map(issueNode),'cursor-page-'+(number+1),end<all.length)};
       }
       case 'LinearIssue': return {issue:node?issueNode(node):null};
+      case 'LinearAncestors': return {issue:node?ancestor(node.id,5):null};
       case 'LinearIssueUpdate': {
         if (!node) return {issueUpdate:null};
         const input=variables.input as Record<string,unknown>;
         state.writes.push({id:variables.id,input});
         for (const field of ['title','description','dueDate'] as const) if (field in input) Object.assign(node,{[field]:input[field]});
         node.updatedAt=new Date().toISOString();
-        return {issueUpdate:{success:true,issue:{id:node.id}}};
+        return {issueUpdate:{success:true,issue:{id:node.id,title:node.title,description:node.description}}};
       }
       case 'LinearIssueDetails': {
         if (!node) return {issue:null};
@@ -146,7 +150,7 @@ export async function linearFixture(t:TestContext) {
       const operation=/^\s*(?:query|mutation)\s+(\w+)/u.exec(body.query)?.[1]??'';
       state.operations.push(operation);
       // https://linear.app/developers/rate-limiting
-      if (state.mode==='ratelimited') {
+      if (state.mode==='ratelimited' || state.budget!==undefined && state.budget--<=0) {
         json(429,{errors:[{message:'Rate limit exceeded',extensions:{code:'RATELIMITED'}}]},
           {'Retry-After':'17','X-RateLimit-Requests-Limit':'1500','X-RateLimit-Requests-Remaining':'0','X-RateLimit-Requests-Reset':String(Date.parse(served)+60_000)});
         return;

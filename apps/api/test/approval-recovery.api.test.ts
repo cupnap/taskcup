@@ -494,7 +494,7 @@ test('N1 a publication portion with exclusions reads work item selections once',
   await publisher.onModuleDestroy();
   await republish(f, route, {approverIds: [f.viewer.id, f.member.id, f.admin.id]});
   await f.db.pool.query('UPDATE workflow_approval_publications SET ready_at=now() WHERE id=$1', [f.main.id]);
-  const {queries} = await captureApprovalPlanQueries(() => runBatch(publisher));
+  const {queries} = await captureApprovalPlanQueries(() => waitFor(() => runBatch(publisher), 20_000, 25));
   const {rows: [job]} = await f.db.pool.query<{processed: number}>('SELECT processed FROM workflow_approval_publications WHERE id=$1', [f.main.id]);
   assert.equal(job!.processed, 40);
   assert.equal(queries.filter(({text}) => text.includes('customfield_values')).length, 1, 'one selection read per portion');

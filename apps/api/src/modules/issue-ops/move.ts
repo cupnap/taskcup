@@ -9,6 +9,7 @@ import {ApiAdditionalResponse, ApiDocumentBody, ApiParam, ApiQuery, ApiResponse}
 import {assertIssueConfigNotMigrating, lockIssueConfiguration, lockProjectIssueConfiguration} from '../../core/issue-configuration';
 import {selectablePerson} from '../../core/selectable-people';
 import {requireLiveMutationToken} from '../../core/token-admission';
+import {leaveWithdrawnFields} from '../customfields';
 import {
   issueResponseSchema, IssueHierarchy, IssueReader, Issues, IssueScopeErrors, IssueStatusChanges, IssueTransitionPolicy,
   recordIssueChanges, recordIssueChangesFrom, registerIssueExtension, retainIssueHistoryProject, type IssueChange, type IssueConnection,
@@ -203,6 +204,7 @@ export class IssueMoves {
         SELECT issue_id,field,to_jsonb(json_agg(json_build_object('id',id,'name',name) ORDER BY id)::text),to_jsonb('[]'::text)
           FROM versions GROUP BY issue_id,field`,values:[ids],
     });
+    await leaveWithdrawnFields(tx,projectId,ids);
     await retainIssueHistoryProject(tx,ids,projectId);
   }
 
