@@ -3203,7 +3203,7 @@ export default {
   "mfa.error.PASSWORD_POLICY": "A senha não atende à política. Use uma senha mais longa ou adicione palavras não relacionadas.",
   "mfa.error.PASSWORD_REUSED": "Você já usou essa senha antes. Escolha outra.",
   "mfa.error.CAPTCHA_REQUIRED": "A verificação extra não pôde ser concluída. Envie o formulário para tentar novamente.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "A confirmação de acesso administrativo expirou.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Confirme o acesso administrativo para continuar.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "Verifique sua identidade com um código enviado por e-mail para concluir esta ação.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "O código está incorreto ou expirou.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "A verificação para tokens pessoais está desativada agora.",

@@ -3189,7 +3189,7 @@ export default {
   "mfa.error.PASSWORD_POLICY": "Hasło nie spełnia wymagań. Użyj dłuższego hasła lub dodaj niepowiązane ze sobą słowa.",
   "mfa.error.PASSWORD_REUSED": "To hasło było już używane na Twoim koncie. Wybierz inne.",
   "mfa.error.CAPTCHA_REQUIRED": "Nie można ukończyć dodatkowej weryfikacji. Wyślij formularz, aby spróbować ponownie.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Weryfikacja administratora wygasła.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Aby kontynuować, potwierdź dostęp do administracji.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "Potwierdź swoją tożsamość kodem z wiadomości e-mail, aby dokończyć tę operację.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "Kod jest nieprawidłowy lub wygasł.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "Weryfikacja tożsamości na potrzeby tokenów osobistych jest teraz wyłączona.",

@@ -1352,7 +1352,7 @@ export default {
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{browser} sur {os}",
   "mfa.email": "Adresse e-mail",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "La confirmation de l’accès administrateur a expiré.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Confirmez l’accès administrateur pour continuer.",
   "mfa.error.CAPTCHA_REQUIRED": "La vérification supplémentaire a échoué. Soumettez de nouveau le formulaire.",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "Confirmez d’abord votre adresse e-mail dans votre profil.",
   "mfa.error.MFA_ALREADY_ENABLED": "La vérification en deux étapes est déjà activée.",

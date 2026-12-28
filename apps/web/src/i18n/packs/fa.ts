@@ -5338,7 +5338,7 @@ export default {
   "mfa.error.PASSWORD_POLICY": "گذرواژه با سیاست تعیین‌شده سازگار نیست. گذرواژهٔ بلندتری به کار ببرید یا چند واژهٔ نامرتبط به آن اضافه کنید.",
   "mfa.error.PASSWORD_REUSED": "قبلاً از این گذرواژه استفاده کرده‌اید. گذرواژهٔ دیگری انتخاب کنید.",
   "mfa.error.CAPTCHA_REQUIRED": "بررسی اضافه کامل نشد. برای تلاش دوباره، فرم را ارسال کنید.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "مهلت تأیید دسترسی مدیر پایان یافته است.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "برای ادامه، دسترسی مدیر را تأیید کنید.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "برای انجام این عملیات، هویت خود را با کد ایمیلی تأیید کنید.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "کد نادرست است یا منقضی شده است.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "تأیید توکن‌های شخصی اکنون غیرفعال است.",

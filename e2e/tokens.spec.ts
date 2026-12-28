@@ -46,7 +46,6 @@ test('a delegated user administrator verifies before issuing a directory token',
     await dialog.getByLabel('Пароль', {exact: true}).fill(account.password);
     await dialog.getByRole('button', {name: 'Подтвердить вход', exact: true}).click();
     await expect(dialog).toHaveCount(0);
-    await issue.click();
     await expect(delegated.getByLabel('Секрет токена', {exact: true})).toBeVisible();
     await expect(delegated.getByText('Доступ к каталогу сотрудников', {exact: true})).toBeVisible();
   } finally {

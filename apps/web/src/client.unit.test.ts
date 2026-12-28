@@ -279,6 +279,15 @@ it('sends plugin bridge reads as background activity and keeps host security pro
   expect(ended).not.toHaveBeenCalled();
 });
 
+it('fails a change that needs administrator access when no page can ask for it', async () => {
+  vi.stubGlobal('window', new EventTarget());
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json(
+    {error: {code: 'ADMIN_VERIFICATION_REQUIRED', message: 'Verify your password'}}, {status: 403}));
+  vi.stubGlobal('fetch', fetch);
+  await expect(command('/profile/tokens')).rejects.toMatchObject({code: 'ADMIN_VERIFICATION_REQUIRED', status: 403});
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 it('announces successful changes, but not reads, failures or plugin calls', async () => {
   const target = new EventTarget();
   const mutated = vi.fn();

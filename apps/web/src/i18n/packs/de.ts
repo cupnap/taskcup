@@ -2765,7 +2765,7 @@ export default {
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{browser} auf {os}",
   "mfa.email": "E-Mail-Adresse",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Die Administratorbestätigung ist abgelaufen.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Bestätigen Sie den Administratorzugriff, um fortzufahren.",
   "mfa.error.CAPTCHA_REQUIRED": "Die zusätzliche Überprüfung konnte nicht abgeschlossen werden. Senden Sie das Formular erneut.",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "Bestätigen Sie zuerst Ihre E-Mail-Adresse im Profil.",
   "mfa.error.MFA_ALREADY_ENABLED": "Die zweistufige Verifizierung ist bereits aktiviert.",

@@ -3148,7 +3148,7 @@ export default {
   "mfa.device.unknownBrowser": "Browser sconosciuto",
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{browser} su {os}",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "La conferma dell’accesso amministrativo è scaduta.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Conferma l’accesso amministrativo per continuare.",
   "mfa.error.CAPTCHA_REQUIRED": "La verifica supplementare non è stata completata. Invia il modulo per riprovare.",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "Verifica prima il tuo indirizzo email nel tuo profilo.",
   "mfa.error.MFA_ALREADY_ENABLED": "La verifica in due passaggi è già attiva.",

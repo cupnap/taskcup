@@ -3311,7 +3311,7 @@ export default {
   "mfa.tokenVerifyEmail": "在个人资料中验证邮箱地址",
   "mfa.tokenCode": "电子邮件验证码",
   "mfa.error.CAPTCHA_REQUIRED": "无法完成额外验证。请重新提交表单。",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "管理员验证已经过期。",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "请确认管理员权限以继续。",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "请使用通过电子邮件收到的验证码验证身份，以完成此操作。",
   "mfa.error.TOKEN_VERIFICATION_CODE": "验证码不正确或已过期。",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "个人令牌验证现已关闭。",

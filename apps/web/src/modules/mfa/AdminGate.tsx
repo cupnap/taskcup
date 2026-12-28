@@ -1,7 +1,7 @@
-import {Fragment, useEffect, useState, type ReactNode} from 'react';
+import {Fragment, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {adminVerificationSchema} from '@taskcup/shared';
-import {command, send} from '../../client';
+import {command, send, type AdminVerificationRequest} from '../../client';
 import {useText} from '../../i18n';
 import {Input, Loading, Notice, Title} from '../../ui/components';
 import {useResource, useTask} from '../../ui/hooks';
@@ -10,7 +10,6 @@ import type {Idp} from '../sso/types';
 import {SecurityDialog} from './Dialog';
 
 type VerificationStatus = {required: boolean; verified: boolean; provider?:Idp|null};
-type VerificationRequest = {readOnly: boolean};
 const endpoint = '/auth/admin/verify';
 
 export function verifyAdministrator(password: unknown) {
@@ -23,26 +22,45 @@ export function useAdminVerification(enabled = true) {
 
 export function AdminGate({adminPage, children}: {adminPage: boolean; children: ReactNode}) {
   const {t} = useText();
-  const [request, setRequest] = useState<VerificationRequest>();
+  const [request, setRequest] = useState<{readOnly: boolean}>();
   const status = useAdminVerification(adminPage || !!request);
   const [verifiedHere, setVerifiedHere] = useState<boolean>();
   const [version, refreshContent] = useState(0);
   const task = useTask();
+  const waiting = useRef<((verified: boolean) => void)[]>([]);
+  const settle = useCallback((verified: boolean) => {
+    const pending = waiting.current.splice(0);
+    pending.forEach(resume => resume(verified));
+    return pending.length > 0;
+  }, []);
   useEffect(() => {
     function requireVerification(event: Event) {
-      const next = (event as CustomEvent<VerificationRequest>).detail;
+      const next = (event as CustomEvent<AdminVerificationRequest>).detail;
+      if (next.settle) {
+        event.preventDefault();
+        waiting.current.push(next.settle);
+      }
       setRequest(previous => ({readOnly:previous?.readOnly === true || next.readOnly}));
       setVerifiedHere(false);
     }
     window.addEventListener('taskcup:admin-verification', requireVerification);
-    return () => window.removeEventListener('taskcup:admin-verification', requireVerification);
-  }, []);
+    return () => {
+      window.removeEventListener('taskcup:admin-verification', requireVerification);
+      settle(false);
+    };
+  }, [settle]);
 
   function unlocked() {
     setVerifiedHere(true);
-    if (request?.readOnly) refreshContent(value => value + 1);
+    const resumed = settle(true);
+    if (request?.readOnly && !resumed) refreshContent(value => value + 1);
     setRequest(undefined);
     status.refresh();
+  }
+
+  function cancel() {
+    setRequest(undefined);
+    settle(false);
   }
 
   if (adminPage && status.error) return <>
@@ -69,7 +87,7 @@ export function AdminGate({adminPage, children}: {adminPage: boolean; children: 
       })}>{t('mfa.adminEnd')}</button>
     </div>}
     <Fragment key={version}>{children}</Fragment>
-    {request && <VerifyDialog status={status} cancel={() => setRequest(undefined)} complete={unlocked} />}
+    {request && <VerifyDialog status={status} cancel={cancel} complete={unlocked} />}
   </>;
 }
 

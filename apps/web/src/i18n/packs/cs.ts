@@ -3066,7 +3066,7 @@ export default {
   "mfa.device.unknownBrowser": "Neznámý prohlížeč",
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{browser} na {os}",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Platnost ověření přístupu k administraci vypršela.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Chcete-li pokračovat, potvrďte přístup k administraci.",
   "mfa.error.CAPTCHA_REQUIRED": "Dodatečné ověření se nepodařilo dokončit. Odešlete formulář a zkuste to znovu.",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "Nejprve si ve svém profilu potvrďte svou e-mailovou adresu.",
   "mfa.error.MFA_ALREADY_ENABLED": "Dvoufázové ověření je již zapnuté.",

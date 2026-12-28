@@ -2288,7 +2288,7 @@ export default {
   "mfa.error.PASSWORD_POLICY": "Het wachtwoord voldoet niet aan het beleid. Gebruik een langer wachtwoord of voeg woorden toe die geen verband met elkaar hebben.",
   "mfa.error.PASSWORD_REUSED": "Je hebt dit wachtwoord al eens gebruikt. Kies een ander wachtwoord.",
   "mfa.error.CAPTCHA_REQUIRED": "De extra verificatie is niet gelukt. Verstuur het formulier opnieuw om het nog eens te proberen.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "De beheerdersverificatie is verlopen.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Bevestig de beheerderstoegang om door te gaan.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "Verifieer je identiteit met een code die je per e-mail ontvangt om deze actie te voltooien.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "De code is onjuist of verlopen.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "Verificatie voor persoonlijke tokens is nu uitgeschakeld.",

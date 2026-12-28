@@ -63,6 +63,18 @@ function announceMutation(method: string, path: string, plugin?: PluginBridge) {
   window.dispatchEvent(new CustomEvent<MutationDetail>('taskcup:mutated', {detail: {method, path}}));
 }
 
+export type AdminVerificationRequest = {readOnly: boolean; settle?: (verified: boolean) => void};
+
+function administratorVerified(method: string) {
+  return new Promise<boolean>(resolve => {
+    const readOnly = method === 'GET';
+    const unhandled = window.dispatchEvent(new CustomEvent<AdminVerificationRequest>('taskcup:admin-verification', {
+      cancelable: true, detail: {readOnly, ...(!readOnly && {settle: resolve})},
+    }));
+    if (readOnly || unhandled) resolve(false);
+  });
+}
+
 async function request<T>(
   path: string,
   method = 'GET',
@@ -132,8 +144,9 @@ async function request<T>(
       clearDeviceSession({purgeCommentDrafts: signingOut});
       window.dispatchEvent(new Event('taskcup:session-ended'));
     }
-    if (!plugin && error.success && error.data.error.code === 'ADMIN_VERIFICATION_REQUIRED')
-      window.dispatchEvent(new CustomEvent('taskcup:admin-verification', {detail:{readOnly:method === 'GET'}}));
+    if (!plugin && error.success && error.data.error.code === 'ADMIN_VERIFICATION_REQUIRED' &&
+        await administratorVerified(method))
+      return request<T>(path, method, body, options, read);
     if (!plugin && response.status === 503 && error.success && error.data.error.code === 'SITE_MAINTENANCE')
       window.dispatchEvent(new Event('taskcup:site-maintenance'));
     throw new RequestError(

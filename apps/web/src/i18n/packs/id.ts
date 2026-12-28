@@ -5338,7 +5338,7 @@ export default {
   "mfa.error.PASSWORD_POLICY": "Kata sandi tidak memenuhi kebijakan. Gunakan kata sandi yang lebih panjang atau tambahkan kata-kata yang tidak berkaitan.",
   "mfa.error.PASSWORD_REUSED": "Anda sudah pernah menggunakan kata sandi ini. Pilih kata sandi lain.",
   "mfa.error.CAPTCHA_REQUIRED": "Verifikasi tambahan tidak dapat diselesaikan. Kirim formulir untuk mencoba lagi.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Verifikasi administrator telah kedaluwarsa.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Konfirmasikan akses administrator untuk melanjutkan.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "Verifikasi identitas Anda dengan kode email untuk menyelesaikan tindakan ini.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "Kode salah atau telah kedaluwarsa.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "Verifikasi token pribadi kini dinonaktifkan.",

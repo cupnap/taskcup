@@ -158,7 +158,7 @@ const messages = {
   'error.PASSWORD_POLICY': ['Пароль не соответствует политике. Увеличьте длину или используйте несколько несвязанных слов.', 'The password does not meet the policy. Use a longer password or add unrelated words.'],
   'error.PASSWORD_REUSED': ['Вы уже использовали этот пароль. Придумайте другой.', 'You’ve used this password before. Choose a different one.'],
   'error.CAPTCHA_REQUIRED': ['Не удалось завершить дополнительную проверку. Отправьте форму ещё раз.', 'The extra verification could not be completed. Submit the form to try again.'],
-  'error.ADMIN_VERIFICATION_REQUIRED': ['Срок подтверждения администратора истёк.', 'Administrator verification has expired.'],
+  'error.ADMIN_VERIFICATION_REQUIRED': ['Подтвердите доступ администратора, чтобы продолжить.', 'Confirm administrator access to continue.'],
   'error.TOKEN_VERIFICATION_REQUIRED': ['Для этого действия подтвердите личность кодом из письма.', 'Verify your identity with an email code to complete this action.'],
   'error.TOKEN_VERIFICATION_CODE': ['Код неверен или срок его действия истёк.', 'The code is incorrect or has expired.'],
   'error.TOKEN_VERIFICATION_DISABLED': ['Проверка для личных токенов сейчас выключена.', 'Verification for personal tokens is now disabled.'],

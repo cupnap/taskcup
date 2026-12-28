@@ -3698,7 +3698,7 @@ export default {
   "mfa.device.unknownBrowser": "不明なブラウザー",
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{os} 上の {browser}",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "管理者認証の有効期限が切れました。",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "続行するには、管理者権限を確認してください。",
   "mfa.error.CAPTCHA_REQUIRED": "追加認証を完了できませんでした。フォームを送信して、もう一度お試しください。",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "まずプロフィールでメールアドレスを確認してください。",
   "mfa.error.MFA_ALREADY_ENABLED": "2 段階認証はすでに有効です。",

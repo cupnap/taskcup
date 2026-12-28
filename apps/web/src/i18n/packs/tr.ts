@@ -3311,7 +3311,7 @@ export default {
   "mfa.tokenVerifyEmail": "E-postanı profilinde doğrula",
   "mfa.tokenCode": "E-posta doğrulama kodu",
   "mfa.error.CAPTCHA_REQUIRED": "Ek doğrulama tamamlanamadı. Yeniden denemek için formu gönderin.",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Yönetici erişimi onayının süresi doldu.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Devam etmek için yönetici erişimini onaylayın.",
   "mfa.error.TOKEN_VERIFICATION_REQUIRED": "Bu işlemi tamamlamak için kimliğinizi bir e-posta kodu ile doğrulayın.",
   "mfa.error.TOKEN_VERIFICATION_CODE": "Kod hatalı veya süresi dolmuş.",
   "mfa.error.TOKEN_VERIFICATION_DISABLED": "Kişisel erişim belirteçleri için doğrulama artık kapalı.",

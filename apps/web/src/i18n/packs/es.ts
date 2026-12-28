@@ -529,7 +529,7 @@ export default {
   "mfa.device.yandex": "Yandex Browser",
   "mfa.deviceOnOs": "{browser} en {os}",
   "mfa.email": "Correo electrónico",
-  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "La verificación del acceso de administrador ha caducado.",
+  "mfa.error.ADMIN_VERIFICATION_REQUIRED": "Confirma el acceso de administrador para continuar.",
   "mfa.error.CAPTCHA_REQUIRED": "No se pudo completar la verificación adicional. Vuelve a enviar el formulario.",
   "mfa.error.MAIL_ADDRESS_UNVERIFIED": "Primero, verifica tu correo electrónico en tu perfil.",
   "mfa.error.MFA_ALREADY_ENABLED": "La verificación en dos pasos ya está activada.",

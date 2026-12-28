@@ -81,7 +81,6 @@ test('administration opens system diagnostics and downloads support and project 
       await verification.getByLabel('Пароль',{exact:true}).fill(administrator.password);
       await verification.getByRole('button',{name:'Подтвердить вход'}).click();
       await expect(verification).toBeHidden();
-      await save.click();
       await expect(page.getByText('Изменения сохранены',{exact:true})).toBeVisible();
       await expect(save).toHaveAttribute('aria-disabled','true');
       await level.selectOption(original);
@@ -114,7 +113,6 @@ test('administration opens system diagnostics and downloads support and project 
   await verification.getByLabel('Пароль',{exact:true}).fill(administrator.password);
   await verification.getByRole('button',{name:'Подтвердить вход'}).click();
   await expect(verification).toBeHidden();
-  await capture.click();
   await expect(page.getByRole('status').filter({hasText:'Отсчёты'})).toBeVisible();
 });
 
