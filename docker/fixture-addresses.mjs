@@ -32,7 +32,7 @@ const publicHosts = new Set(`
   sts.windows.net support.apple.com support.atlassian.com support.fogbugz.com support.google.com
   support.microsoft.com support.monday.com support.mozilla.org support.pagerduty.com
   textile-lang.com trac-hacks.org trac.edgewall.org trello.com updates.push.services.mozilla.com
-  uploads.linear.app us02web.zoom.us viewer.diagrams.net vscode.dev vssps.dev.azure.com
+  insiders.vscode.dev uploads.linear.app us02web.zoom.us viewer.diagrams.net vscode.dev vssps.dev.azure.com
   web.push.apple.com wns.notify.windows.com www.bugzilla.org www.cursor.com www.dropbox.com
   www.figma.com www.googleapis.com www.jetbrains.com www.loom.com www.postgresql.org www.redmine.org
   www.rfc-editor.org www.servicenow.com www.twilio.com www.w3.org www.yandex.ru zoom.us

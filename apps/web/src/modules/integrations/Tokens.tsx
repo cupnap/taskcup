@@ -147,7 +147,8 @@ export function TokensPage({admin=false}: {admin?:boolean}) {
     <HeaderContextSlot><WorkspaceBreadcrumbs section={title} administration={admin}/></HeaderContextSlot>
     <Title title={t(title)}><Link className="btn" to="/api-reference"><Icon name="book"/>{t('integrations.docs')}</Link></Title>
     {actions.includes(admin?'tokens.admin':'tokens.self') ? <>
-      <p className="int-intro">{t(admin?'integrations.tokenOwnerHelp':'integrations.profileHelp')}</p>
+      <p className="int-intro">{t(admin?'integrations.tokenOwnerHelp':'integrations.profileHelp')}
+        {!admin && <> {t('mcp.tokenAlternative')} <Link to="/profile/mcp">{t('mcp.assistants')}</Link></>}</p>
       <TokenManager key={path} issuePath={admin?undefined:path} listPath={path} revokePath={path} allOwners={admin}
         systemScope={!!user?.sysadmin}
         directoryScope={actions.includes('permission-directory.users.admin') || actions.includes('permission-directory.product.admin')}

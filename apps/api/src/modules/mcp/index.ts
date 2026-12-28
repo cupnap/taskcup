@@ -3,7 +3,7 @@ import {mcpGroupSchema} from '@taskcup/shared';
 import {z} from 'zod';
 import {Require} from '../../core';
 import {ApiResponse} from '../../core/api-schema';
-import {McpAdminController,McpSettingsService} from './settings';
+import {McpAdminController,McpConnectionController,McpSettingsService} from './settings';
 import {McpOrigin,McpAdmission} from './admission';
 import {McpCatalog,MCP_TOOLS} from './catalog';
 import {IssueToolsModule,IssueTools} from './issue-tools';
@@ -22,7 +22,7 @@ class McpInventory {
   list(){return this.catalog.inventory();}
 }
 
-@Module({imports:[IssueToolsModule,EntityToolsModule,WorklogToolsModule,TeamToolsModule,ProfileToolsModule,AgentToolsModule,TeamworkToolsModule],controllers:[McpInventory,McpAdminController,McpTransport],providers:[
+@Module({imports:[IssueToolsModule,EntityToolsModule,WorklogToolsModule,TeamToolsModule,ProfileToolsModule,AgentToolsModule,TeamworkToolsModule],controllers:[McpInventory,McpAdminController,McpConnectionController,McpTransport],providers:[
   McpSettingsService,McpOrigin,McpAdmission,McpCatalog,
   {provide:MCP_TOOLS,inject:[IssueTools,EntityTools,WorklogTools,TeamTools,ProfileTools,AgentTools,TeamworkTools],
     useFactory:(issues:IssueTools,entities:EntityTools,worklogs:WorklogTools,teams:TeamTools,profile:ProfileTools,agents:AgentTools,teamwork:TeamworkTools)=>

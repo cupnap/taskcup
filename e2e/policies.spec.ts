@@ -178,12 +178,8 @@ test('MCP settings enable tool groups, restrict client domains and recover from 
     await copy.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button',{name:'Скопировано'})).toBeVisible();
-    const guide=page.getByText('Как подключить клиент',{exact:true});
-    await guide.focus();
-    await page.keyboard.press('Enter');
-    for(const name of ['Claude','ChatGPT','Cursor','VS Code']) await expect(page.getByText(name,{exact:true})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Как подключить клиент',exact:true})).toHaveAttribute('href','/profile/mcp');
     await captureScreen(page,'outbound-policy','connection');
-    await guide.click();
     const origins=page.getByLabel('Доверенные адреса регистрации');
     await expect(origins).toHaveValue(/https:\/\/claude\.ai/);
     const remove=page.getByRole('checkbox',{name:'Удаление',exact:true});

@@ -35,3 +35,11 @@ export const mcpSettingsSchema=z.object({
   allowedDomains:z.array(domain).max(256).refine(distinct),
 }).strict();
 export type McpSettings=z.infer<typeof mcpSettingsSchema>;
+
+export const mcpClientSchema=z.enum(['claude','chatgpt','claudeCode','codex','cursor','vscode']);
+export type McpClient=z.infer<typeof mcpClientSchema>;
+export const mcpConnectionSchema=z.object({
+  serverUrl:z.string(),
+  clients:z.array(z.object({id:mcpClientSchema,blockedOrigins:z.array(z.string())})),
+});
+export type McpConnection=z.infer<typeof mcpConnectionSchema>;

@@ -8,9 +8,9 @@ test('MCP administration protects defaults, rejects invalid domains and concurre
   await f.db.pool.query('UPDATE users SET sysadmin=true WHERE id=$1',[f.admin.id]);
   await response(await f.request(f.member,path),403);
   const defaults={serverUrl:'http://taskcup.test/mcp',registrationOrigins:['https://claude.ai','https://claude.com','https://chatgpt.com',
-    'https://cursor.com','https://www.cursor.com','cursor://anysphere.cursor-mcp','cursor://cursor.mcp','https://vscode.dev',
+    'https://cursor.com','https://www.cursor.com','cursor://anysphere.cursor-mcp','cursor://cursor.mcp','https://vscode.dev','https://insiders.vscode.dev',
     'https://code.visualstudio.com','vscode://vscode.microsoft-authentication','vscode-insiders://vscode.microsoft-authentication',
-    'http://127.0.0.1:*','http://[::1]:*'],version:1,groups:['read','search','write'],allowApiTokens:true,allowedDomains:[]};
+    'http://127.0.0.1:*','http://[::1]:*','http://localhost:*'],version:1,groups:['read','search','write'],allowApiTokens:true,allowedDomains:[]};
   assert.deepEqual(await response(await f.request(f.admin,path),200),defaults);
   await response(await f.request(f.member,path,'PUT',defaults),403);
   for(const invalid of [{registrationOrigins:['http://example.test:*']},{registrationOrigins:['https://example.test/path']},{allowedDomains:['https://не-домен.test/path']},{groups:['read','read']},{version:-1},{allowApiTokens:'true'}])

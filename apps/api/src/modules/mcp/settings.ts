@@ -1,11 +1,12 @@
 import {Controller,Get,Inject,Injectable,Put} from '@nestjs/common';
-import {urlCheck,mcpSettingsSchema,type McpSettings} from '@taskcup/shared';
+import {urlCheck,mcpConnectionSchema,mcpSettingsSchema,type McpSettings} from '@taskcup/shared';
 import type {PoolClient} from 'pg';
 import {z} from 'zod';
 import {ApiError,Database,Require,parse} from '../../core';
 import {ApiBody,ApiResponse} from '../../core/api-schema';
 import {trustsClient,type ClientDestinations} from '../../core/mcp-registration';
 import {issuer} from '../../core/oauth-resources';
+import {clientReadiness} from './clients';
 
 const settingsInput=mcpSettingsSchema.partial({registrationOrigins:true}).extend({serverUrl:z.string().check(urlCheck).optional()});
 const settingsOutput=mcpSettingsSchema.extend({serverUrl:z.string().check(urlCheck)});
@@ -59,4 +60,15 @@ export class McpAdminController {
   async read(){return connection(await this.settings.read());}
   @Put() @ApiResponse(settingsOutput)
   async save(@ApiBody(settingsInput) body:unknown){return connection(await this.settings.save(parse(settingsInput,body)));}
+}
+
+@Controller('profile/mcp')
+@Require('mcp.connect')
+export class McpConnectionController {
+  constructor(@Inject(McpSettingsService) private readonly settings:McpSettingsService){}
+  @Get() @ApiResponse(mcpConnectionSchema)
+  async read(){
+    const settings=await this.settings.read();
+    return {serverUrl:connection(settings).serverUrl,clients:clientReadiness(settings)};
+  }
 }

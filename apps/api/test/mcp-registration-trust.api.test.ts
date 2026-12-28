@@ -48,18 +48,19 @@ test('saving trusted origins retires outstanding grants and pending consent, inc
   assert.equal((await active()).rowCount,0);
 });
 
-test('loopback defaults accept both IP literals and localhost requires explicit administrator trust',async t=>{
+test('loopback defaults accept both IP literals and localhost, and an administrator can withdraw them',async t=>{
   const f=await issueFixture(t);
   const register=(host:string)=>fetch(f.base+'/oauth/register',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({redirect_uris:['http://'+host+':39123/callback'],token_endpoint_auth_method:'none'})});
   await response(await register('[::1]'),201);
   await response(await register('127.0.0.1'),201);
-  assert.deepEqual(await response(await register('localhost'),400),{error:'invalid_redirect_uri'});
+  await response(await register('localhost'),201);
   await f.db.pool.query('UPDATE users SET sysadmin=true WHERE id=$1',[f.admin.id]);
   const path='/admin/mcp';
   const current=await response<McpSettings>(await f.request(f.admin,path),200);
-  await response(await f.request(f.admin,path,'PUT',{...current,registrationOrigins:['http://localhost:*']}),200);
-  await response(await register('localhost'),201);
+  await response(await f.request(f.admin,path,'PUT',{...current,registrationOrigins:['http://127.0.0.1:*']}),200);
+  await response(await register('127.0.0.1'),201);
+  assert.deepEqual(await response(await register('localhost'),400),{error:'invalid_redirect_uri'});
   await response(await register('[::1]'),400);
 });
 

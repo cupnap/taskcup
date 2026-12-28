@@ -30,7 +30,7 @@ it('renders stored groups, client domains and authentication modes in both inter
   vi.mocked(useResource).mockImplementation(path=>({refresh:vi.fn(),data:path?
     {version:9,groups:['manage'],allowedDomains:['reports.example.test'],registrationOrigins:['https://client.example.test'],serverUrl:'https://taskcup.example.test/mcp',allowApiTokens:false}:undefined}));
   for (const [locale,label] of [['ru','Разрешённые домены клиентов'],['en','Allowed client domains']] as const){
-    const html=renderToStaticMarkup(<Language value={locale}><McpAdmin/></Language>);
+    const html=renderToStaticMarkup(<Language value={locale}><MemoryRouter><McpAdmin/></MemoryRouter></Language>);
     expect(html).toContain(label);
     expect(html).toContain(locale==='ru'?'точных HTTPS-адресов из списка доверенных адресов регистрации':'exact HTTPS origin in the trusted registration list');
     expect(html).toContain(locale==='ru'?'Инструменты по группам':'Tools by group');
@@ -41,16 +41,16 @@ it('renders stored groups, client domains and authentication modes in both inter
   }
 });
 
-it('provides the configured server URL for copying and setup instructions for four MCP clients',()=>{
+it('provides the configured server URL for copying and links to the assistant guide',()=>{
   as(['mcp.manage']);
   const serverUrl='https://taskcup.логистика.example/mcp';
   vi.mocked(useResource).mockImplementation(path=>({refresh:vi.fn(),data:path?
     {version:1,groups:['read'],allowedDomains:[],registrationOrigins:[],allowApiTokens:true,serverUrl}:undefined}));
   for (const locale of ['ru','en'] as const){
-    const html=renderToStaticMarkup(<Language value={locale}><McpAdmin/></Language>);
+    const html=renderToStaticMarkup(<Language value={locale}><MemoryRouter><McpAdmin/></MemoryRouter></Language>);
     expect(html).toContain('value="'+serverUrl+'"');
     expect(html).toContain(locale==='ru'?'Скопировать адрес':'Copy URL');
-    for(const client of ['Claude','ChatGPT','Cursor','VS Code']) expect(html).toContain(client);
+    expect(html).toContain('href="/profile/mcp"');
   }
 });
 

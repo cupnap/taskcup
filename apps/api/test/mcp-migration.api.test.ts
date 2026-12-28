@@ -57,6 +57,8 @@ test('MCP migrations preserve seeded projects and audit rows and keep the twenty
     assert.deepEqual(after.map((rows,table)=>rows.map((row,index)=>Object.fromEntries(
       Object.keys(before[table]![index]?.data ?? {}).map(key=>[key,(row.data as Record<string,unknown>)[key]])))),
     before.map(rows=>rows.map(row=>row.data)));
+    const added=['http://localhost:*','https://insiders.vscode.dev'];
+    assert.equal((await pool.query('SELECT FROM mcp_settings WHERE registration_origins @> $1',[added])).rowCount,1);
     assert.deepEqual((await pool.query('SELECT version,groups FROM mcp_settings')).rows,[{version:1,groups:['read','search','write']}]);
   }finally{
     await pool.end();
