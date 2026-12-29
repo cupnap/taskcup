@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readdir} from 'node:fs/promises';
+import {readFile, readdir} from 'node:fs/promises';
 import test from 'node:test';
 import {compareMigrations} from '../apps/api/src/migration-order.cjs';
 
@@ -33,4 +33,15 @@ test('compatibility views are applied after the schema they combine', () => {
     'links/4049_links_project_permissions_after_schema.sql',
     'import/4153_import_project_permissions_after_schema.sql',
   ]);
+});
+
+// A rolling upgrade refuses a pending migration that release-compatibility.json does not declare as an
+// expansion. The migration that opens a release family needs maintenance and is declared by that family.
+test('every new migration declares whether it can run during a rolling upgrade', async () => {
+  const manifest = JSON.parse(await readFile(new URL('./production/release-compatibility.json', import.meta.url), 'utf8'));
+  const earlier = (await readFile(new URL('./migration-unclassified.txt', import.meta.url), 'utf8')).split('\n');
+  const declared = new Set([...earlier, ...Object.keys(manifest.rollingMigrations), ...manifest.releases.map(release => release.introducedBy)]);
+  const files = (await readdir(new URL('../apps/api/migrations/', import.meta.url), {recursive: true})).filter(file => file.endsWith('.sql'));
+  assert.ok(files.length > 0);
+  assert.deepEqual(files.filter(file => !declared.has(file.split('/').at(-1))), []);
 });
