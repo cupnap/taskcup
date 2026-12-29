@@ -235,3 +235,17 @@ test('a live replica keeps earlier delegated access while administrative clients
   t.after(() => f.close());
   assert.deepEqual(await live(f.db.pool), [['project:admin','read'],['project:releases'],['read'],['write']]);
 });
+
+test('a live replica gains the storage for personal project sections', async t => {
+  const migration = '4634_views_project_sections.sql';
+  const f = await createTestServer(undefined, undefined, '4634', async pool => {
+    assert.equal(await recorded(pool, migration), false);
+    await pool.query("INSERT INTO cluster_nodes(release,state) VALUES('scheduler-leases','ready')");
+    await migrate(pool, '4635', {rolling:true});
+    assert.equal(await recorded(pool, migration), true);
+    await pool.query("UPDATE cluster_nodes SET state='draining' WHERE release='scheduler-leases'");
+  });
+  t.after(() => f.close());
+  const {rows:[table]} = await f.db.pool.query<{present:boolean}>("SELECT to_regclass('views_project_sections') IS NOT NULL AS present");
+  assert.equal(table!.present, true);
+});
