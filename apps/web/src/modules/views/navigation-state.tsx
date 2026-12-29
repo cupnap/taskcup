@@ -1,5 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
-import type {NavigationTarget, SidebarSection} from '@taskcup/shared';
+import type {NavigationTarget, ProjectSectionsPreference, SidebarSection} from '@taskcup/shared';
 import {command, type MutationDetail} from '../../client';
 import {useSession} from '../../session';
 import {useResource} from '../../ui/hooks';
@@ -14,6 +14,8 @@ type NavigationState = {
   historyVersion: number;
   sidebar?: SidebarPreferences;
   setSidebar: (value: SidebarPreferences) => void;
+  projectSections?: ProjectSectionsPreference;
+  setProjectSections: (value: ProjectSectionsPreference) => void;
 };
 const navigationPaths: Record<NavigationTarget['kind'], string> = {
   project: '/projects/',
@@ -33,7 +35,7 @@ export function changesNavigation({method, path}: MutationDetail) {
 }
 const State = createContext<NavigationState>({
   visit: () => {}, changed: () => {}, version: 0,
-  issueOpened: () => {}, historyVersion: 0, setSidebar: () => {},
+  issueOpened: () => {}, historyVersion: 0, setSidebar: () => {}, setProjectSections: () => {},
 });
 
 export function NavigationStateProvider({children}: {children: ReactNode}) {
@@ -48,6 +50,8 @@ export function NavigationStateProvider({children}: {children: ReactNode}) {
 function NavigationSession({children, read, write}: {children: ReactNode; read: boolean; write: boolean}) {
   const saved = useResource<SidebarPreferences>(read ? '/views/sidebar' : null);
   const [sidebar, setSidebar] = useState<SidebarPreferences>();
+  const savedSections = useResource<ProjectSectionsPreference>(read ? '/views/project-sections' : null);
+  const [projectSections, setProjectSections] = useState<ProjectSectionsPreference>();
   const pending = useRef(new Map<string, NavigationTarget>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const historyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -87,7 +91,10 @@ function NavigationSession({children, read, write}: {children: ReactNode; read: 
       }
     }, 350);
   }, [changed, write]);
-  return <State.Provider value={{visit, changed, version, issueOpened, historyVersion, sidebar: sidebar ?? saved.data, setSidebar}}>
+  return <State.Provider value={{
+    visit, changed, version, issueOpened, historyVersion, sidebar: sidebar ?? saved.data, setSidebar,
+    projectSections: projectSections ?? savedSections.data, setProjectSections,
+  }}>
     {children}
   </State.Provider>;
 }

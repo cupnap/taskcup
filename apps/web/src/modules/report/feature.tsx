@@ -7,7 +7,7 @@ export default {
   projectPages: [{
     path: 'reports',
     element: <ProjectPage permission="report.view"><Reports /></ProjectPage>,
-    label: 'report.tab',
+    label: 'report.tab', primary: true,
     permission: 'report.view',
     order: 40,
     icon: 'chart',

@@ -21,6 +21,7 @@ import { KeyboardProvider } from '../keyboard/commands';
 import { WorkspaceCommands } from '../keyboard/WorkspaceCommands';
 import {InstallMenu} from '../pwa/InstallMenu';
 import {OfflineBanner} from '../pwa/OfflineBanner';
+import {SidebarResizer, SidebarShortcut, SidebarToggle, sidebarId, useSidebarPanel, type SidebarPanel} from './SidebarPanel';
 import { ArchiveIssuePath, ProjectArchiveBanner, ShellReadOnly } from './project-archive';
 import {customizableSidebarItem, SidebarPreferences} from '../views/SidebarPreferences';
 import {useNavigationState} from '../views/navigation-state';
@@ -31,9 +32,11 @@ const demoSections = new Set<SidebarSection>(['allProjects', 'dashboards', 'boar
 
 function Sidebar({
   close,
+  toggle,
   project,
 }: {
   close?: () => void;
+  toggle?: ReactNode;
   project?: Project;
 }) {
   const { user, projectVersion } = useSession();
@@ -77,6 +80,7 @@ function Sidebar({
     <>
       <div className="side-head">
         <Logo to={demo ? '/boards' : '/'} />
+        {toggle}
         {close && (
           <button
             className="icon-btn"
@@ -125,6 +129,13 @@ function Sidebar({
     </>
   );
 }
+function DesktopSidebar({panel, project}: {panel: SidebarPanel; project?: Project}) {
+  return <aside className="sidebar" id={sidebarId} ref={panel.panel} data-peek={panel.peek || undefined} {...panel.hover}>
+    <Sidebar project={project} toggle={!panel.hidden && <SidebarToggle panel={panel} />} />
+    <SidebarResizer panel={panel.panel} width={panel.width} />
+  </aside>;
+}
+
 function ProjectSidebarLink({project}: {project: Project}) {
   return <NavLink className="side-link project-link" to={'/projects/' + project.id}>
     <ProjectMark value={project.key} avatar={project.avatar} />
@@ -156,6 +167,7 @@ export function Shell({
   const { pathname, search, hash } = useLocation();
   const path=pathname+search+hash;
   const dialog = useRef<HTMLDialogElement>(null);
+  const sidebar = useSidebarPanel();
   const [drawerOpen, setDrawer] = useState(false);
   const [headerContext, setHeaderContext] = useState<HTMLDivElement | null>(null);
   const [archivedIssuePath, setArchivedIssuePath] = useState<string>();
@@ -196,13 +208,12 @@ export function Shell({
   const section = pathname === '/profile' ? 'workspace.profile' : 'workspace.projects';
   return <KeyboardProvider key={user.id}>
     <WorkspaceCommands project={project}>{({launch, openHelp, enabled}) => (
-    <div className="application">
+    <div className="application" data-sidebar={sidebar.hidden ? 'hidden' : undefined} style={sidebar.style}>
+      <SidebarShortcut toggle={sidebar.toggle} />
       <a className="skip" href="#main">
         {t('workspace.skip')}
       </a>
-      <aside className="sidebar">
-        <Sidebar project={project} />
-      </aside>
+      <DesktopSidebar panel={sidebar} project={project} />
       <dialog
         className="mobile-drawer"
         ref={dialog}
@@ -230,6 +241,7 @@ export function Shell({
           >
             <Icon name="menu" />
           </button>
+          {sidebar.hidden && <><SidebarToggle panel={sidebar} /><Logo to={demo ? '/boards' : '/'} /></>}
           <div className="header-context" ref={setHeaderContext} />
           {project ? <ProjectBreadcrumbs project={project} /> : adminSection ?
             <WorkspaceBreadcrumbs administration group={adminSection.group} section={adminSection.item.label} /> : <div className="crumb">

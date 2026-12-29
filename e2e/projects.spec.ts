@@ -1,6 +1,7 @@
 import {saveEvidenceScreenshot} from './screenshots';
 import type {Locator, Page} from '@playwright/test';
 import {expect, projectKey, signIn, test, uniqueEmail} from './fixtures';
+import {openMoreSections, projectNav} from './project-navigation';
 
 async function capture(page:Page, name:string) {
   for (const width of [1440, 390]) {
@@ -161,7 +162,10 @@ test('creates a team project from a localized template and manages features, cat
   await page.getByRole('switch',{name:'Релизы',exact:true}).uncheck();
   await page.getByRole('button',{name:'Сохранить изменения',exact:true}).click();
   await expect(page.getByRole('status').filter({hasText:'Изменения сохранены'})).toBeVisible();
-  await expect(page.locator('.tabs').getByRole('link',{name:'Релизы',exact:true})).toHaveCount(0);
+  await openMoreSections(page);
+  await expect(projectNav(page).getByRole('link',{name:'Активность',exact:true})).toBeVisible();
+  await expect(projectNav(page).getByRole('link',{name:'Релизы',exact:true})).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await capture(page,'features');
 
   await page.goto(path + '/settings/shortcuts');

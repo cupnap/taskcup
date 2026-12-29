@@ -16,6 +16,7 @@ export const shortcutCatalog: Record<ShortcutSection, readonly CatalogEntry[]> =
     entry('g i', 'keyboard.catalog.issueSearch', 'navigate:/search'),
     entry('g u', 'keyboard.catalog.profile', 'navigate:/profile'),
     entry('g g', 'keyboard.catalog.adminSearch', 'show-admin-search'),
+    entry('Ctrl+[', 'keyboard.catalog.sidebar', 'toggle-sidebar'),
   ],
   lists: [
     entry('j', 'keyboard.catalog.nextIssue', 'next-issue'),

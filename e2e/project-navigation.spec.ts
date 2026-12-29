@@ -1,0 +1,76 @@
+import {expect, projectKey, signIn, test} from './fixtures';
+import {openMoreSections, projectNav} from './project-navigation';
+
+test('project sections, their saved order and the collapsible sidebar work from the keyboard and on a phone', async ({page, administrator, baseURL}) => {
+  const headers = await signIn(page.request, administrator, baseURL!);
+  const created = await page.request.post('/api/projects', {headers, data: {key: projectKey('NAV'), name: 'Ремонт портовых кранов'}});
+  expect(created.status(), await created.text()).toBe(201);
+  const path = '/projects/' + (await created.json() as {id: string}).id;
+  const nav = projectNav(page);
+  const bar = nav.locator(':scope > a');
+  const more = nav.getByRole('button', {name: /^Ещё/});
+  const sidebar = page.locator('aside.sidebar');
+
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.goto(path + '/issues');
+  await expect(bar).toHaveText(['Обзор', 'Задачи', 'Доски', 'Бэклог', 'Таймлайн', 'Календарь', 'Отчёты', 'Настройки']);
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.getByRole('link', {name: 'Согласования', exact: true})).toBeInViewport({ratio: 0.95});
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await openMoreSections(page);
+  await nav.getByRole('link', {name: 'Релизы', exact: true}).click();
+  await expect(page).toHaveURL(path + '/releases');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(bar.filter({hasText: 'Релизы'})).toHaveAttribute('aria-current', 'page');
+
+  await openMoreSections(page);
+  await nav.getByRole('button', {name: 'Настроить разделы'}).click();
+  const editor = page.getByRole('dialog', {name: 'Настроить разделы'});
+  await editor.getByRole('checkbox', {name: 'Таймлайн'}).uncheck();
+  await editor.getByRole('button', {name: 'Переместить раздел «Задачи» вверх'}).click();
+  await editor.getByRole('button', {name: 'Сохранить изменения', exact: true}).click();
+  await expect(editor).toBeHidden();
+  await page.goto(path + '/issues');
+  await expect(bar).toHaveText(['Задачи', 'Обзор', 'Доски', 'Бэклог', 'Календарь', 'Отчёты', 'Настройки']);
+
+  await sidebar.getByRole('button', {name: 'Скрыть боковое меню'}).press('Enter');
+  await expect(sidebar).toBeHidden();
+  const show = page.getByRole('button', {name: 'Показать боковое меню'});
+  await expect(show).toBeFocused();
+  await page.reload();
+  await expect(sidebar).toBeHidden();
+  await show.hover();
+  await expect(sidebar).toBeVisible();
+  await page.mouse.move(1200, 700);
+  await expect(sidebar).toBeHidden();
+  await page.locator('main').focus();
+  await page.keyboard.press('Control+BracketLeft');
+  await expect(sidebar).toBeVisible();
+  const resizer = page.getByRole('separator', {name: 'Изменить ширину бокового меню'});
+  const edge = (await resizer.boundingBox())!;
+  await page.mouse.move(edge.x + edge.width / 2, 400);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2 + 30, 400);
+  await page.mouse.move(edge.x + edge.width / 2 + 60, 400);
+  await page.mouse.up();
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(298);
+  await resizer.press('End');
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(400);
+  await page.reload();
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(400);
+
+  await page.setViewportSize({width: 390, height: 844});
+  await expect(sidebar).toBeHidden();
+  await more.click();
+  const sheet = page.getByRole('dialog', {name: 'Навигация проекта'});
+  const settings = sheet.getByRole('link', {name: 'Настройки', exact: true});
+  expect((await settings.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await settings.click();
+  await expect(page).toHaveURL(path + '/settings');
+  await expect(sheet).toBeHidden();
+  await expect(bar.filter({hasText: 'Настройки'})).toHaveAttribute('aria-current', 'page');
+});

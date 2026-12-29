@@ -25,6 +25,12 @@ export const sidebarSectionsSchema = z.object({
   sections: z.array(sidebarSectionSchema).max(sidebarSectionSchema.options.length)
     .refine(sections => new Set(sections).size === sections.length),
 }).strict();
+// Section paths of any project, including plugin pages, so the list outlives a section one project hides.
+export const projectSectionsSchema = z.object({
+  sections: z.array(z.string().max(200).regex(/^(?:[A-Za-z0-9-]+(?:\/[A-Za-z0-9._-]+)*)?$/)).max(100)
+    .refine(sections => new Set(sections).size === sections.length),
+}).strict();
+export const projectSectionsPreferenceSchema = z.object({sections: projectSectionsSchema.shape.sections.nullable()}).strict();
 export const listGroupingPreferenceSchema = z.object({groupBy: issueListGroupingSchema.nullable()}).strict();
 export const listGroupingChangeSchema = listGroupingPreferenceSchema.extend({
   expected: issueListGroupingSchema.nullable().describe('Previously read grouping value. A stale value is rejected with 409.'),
@@ -34,4 +40,5 @@ export type NavigationTarget = z.infer<typeof navigationTargetSchema>;
 export type NavigationEntry = z.infer<typeof navigationEntrySchema>;
 export type RecentIssue = z.infer<typeof recentIssueSchema>;
 export type SidebarSection = z.infer<typeof sidebarSectionSchema>;
+export type ProjectSectionsPreference = z.infer<typeof projectSectionsPreferenceSchema>;
 export type ListGroupingPreference = z.infer<typeof listGroupingPreferenceSchema>;

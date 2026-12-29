@@ -20,12 +20,16 @@ export type NavItem = NavLinkItem & (
   | { permission: Permission; group: AdminGroup }
   | { permission?: undefined; group?: AdminGroup }
 );
+export type ProjectSectionGroup = 'development';
 export interface ProjectPageEntry extends Entry {
   contextPath?: string;
   label?: MessageKey;
   permission?: Action;
   order?: number;
   icon?: IconName;
+  // A primary section starts in the project bar; the others start in its More menu.
+  primary?: boolean;
+  group?: ProjectSectionGroup;
   settingsNavigation?: boolean;
   available?: (project: Project) => boolean;
 }

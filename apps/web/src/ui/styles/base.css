@@ -119,6 +119,6 @@ textarea {
 :where(code, bdi[dir="ltr"]) {
   unicode-bidi: isolate;
 }
-.icon:dir(rtl):is([data-icon="chevron"], [data-icon="arrow"], [data-icon="logout"]) {
+.icon:dir(rtl):is([data-icon="chevron"], [data-icon="arrow"], [data-icon="logout"], [data-icon="panel"]) {
   scale: -1 1;
 }

@@ -282,7 +282,7 @@ test('disabled shortcuts silence every catalogued shortcut except the palette', 
     if (request.method() === 'POST' && /\/api\/boards\/[^/]+\/move$/.test(request.url())) requests.push(request.url());
   });
   await payload(await page.request.patch('/api/profile', {headers, data: {keyboardShortcuts: false}}), 200);
-  const sequences = [...new Set(Object.values(shortcutCatalog).flat().map(entry => entry.keys))].filter(keys => !keys.startsWith('Mod+'));
+  const sequences = [...new Set(Object.values(shortcutCatalog).flat().map(entry => entry.keys))].filter(keys => !/^(?:Mod|Ctrl)\+/.test(keys));
   expect(sequences).toEqual(expect.arrayContaining(['?', '/', '.', 'c', 'j', 'k', 'e', 'a', 'i', 'm', 'g d', 's t', 'z', '-', '1']));
   const press = (key: string) => ({'?': 'Shift+Slash', '/': 'Slash', '.': 'Period', '-': 'Minus'}[key] ?? key);
   for (const target of ['/browse/' + issue!.key, url, backlog.url]) {

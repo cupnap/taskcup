@@ -167,7 +167,7 @@ it('lists granted project settings in the sidebar and preserves regular project 
   const path = 'href="/projects/warehouse/settings/text-fields"';
   const html = display('settings/text-fields', ['admin.users.manage'], ['project.view', 'project.settings.view', 'editor.manage']);
   const sidebar = html.match(/<nav class="project-settings-nav"[^>]*>(.+?)<\/nav>/)?.[1];
-  const tabs = html.match(/<nav class="tabs"[^>]*>(.+?)<\/nav>/)?.[1];
+  const tabs = html.match(/<nav class="tabs project-tabs"[^>]*>(.+?)<\/nav>/)?.[1];
   expect(sidebar).toContain(path);
   expect(tabs).not.toContain(path);
   expect(tabs).toContain('href="/projects/warehouse/tools"');

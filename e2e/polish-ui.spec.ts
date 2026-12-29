@@ -105,10 +105,12 @@ test('narrow project headings wrap and tabs and issue table stay independently s
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
   const tabs = page.getByRole('navigation', {name: 'Навигация проекта'});
   await expect(tabs).toBeVisible();
-  const lastTab = tabs.getByRole('link').last();
-  await expect(lastTab).not.toBeInViewport({ratio: 0.95});
-  await lastTab.focus();
-  await expect(lastTab).toBeInViewport({ratio: 0.95});
+  for (const link of await tabs.getByRole('link').all()) await expect(link).toBeInViewport({ratio: 0.95});
+  const more = tabs.getByRole('button', {name: /^Ещё/});
+  await more.press('Enter');
+  await expect(tabs.getByRole('link', {name: 'Настройки', exact: true})).toBeInViewport({ratio: 0.95});
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
   const table = page.getByRole('region', {name: /Таблица задач проекта/});
   await expect(table.getByText(issue.key)).toBeInViewport();
   const lastColumn = table.getByRole('columnheader').last();

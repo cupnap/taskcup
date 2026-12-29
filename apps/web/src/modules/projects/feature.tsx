@@ -41,6 +41,7 @@ export default {
       element: <Overview />,
       permission: 'project.view',
       label: 'projects.details',
+      primary: true,
       order: 0,
       icon: 'home',
     },

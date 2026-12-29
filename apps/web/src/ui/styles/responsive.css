@@ -10,7 +10,7 @@
 }
 @media (max-width: 950px) and (min-width: 761px) {
   .application {
-    grid-template-columns: 195px minmax(0, 1fr);
+    grid-template-columns: min(var(--sidebar-width, 195px), 40vw) minmax(0, 1fr);
   }
   .member-add {
     grid-template-columns: 1fr 1fr;

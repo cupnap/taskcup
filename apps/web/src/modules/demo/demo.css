@@ -79,8 +79,3 @@
   .demo-banner .demo-dismiss { min-block-size: 44px; }
   .demo-feedback { flex-basis: 100%; }
 }
-
-@media (min-width: 1000px) {
-  .tabs.demo-project-tabs { flex-wrap: wrap; gap: 0 14px; }
-  .demo-project-tabs a > .icon { display: none; }
-}

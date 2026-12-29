@@ -1,6 +1,6 @@
 .application {
   display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
+  grid-template-columns: min(var(--sidebar-width, 238px), 40vw) minmax(0, 1fr);
   min-height: 100dvh;
 }
 .sidebar,

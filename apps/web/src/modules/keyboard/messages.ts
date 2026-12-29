@@ -53,6 +53,7 @@ const messages = {
   'catalog.issueSearch': ['Открыть поиск задач', 'Open issue search'],
   'catalog.profile': ['Открыть настройки профиля', 'Open profile settings'],
   'catalog.adminSearch': ['Поиск по администрированию', 'Search administration'],
+  'catalog.sidebar': ['Показать или скрыть боковое меню', 'Show or hide the sidebar'],
   'catalog.nextIssue': ['Следующая задача', 'Next issue'],
   'catalog.previousIssue': ['Предыдущая задача', 'Previous issue'],
   'catalog.openSelected': ['Открыть выбранную задачу', 'Open the selected issue'],

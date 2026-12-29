@@ -256,8 +256,8 @@ export default {
     {to:'/admin/boards/settings', label:'boards.composition.systemSettings', permission:'board.configureSystem', group:'projects', icon:'calendar', order:31},
   ],
   projectPages:[
-    {path:'boards', element:<ProjectBoards />, label:'boards.tab', permission:'board.view', order:20, icon:'board'},
-    {path:'backlog', element:<ProjectBoards backlog />, label:'boards.backlog.title', permission:'board.view', order:22, icon:'ranking'},
+    {path:'boards', element:<ProjectBoards />, label:'boards.tab', permission:'board.view', primary:true, order:20, icon:'board'},
+    {path:'backlog', element:<ProjectBoards backlog />, label:'boards.backlog.title', permission:'board.view', primary:true, order:22, icon:'ranking'},
     {path:'settings/boards', element:<ProjectBoardSettings />, label:'boards.composition.projectSettings', permission:'board.manage',
       order:35, icon:'board', settingsNavigation:true},
   ],

@@ -14,7 +14,7 @@ describe('shortcut catalog', () => {
       for (const {label, keys, commands} of shortcutCatalog[section]) {
         const entry = text[label.slice('keyboard.'.length)];
         if (!entry?.[0] || !entry[1]) missing.push(label);
-        expect(keys).toMatch(/^(Mod\+[a-z]|[a-z0-9?/.\-](?: [a-z])?)$/);
+        expect(keys).toMatch(/^(Mod\+[a-z]|Ctrl\+\[|[a-z0-9?/.\-](?: [a-z])?)$/);
         expect(commands.length).toBeGreaterThan(0);
       }
     }

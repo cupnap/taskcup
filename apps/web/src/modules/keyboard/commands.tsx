@@ -134,10 +134,14 @@ export function useKeyboardCommand(command: KeyboardCommand | undefined) {
 }
 
 const symbols = new Set(['?', '/', '.', '-']);
+// These combinations stay available when single-key shortcuts are turned off.
+export const usesModifier = (keys: string) => /^(?:Mod|Ctrl)\+/.test(keys);
 
 // Match punctuation by the character typed, so the slash key can still invoke the period shortcut in a Russian layout.
 function shortcut(event: KeyboardEvent) {
   if (event.altKey || event.getModifierState('AltGraph')) return undefined;
+  // Cmd+[ is the browser's Back on a Mac, so this one is bound to Ctrl everywhere.
+  if (event.ctrlKey && !event.metaKey && !event.shiftKey && (event.key === '[' || event.code === 'BracketLeft')) return 'Ctrl+[';
   const letter = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : /^Key([A-Z])$/.exec(event.code)?.[1]?.toLowerCase();
   if (event.ctrlKey || event.metaKey)
     return !event.shiftKey && !(event.ctrlKey && event.metaKey) && letter ? 'Mod+' + letter : undefined;
@@ -235,7 +239,7 @@ export function KeyboardProvider({children}: {children: ReactNode}) {
         clear();
         return;
       }
-      if (!preferences.enabled && !key.startsWith('Mod+')) return;
+      if (!preferences.enabled && !usesModifier(key)) return;
 
       const commands = registry.snapshot();
       const combination = prefix ? prefix + ' ' + key : key;

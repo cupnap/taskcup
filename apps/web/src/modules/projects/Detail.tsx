@@ -43,8 +43,8 @@ import { usePages, useResource, useTask } from '../../ui/hooks';
 import { Icon } from '../../ui/icon';
 import { projectAccessLabel } from './access-label';
 import { UserSelect } from './UserSelect';
-import {PluginProjectTabs} from '../plugin-host/PluginSlots';
 import {PersonProfile} from './PersonProfile';
+import {ProjectTabs} from './ProjectTabs';
 import {AccessMode, AvatarPicker, CategoryPicker, DefaultAssignee, ProjectType, projectFeatureEnabled, projectPageAvailable, routeFeature} from './project-configuration';
 import {VisitedStar} from '../views/NavigationStar';
 import {ProjectSummary} from '../views/Summary';
@@ -71,7 +71,6 @@ export function ProjectLayout() {
     if (menuOpen) settingsNav.current?.querySelector('a.active')?.scrollIntoView?.({block: 'center'});
   }, [menuOpen]);
   useEffect(() => setMenu(false), [pathname]);
-  const tabRow = useRef<HTMLElement>(null);
   const pages = features.flatMap((feature) => feature.projectPages ?? []);
   const match = matchRoutes(
     pages.filter(page => demoProjectPageVisible(page.path,demo)).map((page) => ({
@@ -93,23 +92,6 @@ export function ProjectLayout() {
   const sectionLabel = match?.[0]?.route.label;
   const projectName = result.error ? undefined : result.data?.name;
   usePageTitle(projectName && sectionLabel ? t(sectionLabel) + ' · ' + projectName : projectName, true);
-  const loaded = !!result.data;
-  useEffect(() => {
-    const row = tabRow.current;
-    if (!row) return;
-    const revealCurrent = () => {
-      const active = row.querySelector('a.active');
-      if (!active) return;
-      const tab = active.getBoundingClientRect();
-      const container = row.getBoundingClientRect();
-      if (tab.left < container.left) row.scrollLeft += tab.left - container.left;
-      else if (tab.right > container.right) row.scrollLeft += tab.right - container.right;
-    };
-    revealCurrent();
-    const size = new ResizeObserver(revealCurrent);
-    size.observe(row);
-    return () => size.disconnect();
-  }, [pathname, loaded]);
   const subscription = result.data?.actions.includes('project.view')
     ? result.data.id
     : undefined;
@@ -173,34 +155,7 @@ export function ProjectLayout() {
         </div>
         {project.actions.includes('project.view') && <VisitedStar kind="project" id={project.id} />}
       </div>
-      <nav
-        className={demo ? 'tabs demo-project-tabs' : 'tabs'}
-        ref={tabRow}
-        aria-label={t('projects.projectNav')}
-        onFocus={(event) => event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
-      >
-        {tabs.map((tab) => (
-          <NavLink
-            end={!tab.path}
-            key={tab.path}
-            to={base + (tab.path ? '/' + tab.path : '')}
-          >
-            {tab.icon && <Icon name={tab.icon} />}
-            {t(tab.label!)}
-          </NavLink>
-        ))}
-        {!demo && <PluginProjectTabs projectId={project.id}/>}
-        {settings[0] && (
-          <Link
-            className={inSettings ? 'active' : undefined}
-            aria-current={inSettings ? 'page' : undefined}
-            to={base + '/' + settings[0].path}
-          >
-            <Icon name="settings" />
-            {t('projects.settings')}
-          </Link>
-        )}
-      </nav>
+      <ProjectTabs projectId={project.id} base={base} pages={tabs} settingsPath={settings[0]?.path} inSettings={inSettings} demo={demo} />
       {inSettings && settings.length > 0 ? (
         <div className={menuOpen ? 'project-settings-layout menu-open' : 'project-settings-layout'}>
           <div className="project-settings-side">

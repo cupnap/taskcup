@@ -80,19 +80,19 @@ beforeEach(() => {
 describe('project tab row', () => {
   it('shows work views and one settings tab to a project member', () => {
     const html = display('/projects/p', member);
-    const tabs = region(html, 'tabs');
+    const tabs = region(html, 'tabs project-tabs');
     expect(hrefs(tabs)).toEqual([
       '/projects/p', '/projects/p/issues', '/projects/p/boards', '/projects/p/backlog', '/projects/p/timeline', '/projects/p/calendar',
-      '/projects/p/reports', '/projects/p/releases', '/projects/p/code', '/projects/p/deployments', '/projects/p/security',
-      '/projects/p/activity', '/projects/p/approvals', '/projects/p/settings',
+      '/projects/p/reports', '/projects/p/settings',
     ]);
+    expect(tabs).toMatch(/aria-expanded="false"[^>]*><span>Ещё<\/span><span class="project-tabs-count">6</);
     expect(tabs).toContain('Настройки');
     expect(region(html, 'project-settings-nav')).toBe('');
   });
 
   it('offers classification to issue readers without access to permission settings', () => {
     const html = display('/projects/p/settings/permissions', ['issue.view']);
-    expect(hrefs(region(html, 'tabs'))).toEqual([
+    expect(hrefs(region(html, 'tabs project-tabs'))).toEqual([
       '/projects/p/issues', '/projects/p/timeline', '/projects/p/calendar', '/projects/p/activity', '/projects/p/settings/classification',
     ]);
     expect(hrefs(region(html, 'project-settings-nav'))).not.toContain('/projects/p/settings/permissions');
@@ -103,7 +103,7 @@ describe('project tab row', () => {
     const actions: Action[] = ['project.view', 'issue.view'];
     const properties = '/projects/p/settings/properties';
     const html = display(properties, actions);
-    expect(hrefs(region(html, 'tabs'))).toEqual([
+    expect(hrefs(region(html, 'tabs project-tabs'))).toEqual([
       '/projects/p', '/projects/p/issues', '/projects/p/timeline', '/projects/p/calendar', '/projects/p/releases', '/projects/p/activity', '/projects/p/approvals',
       '/projects/p/settings/classification',
     ]);
@@ -125,7 +125,7 @@ describe('project settings menu', () => {
     ]);
     expect(menu).toContain('Сведения');
     expect(menu).toContain('Участники и роли');
-    expect(anchor(region(html, 'tabs'), '/projects/p/settings')).toContain('active');
+    expect(anchor(region(html, 'tabs project-tabs'), '/projects/p/settings')).toContain('active');
     expect(anchor(menu, '/projects/p/settings/members')).toContain('active');
     expect(anchor(menu, '/projects/p/settings')).not.toContain('active');
   });
@@ -153,7 +153,7 @@ describe('project settings menu', () => {
       const html = display('/projects/p/settings/' + section, ['permissions.manage'], []);
       expect(useResource).toHaveBeenCalledWith('/projects/p/permissions/context');
       expect(useResource).not.toHaveBeenCalledWith('/projects/p');
-      expect(hrefs(region(html, 'tabs'))).toEqual(['/projects/p/settings/permissions']);
+      expect(hrefs(region(html, 'tabs project-tabs'))).toEqual(['/projects/p/settings/permissions']);
       expect(hrefs(region(html, 'project-settings-nav'))).toEqual([
         '/projects/p/settings/permissions', '/projects/p/settings/security-levels',
       ]);

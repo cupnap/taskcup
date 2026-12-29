@@ -90,6 +90,13 @@ const messages = {
   moreUsers: ['Загрузить ещё пользователей', 'Load more users'],
   chooseRole: ['Изменить роль', 'Change role'],
   projectNav: ['Навигация проекта', 'Project navigation'],
+  moreSections: ['Ещё', 'More'],
+  sectionsDevelopment: ['Разработка', 'Development'],
+  customizeSections: ['Настроить разделы', 'Customize sections'],
+  customizeSectionsHint: [
+    'Отмеченные разделы видны на панели, остальные — в меню «Ещё».',
+    'Checked sections stay in the bar. The rest are in the More menu.',
+  ],
   openProject: ['Открыть проект', 'Open project'],
   projectList: ['Список проектов', 'Project list'],
   projectCode: ['Ключ проекта', 'Project key'],

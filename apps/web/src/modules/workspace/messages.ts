@@ -64,6 +64,10 @@ const messages = {
     'Нет связи с сервером. Проверьте подключение.',
     'Cannot reach the server. Check your connection.',
   ],
+  hideSidebar: ['Скрыть боковое меню', 'Hide sidebar'],
+  showSidebar: ['Показать боковое меню', 'Show sidebar'],
+  sidebarShortcut: ['{action} ({keys})', '{action} ({keys})'],
+  resizeSidebar: ['Изменить ширину бокового меню', 'Resize sidebar'],
   'error.INVALID_INPUT': [
     'Проверьте введённые значения.',
     'Check the values you entered.',

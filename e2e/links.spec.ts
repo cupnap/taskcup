@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import type {ExternalLink, Issue, Page, Project} from '../packages/shared/src';
 import {captureScreen} from './screen-audit';
 import {expect, projectKey, signIn, test} from './fixtures';
+import {openProjectSection} from './project-navigation';
 
 test.use({locale: 'ru-RU'});
 
@@ -43,7 +44,7 @@ test('project pages use keyboard entry and protect against saving a stale form',
   const title = 'Регламент приёмки грузов на северном терминале';
   const url = 'https://wiki.example.test/pages/north-terminal';
   await page.goto('/projects/' + project.id);
-  await page.getByRole('link', {name: 'Страницы', exact: true}).click();
+  await openProjectSection(page, 'Страницы');
   await expect(page.getByRole('heading', {name: 'Страницы', exact: true})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Страниц пока нет'})).toBeVisible();
   await captureScreen(page, 'links', 'pages-empty');

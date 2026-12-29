@@ -9,6 +9,7 @@ const paths = {
   down: 'm6 9 6 6 6-6',
   plus: 'M12 5v14M5 12h14',
   menu: 'M3 6h18M3 12h18M3 18h18',
+  panel: 'M4 5h16v14H4zM9.5 5v14',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v5m8-5v5m-7 6h.01m3 0h.01m3 0h.01',
   goalSchedule: 'M4 5h16v15H4zM4 9h16M8 3v4m8-4v4M8 17v-5h7l-2 2 2 2H8',
   close: 'm6 6 12 12M18 6 6 18',

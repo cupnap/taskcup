@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Reac
 import { useText, type MessageKey } from '../../i18n';
 import { Icon } from '../../ui/icon';
 import { Notice } from '../../ui/components';
-import { useKeyboardCommands, useKeyboardPreferences, type KeyboardCommand } from './commands';
+import { useKeyboardCommands, useKeyboardPreferences, usesModifier, type KeyboardCommand } from './commands';
 import { modifierLabel, PreferencesFields } from './PreferencesFields';
 import { useWorkLookup, workCategories, type WorkCategory } from './WorkLookup';
 import { orderedSections, shortcutCatalog } from './catalog';
@@ -15,7 +15,8 @@ function Keycaps({keys}: {keys: string}) {
   const names: Record<string, MessageKey> = {'?':'keyboard.question', '/':'keyboard.slash', '.':'keyboard.period', '-':'keyboard.minus'};
   return <span className="keyboard-keycaps">
     {keys.split(' ').map((key, index) => {
-      const label = key.startsWith('Mod+') ? modifierLabel() + '+' + key.slice(4).toUpperCase() : key.toUpperCase();
+      const label = key.startsWith('Mod+') ? modifierLabel() + '+' + key.slice(4).toUpperCase() :
+        usesModifier(key) ? key : key.toUpperCase();
       const name = names[key];
       return <span key={index}>
         <kbd aria-hidden={name ? true : undefined}>{label}</kbd>
@@ -180,7 +181,7 @@ export function CommandPalette({mode, done}: {mode: Exclude<KeyboardDialog, 'hel
         {results.map((entry, index) => <li role="option" key={entry.id} id={optionId(index)} aria-selected={index === chosen}
           onPointerMove={() => setActive(entry.id)} onMouseDown={event => event.preventDefault()} onClick={() => choose(entry, close)}>
           <span>{entry.label}</span>
-          {entry.keys && (preferences.enabled || entry.keys.startsWith('Mod+') || entry.id === 'find-work') && <Keycaps keys={entry.keys} />}
+          {entry.keys && (preferences.enabled || usesModifier(entry.keys) || entry.id === 'find-work') && <Keycaps keys={entry.keys} />}
           {entry.id === 'find-work' && <Icon name="chevron" />}
         </li>)}
       </ul>}

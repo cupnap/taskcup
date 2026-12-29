@@ -1,5 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect, projectEvents, projectKey, signIn, test } from './fixtures';
+import {openProjectSection} from './project-navigation';
 import { captureScreen } from './screen-audit';
 
 test.use({locale: 'ru-RU'});
@@ -15,7 +16,7 @@ async function openProject(page: Page, baseURL: string, administrator: Parameter
   expect(project.status(), await project.text()).toBe(201);
   const {id} = await project.json() as {id: string};
   await page.goto('/projects/' + id);
-  await page.getByRole('link', {name: 'Релизы', exact: true}).click({timeout: 5000});
+  await openProjectSection(page, 'Релизы');
   await expect(page.getByRole('heading', {name: 'Релизы', exact: true})).toBeVisible();
   return {id, headers};
 }

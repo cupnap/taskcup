@@ -1,7 +1,8 @@
 import {Controller, Get, HttpCode, Inject, Module, Post, Put, Req} from '@nestjs/common';
 import {
   idSchema, listGroupingChangeSchema, listGroupingPreferenceSchema, navigationEntrySchema, navigationPageSchema, navigationStarSchema, navigationTargetKindSchema,
-  navigationVisitsSchema, pageResultSchema, pageSchema, recentIssueSchema, sidebarSectionsSchema,
+  navigationVisitsSchema, pageResultSchema, pageSchema, projectSectionsPreferenceSchema, projectSectionsSchema, recentIssueSchema,
+  sidebarSectionsSchema,
 } from '@taskcup/shared';
 import {z} from 'zod';
 import {parse, Require, UnscopedParams, type ActorRequest} from '../../core';
@@ -13,6 +14,7 @@ import {featureModule as QueryModule} from '../query';
 import {ViewNavigation} from './navigation';
 import {ViewSidebar} from './sidebar';
 import {ListGrouping} from './list-grouping';
+import {ProjectSections} from './project-sections';
 import {ScheduleController} from './schedule';
 import {PersonalActivityController, ProjectViewsController, ViewsActivity} from './activity';
 import {ViewsSummary} from './summary';
@@ -26,6 +28,7 @@ class PersonalViewsController {
     @Inject(ViewNavigation) private readonly navigation: ViewNavigation,
     @Inject(ViewSidebar) private readonly preferences: ViewSidebar,
     @Inject(ListGrouping) private readonly grouping: ListGrouping,
+    @Inject(ProjectSections) private readonly sections: ProjectSections,
   ) {}
 
   @Get('sidebar')
@@ -41,6 +44,21 @@ class PersonalViewsController {
   setSidebar(@Req() req: ActorRequest, @ApiQuery(emptyQuery) query: unknown, @ApiBody(sidebarSectionsSchema) body: unknown) {
     parse(emptyQuery, query);
     return this.preferences.change(req.actor, parse(sidebarSectionsSchema, body).sections);
+  }
+
+  @Get('project-sections')
+  @ApiResponse(projectSectionsPreferenceSchema)
+  projectSections(@Req() req: ActorRequest, @ApiQuery(emptyQuery) query: unknown) {
+    parse(emptyQuery, query);
+    return this.sections.read(req.actor);
+  }
+
+  @Put('project-sections')
+  @Require('views.personal.write')
+  @ApiResponse(projectSectionsPreferenceSchema)
+  setProjectSections(@Req() req: ActorRequest, @ApiQuery(emptyQuery) query: unknown, @ApiBody(projectSectionsSchema) body: unknown) {
+    parse(emptyQuery, query);
+    return this.sections.change(req.actor, parse(projectSectionsSchema, body).sections);
   }
 
   @Get('navigation')
@@ -105,7 +123,7 @@ class PersonalViewsController {
 @Module({
   imports: [BoardModule, DashboardModule, IssuesModule, QueryModule],
   controllers: [PersonalViewsController, ScheduleController, ProjectViewsController, PersonalActivityController],
-  providers: [ViewNavigation, ViewSidebar, ListGrouping, ViewsActivity, ViewsSummary],
+  providers: [ViewNavigation, ViewSidebar, ProjectSections, ListGrouping, ViewsActivity, ViewsSummary],
   exports: [ViewNavigation],
 })
 export class featureModule {}

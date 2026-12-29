@@ -256,13 +256,6 @@ export function PluginPage({context,fallback}:{context:SlotProps;fallback:string
   </section>;
 }
 
-export function PluginProjectTabs({projectId}:{projectId:string}) {
-  const items=useModules({slot:'project.tab',projectId});
-  const title=usePluginTitle();
-  return <>{items.map(m=><NavLink end key={m.installationId+'/'+m.key}
-    to={'/projects/'+projectId+'/plugins/'+m.installationId+'/'+m.key}>{title(m)}</NavLink>)}</>;
-}
-
 export function PluginProjectPage() {
   const {id:projectId,installation,moduleKey}=useParams();
   const context:SlotProps={slot:'project.tab',projectId};

@@ -5,7 +5,7 @@ import './style.css';
 
 export default {
   projectPages: [
-    {path: 'releases', label: 'releases.title', icon: 'flag', order: 50, element: <ReleaseList />},
+    {path: 'releases', label: 'releases.title', icon: 'flag', group: 'development', order: 50, element: <ReleaseList />},
     {path: 'releases/:versionId', element: <ReleaseDetail />},
   ],
 } satisfies WebFeature;

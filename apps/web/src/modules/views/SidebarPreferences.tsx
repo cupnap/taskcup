@@ -5,12 +5,11 @@ import {sidebarSectionSchema, sidebarSectionsSchema} from '@taskcup/shared';
 import {send} from '../../client';
 import {useText, type MessageKey} from '../../i18n';
 import {useSession} from '../../session';
-import {Notice} from '../../ui/components';
-import {useResource, useTask} from '../../ui/hooks';
+import {useResource} from '../../ui/hooks';
 import {Icon} from '../../ui/icon';
-import {SecurityDialog} from '../mfa/Dialog';
 import {issuePage} from '../issues/api';
 import {navigationHref, useNavigationState} from './navigation-state';
+import {SectionEditor} from './SectionEditor';
 import {useRecentIssueResource} from './visible-issues';
 
 const sections = sidebarSectionSchema.options;
@@ -42,49 +41,6 @@ function SidebarLinks({mode}: {mode: 'recent' | 'starred'}) {
   </>;
 }
 
-function SidebarEditor({current, available, close, changed}: {
-  current: SidebarSection[]; available: SidebarSection[]; close: () => void; changed: (value: Preferences) => void;
-}) {
-  const {t} = useText();
-  const [order, setOrder] = useState([...current, ...available.filter(item => !current.includes(item))]);
-  const [visible, setVisible] = useState(current);
-  const task = useTask();
-
-  function move(index: number, by: number) {
-    const next = [...order];
-    [next[index], next[index + by]] = [next[index + by]!, next[index]!];
-    setOrder(next);
-  }
-
-  return <SecurityDialog title={t('views.customizeSidebar')} close={close} busy={task.busy}>
-    <form className="stack" onSubmit={event => {
-      event.preventDefault();
-      void task.run(async () => {
-        const value = await send<Preferences>('/views/sidebar', 'PUT', sidebarSectionsSchema,
-          {sections: order.filter(item => visible.includes(item))});
-        changed(value);
-        close();
-      });
-    }}>
-      {order.map((item, index) => <div className="views-sidebar-setting" key={item}>
-        <label><input type="checkbox" checked={visible.includes(item)} onChange={event =>
-          setVisible(event.target.checked ? [...visible, item] : visible.filter(entry => entry !== item))} />
-          {t(labels[item])}
-        </label>
-        <button className="icon-btn views-up" type="button" disabled={index === 0}
-          aria-label={t('views.sectionUp', {name: t(labels[item])})} onClick={() => move(index, -1)}><Icon name="down" /></button>
-        <button className="icon-btn" type="button" disabled={index === order.length - 1}
-          aria-label={t('views.sectionDown', {name: t(labels[item])})} onClick={() => move(index, 1)}><Icon name="down" /></button>
-      </div>)}
-      <Notice error={task.error} />
-      <div className="views-sidebar-actions">
-        <button className="btn" type="button" disabled={task.busy} onClick={close}>{t('workspace.cancel')}</button>
-        <button className="btn primary" type="submit" disabled={task.busy}>{t('workspace.save')}</button>
-      </div>
-    </form>
-  </SecurityDialog>;
-}
-
 export function SidebarPreferences({links}: {links: Partial<Record<SidebarSection, ReactNode>>}) {
   const {user} = useSession();
   const {t} = useText();
@@ -106,6 +62,8 @@ export function SidebarPreferences({links}: {links: Partial<Record<SidebarSectio
     {write && <button className="side-link views-sidebar-settings" type="button" disabled={!sidebar} onClick={() => show(true)}>
       <Icon name="settings" />{t('views.customizeSidebar')}
     </button>}
-    {open && <SidebarEditor current={current} available={available} close={() => show(false)} changed={setSidebar} />}
+    {open && <SectionEditor title={t('views.customizeSidebar')} current={current} close={() => show(false)}
+      items={available.map(id => ({id, label: t(labels[id])}))}
+      save={async sections => setSidebar(await send<Preferences>('/views/sidebar', 'PUT', sidebarSectionsSchema, {sections}))} />}
   </>;
 }

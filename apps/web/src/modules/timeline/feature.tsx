@@ -7,6 +7,7 @@ export default {
     path: 'timeline',
     element: <TimelinePage />,
     label: 'timeline.title',
+    primary: true,
     icon: 'hierarchy',
     permission: 'issue.view',
     order: 25,

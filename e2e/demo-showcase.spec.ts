@@ -1,4 +1,5 @@
 import {expect, test} from './fixtures';
+import {openMoreSections} from './project-navigation';
 import {saveEvidenceScreenshot} from './screenshots';
 
 const languages = {
@@ -41,10 +42,7 @@ for (const [locale, labels] of Object.entries(languages)) {
         const path = (await project.getAttribute('href'))!;
         await project.click();
         await capture('overview','.project-summary-metric');
-        if (width===1280) {
-          const tabs = page.locator('.tabs');
-          expect(await tabs.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
-        }
+        expect(await page.locator('.tabs').evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
         const tab = (name: string) => page.locator('.tabs a').and(page.locator(`[href="${path}/${name}"]`));
         for (const [name, ready] of [
           ['issues','.issue-table tbody tr'],['boards','.board-card-ref a:visible'],['backlog','.backlog-grid'],
@@ -52,6 +50,7 @@ for (const [locale, labels] of Object.entries(languages)) {
           ['reports','.report-surface[data-report-kind="burndown"]'],['releases','.release-table a'],['workflow','.wf-editor'],
           ['automation','.automation-template'],
         ] as const) {
+          if (!await tab(name).isVisible()) await openMoreSections(page);
           await expect(tab(name)).toBeVisible();
           await tab(name).click();
           await capture(name,ready);

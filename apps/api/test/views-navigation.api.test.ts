@@ -35,6 +35,13 @@ test('navigation preferences persist per person and recheck grants for recent an
   assert.deepEqual(await response(await f.request(f.viewer, '/views/sidebar'), 200), {sections: ['projects', 'starred']});
   assert.deepEqual(await response(await f.request(f.admin, '/views/sidebar'), 200), {sections: sidebarSectionSchema.options});
   await rejected(await f.request(f.viewer, '/views/sidebar', 'PUT', {sections: ['recent', 'recent']}), 400, 'INVALID_INPUT');
+  const projectSections = {sections: ['', 'code', 'plugins/3f0c/board.tab']};
+  assert.deepEqual(await response(await f.request(f.viewer, '/views/project-sections'), 200), {sections: null});
+  assert.deepEqual(await response(await f.request(f.viewer, '/views/project-sections', 'PUT', projectSections), 200), projectSections);
+  assert.deepEqual(await response(await f.request(f.viewer, '/views/project-sections'), 200), projectSections);
+  assert.deepEqual(await response(await f.request(f.admin, '/views/project-sections'), 200), {sections: null});
+  for (const sections of [['code', 'code'], ['../admin'], ['https://example.test']])
+    await rejected(await f.request(f.viewer, '/views/project-sections', 'PUT', {sections}), 400, 'INVALID_INPUT');
 });
 
 test('existing filter favorites appear in the navigation and use the same preference', async t => {
