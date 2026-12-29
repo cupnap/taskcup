@@ -12,6 +12,8 @@ test/boards-rank-plan.api.test.ts
 test/comment-read-plans.api.test.ts
 test/crm-plans-scale.api.test.ts
 test/customfield-sort-plan.api.test.ts
+test/dashboard-calendar-plan.api.test.ts
+test/dashboard-calendar-projects.api.test.ts
 test/dashboard-sprint-plan.api.test.ts
 test/devops-migration-plans.api.test.ts
 test/ecosystem-permissions-scale.api.test.ts

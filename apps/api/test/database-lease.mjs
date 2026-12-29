@@ -3,6 +3,9 @@ import { after } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { usesDatasetCache } from './database-test-file.mjs';
+import { guardIssueInserts } from './large-dataset-guard.mjs';
+
+if (process.env.TEST_LARGE_DATASETS !== '1') guardIssueInserts(pg.Client);
 
 // pg-pool resolves end() once it has asked its clients to close, not once their sockets have closed.
 // A test that drops its database WITH (FORCE) right after end() can terminate such a session, and pg-pool

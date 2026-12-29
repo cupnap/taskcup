@@ -112,6 +112,19 @@ test('API tests with cached datasets or large seeds are assigned to test-api-sca
   assert.deepEqual(misplaced, [], 'Add these files to docker/api-scale-tests.txt');
 });
 
+test('test-api refuses files with large datasets before starting containers', () => {
+  const dryRun = (target, files) => execFileSync('make', ['--no-print-directory', '--dry-run', target, 'API_TESTS=' + files], {
+    cwd: root,
+    env: {...process.env, MAKEFLAGS: undefined, MFLAGS: undefined, MAKEOVERRIDES: undefined},
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const calendar = 'test/dashboard-calendar-plan.api.test.ts';
+  for (const file of [calendar, 'test/issues.perf.ts'])
+    assert.throws(() => dryRun('test-api', 'test/goals.api.test.ts ' + file), /Large datasets run only through make test-api-scale/);
+  assert.match(dryRun('test-api-scale', calendar), /-e TEST_LARGE_DATASETS=1 /);
+  assert.match(dryRun('test-api', 'test/goals.api.test.ts'), /-e TEST_LARGE_DATASETS= /);
+});
+
 test('an empty API selection fails instead of reporting success', () => {
   for (const target of ['test-api', 'test-api-scale'])
     assert.throws(() => execFileSync('make', ['--no-print-directory', '--dry-run', target, 'API_TESTS='], {
