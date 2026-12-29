@@ -47,7 +47,7 @@ Download the Docker installer and read it before running it. It asks for
 permission before installing Docker. Pass --install-docker to grant that
 permission for an unattended installation. The script verifies its bundle.
 
-  release=https://github.com/cupnap/taskcup/releases/download/v1.1.0
+  release=https://github.com/cupnap/taskcup/releases/latest/download
   curl -fLO "$release/install.sh" &&
   less install.sh &&
   sudo bash ./install.sh
@@ -56,11 +56,13 @@ To install without Docker, choose x64 or arm64, verify the archive, and read
 its installer before running it. Pass --yes to allow dependency installation
 in an unattended run. If APT needs to upgrade existing OS packages to satisfy
 the dependencies, apply those OS updates separately and rerun the installer.
-Both installers list their options with --help.
+Both installers list their options with --help. Replace VERSION with the number
+of the latest release from https://github.com/cupnap/taskcup/releases/latest.
 
   arch=x64
-  release=https://github.com/cupnap/taskcup/releases/download/v1.1.0
-  bundle=taskcup-1.1.0-linux-$arch
+  version=VERSION
+  release=https://github.com/cupnap/taskcup/releases/download/v$version
+  bundle=taskcup-$version-linux-$arch
   curl -fLO "$release/$bundle.tar.gz" &&
   curl -fLO "$release/SHA256SUMS" &&
   grep -F "  $bundle.tar.gz" SHA256SUMS | sha256sum --check &&
@@ -245,9 +247,9 @@ Copy the example settings to a private file outside the repository.
   taskcup() { docker/production/compose.sh "$HOME/taskcup-operator.env" "$@"; }
 
 Set TASKCUP_VERSION to a full release version such as 1.1.0 or 1.1.0-rc.1.
-An unset or empty value selects 1.1.0. The wrapper validates the version and
-the effective Taskcup images before running Compose. Use the wrapper for
-deployment and upgrades. The published X.Y and latest aliases move after
+An unset or empty value selects the release these files belong to. The wrapper
+validates the version and the effective Taskcup images before running Compose.
+Use the wrapper for deployment and upgrades. The published X.Y and latest aliases move after
 release publication. Use full version tags or digest overrides for deployment.
 
 Image overrides apply ahead of TASKCUP_VERSION. Clear TASKCUP_API_IMAGE,
