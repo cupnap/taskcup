@@ -92,11 +92,11 @@ export const dashboardWidgetSchema = z.discriminatedUnion('kind', [
   independent.extend({ kind: z.literal('unavailable') }).strict(),
 ]);
 const columns = taskcupUnion([z.literal(1), z.literal(2), z.literal(3)]);
-const maxWidgets = 24;
+export const maxDashboardWidgets = 24;
 // Each slot can hold a maximum-sized document. The shared JSON envelope
 // allowance covers the widget metadata and layout properties.
-export const dashboardLayoutBodyBytes = requestLimits.jsonBytes + (maxWidgets - 1) * documentLimits.maxBytes;
-const widgets = z.array(dashboardWidgetSchema).max(maxWidgets).superRefine((items, ctx) => {
+export const dashboardLayoutBodyBytes = requestLimits.jsonBytes + (maxDashboardWidgets - 1) * documentLimits.maxBytes;
+const widgets = z.array(dashboardWidgetSchema).max(maxDashboardWidgets).superRefine((items, ctx) => {
   if (new Set(items.map(item => item.id)).size !== items.length)
     ctx.addIssue({ code: 'custom', message: 'Widget identifiers must be unique' });
   for (const [index, item] of items.entries()) {

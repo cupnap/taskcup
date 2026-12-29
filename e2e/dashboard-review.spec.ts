@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { APIResponse, Page } from '@playwright/test';
 import type { Board, Dashboard, DashboardWidget, Issue, IssueOptions } from '../packages/shared/src';
 import { expect, owner, projectKey, signIn, test } from './fixtures';
+import {chooseWidget} from './dashboard-widgets';
 import { inspect } from './screen-audit';
 
 type Headers = Record<string, string>;
@@ -226,7 +227,7 @@ test('saving stale dashboard settings in a second tab preserves the first tab’
   const second = await context.newPage();
   for (const tab of [page, second]) {
     await tab.goto(url);
-    await tab.getByRole('button', {name: 'Настроить', exact: true}).click();
+    await tab.getByRole('button', {name: 'Изменить', exact: true}).click();
   }
   await page.getByLabel('Название дашборда', {exact: true}).fill('Новый график приёмки');
   await second.getByLabel('Название дашборда', {exact: true}).fill('Устаревший график приёмки');
@@ -255,11 +256,15 @@ test('gadget settings save a date field, a favorite count preference and two sel
   const dashboard = await createDashboard(page, headers, 'Диспетчерская приёмки', []);
   const url = '/dashboards/' + dashboard.id;
   await page.goto(url);
-  await page.getByRole('button', {name: 'Настроить', exact: true}).click();
-  for (const kind of ['favoriteFilters', 'calendar', 'projects', 'roadMap']) {
-    await page.getByRole('button', {name: 'Добавить виджет', exact: true}).click();
-    const editor = page.getByRole('dialog');
-    await editor.getByLabel('Тип виджета').selectOption(kind);
+  await page.getByRole('button', {name: 'Изменить', exact: true}).click();
+  for (const kind of ['favoriteFilters', 'calendar', 'projects', 'roadMap'] as const) {
+    let editor = await chooseWidget(page, headings[kind][0]);
+    const placed = kind === 'favoriteFilters' || kind === 'projects';
+    if (placed) {
+      await expect(editor).toHaveCount(0);
+      await article(page, kind, 'ru').getByRole('button', {name: 'Настроить виджет', exact: true}).click();
+      editor = page.getByRole('dialog', {name: 'Настроить виджет', exact: true});
+    }
     if (kind === 'favoriteFilters') {
       const counts = editor.getByRole('checkbox', {name: 'Показывать количество задач', exact: true});
       await expect(counts).toBeChecked();
@@ -272,7 +277,7 @@ test('gadget settings save a date field, a favorite count preference and two sel
       const projects = editor.getByRole('group', {name: 'Список проектов', exact: true});
       for (const name of projectNames) await projects.getByRole('checkbox', {name, exact: true}).check();
     }
-    await editor.getByRole('button', {name: 'Добавить виджет', exact: true}).press('Enter');
+    await editor.getByRole('button', {name: placed ? 'Сохранить' : 'Добавить виджет', exact: true}).press('Enter');
     await expect(editor).toHaveCount(0);
   }
   const saved = page.waitForResponse(response => response.url().endsWith('/api' + url) && response.request().method() === 'PATCH');
@@ -471,7 +476,7 @@ test('all dashboard gadgets render in both languages, themes and viewport sizes'
         await expect(gadget.locator('.dashboard-widget-content')).toBeVisible();
         await expect(gadget.getByRole('alert')).toHaveCount(0);
       }
-      const edit = page.getByRole('button', {name: language === 'ru' ? 'Настроить' : 'Configure', exact: true});
+      const edit = page.getByRole('button', {name: language === 'ru' ? 'Изменить' : 'Edit', exact: true});
       if (label === 'remaining') await edit.click(); // Display the spacer settings alongside its live layout.
       for (const width of [1440, 390]) for (const theme of ['light', 'dark'] as const) {
         await viewport(page, width, theme, language);

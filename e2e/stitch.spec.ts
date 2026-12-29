@@ -7,6 +7,7 @@ import type {
   Project, QueryIssue, QuerySavedFilter, Sprint, SprintReport, VelocityReport, WorkflowState,
 } from '../packages/shared/src';
 import { expect, projectKey, signIn, test, uniqueEmail } from './fixtures';
+import {chooseWidget} from './dashboard-widgets';
 
 const executor = {name: 'Пример Исполнителя', email: uniqueEmail('stitch-executor'), password: 'Приёмка-Поставок-839'};
 const observer = {name: 'Наблюдающий Пример', email: uniqueEmail('stitch-observer'), password: 'Наблюдение-Склад-184'};
@@ -187,9 +188,8 @@ async function createDashboard(page: Page, projectId: string, filter: QuerySaved
   const created = responseFor(page, 'POST', '/api/dashboards');
   await form.getByRole('button', {name: 'Создать дашборд'}).click();
   const dashboard = await body<Dashboard>(await created, 201);
-  await page.getByRole('button', {name: 'Настроить', exact: true}).click();
-  await page.getByRole('button', {name: 'Добавить виджет', exact: true}).click();
-  const widget = page.getByRole('dialog', {name: 'Добавить виджет'});
+  await page.getByRole('button', {name: 'Изменить', exact: true}).click();
+  const widget = await chooseWidget(page, 'Задачи по фильтру');
   await widget.getByLabel('Источник задач').selectOption('filter');
   await widget.getByLabel('Сохранённый фильтр', {exact: true}).selectOption(filter.id);
   await widget.getByRole('button', {name: 'Добавить виджет', exact: true}).click();

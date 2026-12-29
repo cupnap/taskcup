@@ -98,7 +98,7 @@ test('keyboard dashboard move announces its column and position and persists on 
   const path = '/dashboards/' + dashboard.id;
   await page.goto(path);
   await expect(page.getByRole('link', {name:'Открыть в поиске', exact:true})).toBeVisible();
-  const configure = page.getByRole('button', {name: 'Настроить', exact: true});
+  const configure = page.getByRole('button', {name: 'Изменить', exact: true});
   await configure.focus();
   await expect(configure).toBeFocused();
   await page.keyboard.press('Enter');

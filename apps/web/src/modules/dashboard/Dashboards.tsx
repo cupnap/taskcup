@@ -1,8 +1,8 @@
 import {PluginSlots} from '../plugin-host/PluginSlots';
 import {usePageTitle} from '../admin-settings/presentation';
-import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { dashboardWidgetSchema, idSchema, queryFilterShareSchema, systemDashboardId, type Dashboard, type DashboardCreate, type DashboardUpdate, type DashboardWidget } from '@taskcup/shared';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { idSchema, maxDashboardWidgets, queryFilterShareSchema, systemDashboardId, type Dashboard, type DashboardCreate, type DashboardUpdate, type DashboardWidget } from '@taskcup/shared';
 import { command } from '../../client';
 import {useDemoMode} from '../demo/Demo';
 import { useText } from '../../i18n';
@@ -13,12 +13,13 @@ import { Icon } from '../../ui/icon';
 import { IssueDialog, More } from '../issues/common';
 import { HeaderContextSlot } from '../workspace/header-context';
 import { CopyDashboard, DashboardSettings, NewDashboard, shareLabel, WidgetEditor } from './Editor';
-import { WidgetData } from './WidgetData';
+import { DashboardGrid, widgetsByColumn } from './DashboardGrid';
+import { DashboardMenu, widgetHandleId, type Placement } from './DashboardTools';
+import { EditAudience, editRequest, type EditIntent } from './EditAudience';
+import { WidgetCatalog } from './WidgetCatalog';
 import { dashboardDetail, dashboardFavoritesPath, dashboardPath, dashboardSystemPath, setDashboardFavorite, updateDashboard, updateDashboardDefault, useDashboardData, useDashboardDefault } from './api';
 import {VisitedStar} from '../views/NavigationStar';
 import {AnalyticsExport} from '../export/AnalyticsExport';
-
-type Placement = { column: number; before?: string };
 
 function displayDashboardName(dashboard: Dashboard, t: ReturnType<typeof useText>['t']) {
   return dashboard.system && dashboard.name === 'System dashboard' ? t('dashboard.system') : dashboard.name;
@@ -31,119 +32,6 @@ function moveWidget(widgets: DashboardWidget[], id: string, place: Placement) {
   const index = place.before ? remaining.findIndex(item => item.id === place.before && item.column === place.column) : -1;
   remaining.splice(index === -1 ? remaining.length : index, 0, { ...widget, column: place.column });
   return remaining;
-}
-
-function hasSameData(current: DashboardWidget, previous: DashboardWidget | undefined) {
-  if (!previous) return false;
-  if (current === previous) return true;
-  return JSON.stringify(dashboardWidgetSchema.parse({ ...current, column: 0 }))
-    === JSON.stringify(dashboardWidgetSchema.parse({ ...previous, column: 0 }));
-}
-
-function DashboardMenu({
-  isDefault, disabled, onDefault, onDelete, onCopy,
-}: {
-  isDefault: boolean; disabled: boolean; onDefault?: () => void; onDelete?: () => void; onCopy: () => void;
-}) {
-  const { t } = useText();
-  const menu = useRef<HTMLDetailsElement>(null);
-  return (
-    <details className="actions dashboard-menu" ref={menu}
-      onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && event.currentTarget.open) {
-          event.currentTarget.open = false;
-          event.currentTarget.querySelector('summary')?.focus();
-        }
-      }}>
-      <summary className="btn" aria-label={t('dashboard.settings')}>
-        <Icon name="dots" />
-      </summary>
-      <div className="popover">
-        <button type="button" onClick={() => {
-          if (menu.current) menu.current.open = false;
-          onCopy();
-        }}><Icon name="copy" />{t('dashboard.copy')}</button>
-        {onDefault && <button type="button" disabled={disabled} onClick={() => {
-          if (menu.current) menu.current.open = false;
-          onDefault();
-        }}>
-          <Icon name="bookmark" />{t(isDefault ? 'dashboard.clearDefault' : 'dashboard.makeDefault')}
-        </button>}
-        {onDelete && <button type="button" onClick={() => {
-          if (menu.current) menu.current.open = false;
-          onDelete();
-        }}>
-          <Icon name="archive" />{t('dashboard.delete')}
-        </button>}
-      </div>
-    </details>
-  );
-}
-
-function WidgetTools({
-  widget, totalColumns, siblings, move, edit, remove, drag,
-}: {
-  widget: DashboardWidget; totalColumns: number; siblings: DashboardWidget[];
-  move: (place: Placement) => void; edit: () => void; remove: () => void;
-  drag: (id: string | undefined) => void;
-}) {
-  const { t } = useText();
-  const menu = useRef<HTMLDetailsElement>(null);
-  const handleId = 'dashboard-widget-move-' + widget.id;
-  const title = t(`dashboard.${widget.kind}`);
-  const index = siblings.findIndex(item => item.id === widget.id);
-  const movements = [
-    { label: 'moveUp', possible: index > 0, column: widget.column, before: siblings[index - 1]?.id },
-    { label: 'moveDown', possible: index < siblings.length - 1, column: widget.column, before: siblings[index + 2]?.id },
-    { label: 'moveLeft', possible: widget.column > 0, column: widget.column - 1 },
-    { label: 'moveRight', possible: widget.column < totalColumns - 1, column: widget.column + 1 },
-  ] as const;
-
-  return (
-    <>
-      <details className="actions dashboard-move" ref={menu}
-        onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Escape') {
-            event.currentTarget.open = false;
-            event.currentTarget.querySelector('summary')?.focus();
-          }
-        }}>
-        <summary id={handleId} className="icon-btn" draggable aria-label={t('dashboard.move', { name: title })}
-          title={t('dashboard.move', { name: title })}
-          onDragStart={event => {
-            event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setData('application/x-taskcup-widget', widget.id);
-            drag(widget.id);
-            if (menu.current) menu.current.open = false;
-          }}
-          onDragEnd={() => drag(undefined)}>
-          <Icon name="menu" />
-        </summary>
-        <div className="popover">
-          {movements.map(({ label, possible, ...place }) => (
-            <button key={label} type="button" disabled={!possible} onClick={() => {
-              if (menu.current) menu.current.open = false;
-              move(place);
-              requestAnimationFrame(() => document.getElementById(handleId)?.focus());
-            }}>{t(`dashboard.${label}`)}</button>
-          ))}
-        </div>
-      </details>
-      <button type="button" className="icon-btn" aria-label={t('dashboard.editWidget')} title={t('dashboard.editWidget')} onClick={edit}>
-        <Icon name="settings" />
-      </button>
-      <button type="button" className="icon-btn dashboard-remove-widget" aria-label={t('dashboard.removeWidget')}
-        title={t('dashboard.removeWidget')} onClick={remove}>
-        <Icon name="close" />
-      </button>
-    </>
-  );
 }
 
 function DeleteDashboard({ dashboard, close, removed }: { dashboard: Dashboard; close: () => void; removed: () => void }) {
@@ -178,9 +66,10 @@ function dashboardDraftChanges(base:Dashboard,draft:DashboardCreate,t:ReturnType
 }
 
 function DashboardView({
-  dashboard, label, canEdit, isDefault, toggleDefault, toggleFavorite, busy, refresh, remove, picker, create, copy,
+  dashboard, label, canEdit, canEditShared, canCopy, startWith, copied, isDefault, toggleDefault, toggleFavorite, busy, refresh, remove, picker, create, copy,
 }: {
-  dashboard: Dashboard; label: string; canEdit: boolean; isDefault: boolean; busy: boolean;
+  dashboard: Dashboard; label: string; canEdit: boolean; canEditShared: boolean; canCopy: boolean;
+  startWith?: EditIntent; copied: (id: string, intent: EditIntent) => void; isDefault: boolean; busy: boolean;
   toggleDefault?: () => void; toggleFavorite?: () => void; refresh: (updated?: Dashboard) => void; remove: () => void;
   picker?: ReactNode; create?: () => void; copy?: () => void;
 }) {
@@ -188,29 +77,36 @@ function DashboardView({
   const { number, t } = useText();
   const task = useTask();
   const {results, retry} = useDashboardData(dashboard, refresh);
-  const [draft, setDraft] = useState<DashboardCreate>();
+  const initialDraft = () => ({ name: label, share: dashboard.share, columns: dashboard.columns, widgets: dashboard.widgets });
+  const [draft, setDraft] = useState<DashboardCreate | undefined>(() => canEdit && startWith ? initialDraft() : undefined);
   const draftBase = useRef(dashboard);
-  const [editor, setEditor] = useState<'new' | DashboardWidget>();
-  const [dragged, setDragged] = useState<string>();
-  const [hovered, setHovered] = useState<string>();
+  const [choosing, setChoosing] = useState(canEdit && startWith === 'add');
+  const [asking, setAsking] = useState<EditIntent>();
+  const [editor, setEditor] = useState<{widget: DashboardWidget; isNew: boolean}>();
+  const addButton = useRef<HTMLButtonElement>(null);
   const [moveStatus, setMoveStatus] = useState('');
   const [deleting, setDeleting] = useState(false);
   const saveForm = useId();
   const current = draft ?? dashboard;
-  const persisted = new Map(dashboard.widgets.map(widget => [widget.id, widget]));
 
-  function startEdit() {
+  function startEdit(intent: EditIntent) {
     draftBase.current = dashboard;
     setMoveStatus('');
-    setDraft({ name: label, share: dashboard.share, columns: dashboard.columns, widgets: dashboard.widgets });
+    setDraft(initialDraft());
+    setChoosing(intent === 'add');
+  }
+  function requestEdit(intent: EditIntent) {
+    if (canEdit) startEdit(intent);
+    else setAsking(intent);
+  }
+  function returnToAdding() {
+    requestAnimationFrame(() => addButton.current?.focus());
   }
   function patchDraft(patch: Partial<DashboardCreate>) {
     setDraft(before => before ? { ...before, ...patch } : before);
   }
   function stopEdit() {
     setDraft(undefined);
-    setDragged(undefined);
-    setHovered(undefined);
     setMoveStatus('');
   }
   function save() {
@@ -222,6 +118,17 @@ function DashboardView({
       const updated = await updateDashboard(dashboard.id, { ...patch, version: base.version }, dashboard.system);
       stopEdit();
       refresh(updated);
+    });
+  }
+  function addWidget(widget: DashboardWidget) {
+    if (!draft) return;
+    patchDraft({widgets: [...draft.widgets, widget]});
+    setChoosing(false);
+    setMoveStatus(t('dashboard.widgetAdded', {name: t(`dashboard.${widget.kind}`)}));
+    requestAnimationFrame(() => {
+      const handle = document.getElementById(widgetHandleId(widget.id));
+      handle?.focus({preventScroll: true});
+      handle?.closest('.dashboard-widget-placement')?.scrollIntoView({block: 'center'});
     });
   }
   function move(id: string, place: Placement) {
@@ -237,27 +144,10 @@ function DashboardView({
       name: t(`dashboard.${moved.kind}`), column: number(place.column + 1), position: number(index + 1),
     }));
   }
-  function drag(id: string | undefined) {
-    setDragged(id);
-    if (!id) setHovered(undefined);
-  }
-  function drop(event: DragEvent<HTMLElement>, place: Placement) {
-    const id = event.dataTransfer.getData('application/x-taskcup-widget');
-    if (!draft || !id) return;
-    event.preventDefault();
-    event.stopPropagation();
-    move(id, place);
-    drag(undefined);
-  }
-  function allowDrop(event: DragEvent<HTMLElement>, target: string) {
-    if (!dragged) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = 'move';
-    setHovered(target);
-  }
-  const columnWidgets = Array.from({ length: current.columns }, (_, column) => current.widgets.filter(widget => widget.column === column));
+  const columnWidgets = widgetsByColumn(current);
   const newColumn = columnWidgets.reduce((best, widgets, index) => widgets.length < columnWidgets[best]!.length ? index : best, 0);
+  const editable = canEdit || canCopy;
+  const full = current.widgets.length >= maxDashboardWidgets;
   const showGrid = !!draft || current.widgets.length > 0;
   return (
     <>
@@ -288,10 +178,15 @@ function DashboardView({
               </>
             ) : (
               <>
+                {editable && <>
+                  <button key="add-widget" className="btn primary" type="button" disabled={full} onClick={() => requestEdit('add')}>
+                    <Icon name="plus" />{t('dashboard.addWidget')}
+                  </button>
+                  <button key="edit-dashboard" className="btn" type="button" onClick={() => requestEdit('edit')}>
+                    <Icon name="edit" />{t('dashboard.edit')}
+                  </button>
+                </>}
                 {!demo && <AnalyticsExport path={dashboardDetail(dashboard.id) + '/export'} dashboard />}
-                {canEdit && <button key="configure-dashboard" className="btn" type="button" onClick={startEdit}>
-                  <Icon name="settings" />{t('dashboard.edit')}
-                </button>}
                 {toggleFavorite && <button className="btn dashboard-favorite" type="button" disabled={busy}
                   aria-label={t(dashboard.favorite ? 'dashboard.unfavorite' : 'dashboard.favorite')}
                   title={t(dashboard.favorite ? 'dashboard.unfavorite' : 'dashboard.favorite')}
@@ -312,7 +207,7 @@ function DashboardView({
         }}>
           <DashboardSettings draft={draft} set={patchDraft} system={dashboard.system} />
           <div className="dashboard-edit-actions">
-            <button className="btn" type="button" disabled={draft.widgets.length >= 24} onClick={() => setEditor('new')}>
+            <button className="btn" type="button" ref={addButton} disabled={full} onClick={() => setChoosing(true)}>
               <Icon name="plus" />{t('dashboard.addWidget')}
             </button>
             {task.error === 'CONFLICT' && <button className="btn" type="button" onClick={() => {
@@ -327,51 +222,37 @@ function DashboardView({
         <div className="dashboard-empty">
           <Icon name="grid" />
           <h2>{t('dashboard.noWidgets')}</h2>
-          {canEdit && <button className="btn primary" type="button" onClick={() => {
-            startEdit();
-            setEditor('new');
-          }}><Icon name="plus" />{t('dashboard.addWidget')}</button>}
         </div>
       )}
       <span role="status" className="sr-only">{moveStatus}</span>
-      {showGrid && (
-        <div className="dashboard-grid" data-columns={current.columns} data-editing={!!draft}>
-          {columnWidgets.map((widgets, column) => (
-            <section key={column} className="dashboard-column" aria-label={t('dashboard.column', { number: number(column + 1) })}
-              onDragOver={event => allowDrop(event, 'column-' + column)}
-              onDrop={event => drop(event, { column })} data-hover={hovered === 'column-' + column}>
-              {widgets.map((widget, index) => {
-                const same = hasSameData(widget, persisted.get(widget.id));
-                return (
-                  <div key={widget.id} className="dashboard-widget-placement"
-                    data-dragged={dragged === widget.id} data-hover={hovered === widget.id && dragged !== widget.id}
-                    onDragOver={event => allowDrop(event, widget.id)}
-                    onDrop={event => {
-                      const bounds = event.currentTarget.getBoundingClientRect();
-                      const before = event.clientY < bounds.top + bounds.height / 2 ? widget.id : widgets[index + 1]?.id;
-                      drop(event, { column, before });
-                    }}>
-                    <WidgetData dashboardId={dashboard.id} widget={widget} data={same ? results?.get(widget.id) : undefined} pending={!same}
-                      retry={() => retry(widget.id)} retryFavoriteCount={filterId => retry(widget.id, filterId)}
-                      tools={draft && <WidgetTools widget={widget} siblings={widgets} totalColumns={draft.columns}
-                        move={place => move(widget.id, place)} edit={() => setEditor(widget)}
-                        remove={() => patchDraft({ widgets: draft.widgets.filter(candidate => candidate.id !== widget.id) })} drag={drag} />} />
-                  </div>
-                );
-              })}
-              {draft && <div className="dashboard-column-drop">{t('dashboard.drop')}</div>}
-            </section>
-          ))}
-        </div>
-      )}
-      {editor && draft && <WidgetEditor existing={editor === 'new' ? undefined : editor} column={newColumn}
-        dashboardId={dashboard.id} close={() => setEditor(undefined)}
+      {showGrid && <DashboardGrid dashboard={dashboard} layout={current} editing={!!draft} results={results} retry={retry}
+        move={move} edit={widget => setEditor({widget, isNew: false})}
+        remove={id => patchDraft({widgets: current.widgets.filter(widget => widget.id !== id)})} />}
+      {choosing && draft && <WidgetCatalog column={newColumn} dashboardId={dashboard.id} add={addWidget}
+        configure={widget => {
+          setChoosing(false);
+          setEditor({widget, isNew: true});
+        }}
+        close={() => {
+          setChoosing(false);
+          returnToAdding();
+        }} />}
+      {editor && draft && <WidgetEditor initial={editor.widget} isNew={editor.isNew}
+        close={() => {
+          setEditor(undefined);
+          if (editor.isNew) returnToAdding();
+        }}
         save={widget => {
-          patchDraft({
-            widgets: editor === 'new' ? [...draft.widgets, widget] : draft.widgets.map(item => item.id === widget.id ? widget : item),
-          });
+          if (editor.isNew) addWidget(widget);
+          else patchDraft({widgets: draft.widgets.map(item => item.id === widget.id ? widget : item)});
           setEditor(undefined);
         }} />}
+      {asking && <EditAudience dashboard={dashboard} label={label} close={() => setAsking(undefined)}
+        copied={id => copied(id, asking)}
+        everyone={canEditShared ? () => {
+          startEdit(asking);
+          setAsking(undefined);
+        } : undefined} />}
       {deleting && <DeleteDashboard dashboard={dashboard} close={() => setDeleting(false)} removed={remove} />}
     </>
   );
@@ -380,6 +261,7 @@ export function Dashboards({administration = false}: {administration?: boolean})
   const { t } = useText();
   const { user } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const { dashboardId } = useParams();
   const demo = useDemoMode();
   const [listVersion, setListVersion] = useState(0);
@@ -399,6 +281,12 @@ export function Dashboards({administration = false}: {administration?: boolean})
   const dashboard = optimistic && optimistic.id === selection && !detail.error && (!detail.data || optimistic.version > detail.data.version)
     ? optimistic : detail.data;
   const canEdit = !!dashboard && (administration || (manage && dashboard.ownerId === user?.id));
+  const canEditShared = !!dashboard?.system && manage && (user?.actions?.includes('dashboard.system.manage') ?? false);
+  const startWith = editRequest(location.state);
+  const opened = !!startWith && dashboard?.id === dashboardId;
+  useEffect(() => {
+    if (opened) void navigate(location.pathname, {replace: true, state: null});
+  }, [location.pathname, navigate, opened]);
   const displayName = (item: Dashboard) => displayDashboardName(item, t);
   usePageTitle(allowed ? (!detail.error && dashboard && displayName(dashboard)) || t('dashboard.title') : undefined);
 
@@ -453,6 +341,11 @@ export function Dashboards({administration = false}: {administration?: boolean})
       <Notice error={task.error ?? list.error ?? favorites.error ?? preferred.error} />
       {dashboard ? (
         <DashboardView key={dashboard.id} dashboard={dashboard} label={displayName(dashboard)} canEdit={canEdit}
+          canEditShared={canEditShared} canCopy={manage} startWith={startWith}
+          copied={(id, intent) => {
+            refresh();
+            void navigate(dashboardDetail(id), {state: {dashboardEdit: intent}});
+          }}
           picker={demo || administration ? undefined : chooseDashboard} create={manage ? () => setCreating(true) : undefined}
           isDefault={preferred.data?.id === dashboard.id} busy={task.busy} refresh={refresh}
           copy={manage ? () => setCopying(true) : undefined}

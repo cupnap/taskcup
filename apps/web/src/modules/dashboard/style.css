@@ -650,3 +650,58 @@
   height: 8px;
   background: var(--dashboard-line-color);
 }
+
+.dashboard-audience-hint { margin: 0; }
+.dashboard-audience { display: grid; gap: 8px; }
+.dashboard-audience > button {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.dashboard-audience > button:first-child { border-color: var(--accent); background: var(--selected); }
+.dashboard-audience > button:hover:not(:disabled) { border-color: var(--accent); background: var(--soft); }
+.dashboard-audience > button > .icon { flex: 0 0 auto; margin-block-start: 2px; }
+.dashboard-audience span { display: grid; gap: 3px; min-width: 0; }
+.dashboard-audience small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+
+.issue-dialog.dashboard-catalog {
+  width: min(400px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin-block: 0;
+  margin-inline: auto 0;
+  border-block: 0;
+  border-inline-end: 0;
+  border-radius: 0;
+  overscroll-behavior: contain;
+}
+.dashboard-catalog::backdrop { background: rgb(10 14 17 / 22%); }
+.dashboard-catalog .issue-dialog-content { display: grid; gap: 14px; }
+.dashboard-catalog h3 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.dashboard-catalog ul { list-style: none; margin: 0; padding: 0; }
+.dashboard-catalog li { display: flex; align-items: center; gap: 11px; padding-block: 7px; }
+.dashboard-catalog li .btn { flex: 0 0 auto; }
+.dashboard-catalog-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 7px;
+}
+.dashboard-catalog-text { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.dashboard-catalog-text small { color: var(--muted); font-size: 12.5px; }
+.dashboard-catalog p:empty { display: none; }
+@media (max-width: 540px) {
+  .issue-dialog.dashboard-catalog { width: 100vw; border-inline-start: 0; }
+}

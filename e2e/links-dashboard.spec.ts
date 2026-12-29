@@ -1,5 +1,6 @@
 import type {Dashboard, Project} from '../packages/shared/src';
 import {expect, projectKey, signIn, test} from './fixtures';
+import {chooseWidget} from './dashboard-widgets';
 import {captureScreen} from './screen-audit';
 
 test.use({locale: 'ru-RU'});
@@ -23,10 +24,8 @@ test('an external page gadget can be configured from project pages and follows i
   await expect(dashboardResponse).toBeOK();
   const dashboard = await dashboardResponse.json() as Dashboard;
   await page.goto('/dashboards/' + dashboard.id);
-  await page.getByRole('button', {name: 'Настроить', exact: true}).click();
-  await page.getByRole('button', {name: 'Добавить виджет', exact: true}).click();
-  const editor = page.getByRole('dialog', {name: 'Добавить виджет'});
-  await editor.getByLabel('Тип виджета').selectOption('externalPage');
+  await page.getByRole('button', {name: 'Изменить', exact: true}).click();
+  const editor = await chooseWidget(page, 'Внешняя страница');
   await editor.getByLabel('Проект', {exact: true}).selectOption(project.id);
   await editor.getByLabel('Внешняя страница', {exact: true}).selectOption(link.id);
   await captureScreen(page, 'links', 'dashboard-page-editor');

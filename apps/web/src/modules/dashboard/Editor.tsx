@@ -7,9 +7,7 @@ import {
 import { useText } from '../../i18n';
 import { Field, Input, Notice } from '../../ui/components';
 import { usePages, useResource, useTask } from '../../ui/hooks';
-import { newId } from '../../ui/id';
 import { IssueDialog, More } from '../issues/common';
-import { DashboardChartPrompt } from '../ai-drafts/DashboardChartPrompt';
 import { QueryEditor } from '../query/QueryEditor';
 import { copyDashboard, createDashboard } from './api';
 import { columnLabel, StatisticsField } from './StatisticsField';
@@ -166,12 +164,12 @@ export function CopyDashboard({dashboard, label, close, created}: {
   </IssueDialog>;
 }
 
-export function WidgetEditor({ existing, column, dashboardId, close, save }: {
-  existing?: DashboardWidget; column: number; dashboardId:string; close: () => void; save: (widget: DashboardWidget) => void;
+export function WidgetEditor({ initial, isNew, close, save }: {
+  initial: DashboardWidget; isNew: boolean; close: () => void; save: (widget: DashboardWidget) => void;
 }) {
   const { t } = useText();
   const form = useRef<HTMLFormElement>(null);
-  const [widget, setWidget] = useState<DashboardWidget>(() => existing ?? configureWidget('results', newId(), column));
+  const [widget, setWidget] = useState(initial);
   const dimensions = useResource<{fields: GadgetField[]}>(
     ['distribution', 'matrix', 'heatMap', 'workloadPie', 'timeSince', 'calendar'].includes(widget.kind) ? '/query/suggestions' : null,
   );
@@ -185,18 +183,14 @@ export function WidgetEditor({ existing, column, dashboardId, close, save }: {
   }
   const missingRoadMapProject = widget.kind === 'roadMap' && !widget.projectId && !widget.projectIds?.length;
   return (
-    <IssueDialog title={t(existing ? 'dashboard.editWidget' : 'dashboard.addWidget')} close={close}>
+    <IssueDialog title={t(isNew ? `dashboard.${initial.kind}` : 'dashboard.editWidget')} close={close}>
       <form className="stack dashboard-dialog-form" ref={form} onSubmit={event => {
         event.preventDefault();
         const parsed = dashboardWidgetSchema.safeParse(widget);
         if (!parsed.success || missingRoadMapProject) return setError('INVALID_INPUT');
         save(parsed.data);
       }}>
-        {!existing&&<DashboardChartPrompt dashboardId={dashboardId} apply={generated=>{
-          setWidget(current=>({...generated,id:current.id,column:current.column}));
-          setError(undefined);
-        }}/>}
-        <Field label={t('dashboard.widgetType')}>
+        {!isNew && <Field label={t('dashboard.widgetType')}>
           <select value={widget.kind} onChange={event => {
             const kind = event.target.value as DashboardWidget['kind'];
             const { id, column: placement, source } = widget;
@@ -205,7 +199,7 @@ export function WidgetEditor({ existing, column, dashboardId, close, save }: {
             {widget.kind === 'unavailable' && <option value="unavailable" disabled>{t('dashboard.unavailable')}</option>}
             {widgetKinds.map(kind => <option key={kind} value={kind}>{t(`dashboard.${kind}`)}</option>)}
           </select>
-        </Field>
+        </Field>}
         {widget.kind === 'externalPage' ? <PageSource source={widget.source} change={source => setWidget({...widget, source})} /> : <>
         {widget.source && <Field label={t('dashboard.source')}>
           <select value={widget.source.kind} onChange={event =>
@@ -271,7 +265,7 @@ export function WidgetEditor({ existing, column, dashboardId, close, save }: {
         <Notice error={error} />
         <div className="dashboard-dialog-actions">
           <button className="btn" type="button" onClick={close}>{t('workspace.cancel')}</button>
-          <button className="btn primary" disabled={missingRoadMapProject}>{t(existing ? 'query.saveChanges' : 'dashboard.addWidget')}</button>
+          <button className="btn primary" disabled={missingRoadMapProject}>{t(isNew ? 'dashboard.addWidget' : 'query.saveChanges')}</button>
         </div>
       </form>
     </IssueDialog>
