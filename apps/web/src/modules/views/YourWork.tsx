@@ -7,6 +7,7 @@ import {features} from '../../registry';
 import {useSession} from '../../session';
 import {Loading, Notice, Title} from '../../ui/components';
 import {usePages} from '../../ui/hooks';
+import {useSteadyPages} from '../../ui/steady-reads';
 import {Icon, type IconName} from '../../ui/icon';
 import {HeaderContextSlot, WorkspaceBreadcrumbs} from '../workspace/header-context';
 import {issuePage} from '../issues/api';
@@ -76,7 +77,7 @@ function IssueList({worked, userId}: {worked: boolean; userId: string}) {
 function NavigationList({mode}: {mode: 'recent' | 'starred'}) {
   const {t} = useText();
   const {version} = useNavigationState();
-  const result = usePages<NavigationEntry>('/views/navigation?mode=' + mode, version);
+  const result = useSteadyPages<NavigationEntry>('/views/navigation?mode=' + mode, version);
   return <>
     <EmptyOrLoading {...result} total={result.items.length} empty={mode === 'starred' ? 'views.emptyStarred' : 'views.emptyRecent'} />
     <ul className="views-results">

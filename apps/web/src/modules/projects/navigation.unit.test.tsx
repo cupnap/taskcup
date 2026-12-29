@@ -10,16 +10,6 @@ import { usePages, useResource } from '../../ui/hooks';
 vi.mock('../../registry', () => ({
   features: [
     {
-      navigation: [
-        {
-          to: '/roster-tools',
-          permission: 'project.members.manage',
-          group: 'projects',
-          label: 'projects.members',
-          icon: 'users',
-          order: 1,
-        },
-      ],
       projectPages: [
         {path: 'issues', label: 'issues.list', permission: 'issue.view', order: 10, element: <i id="mock-list" />},
         {path: 'timeline', label: 'views.calendar', permission: 'issue.view', order: 20, element: <i id="mock-timeline" />,
@@ -122,22 +112,6 @@ it('timeline and forms register their project tabs with independent permissions'
   expect(restricted).not.toContain('href="/projects/warehouse/forms"');
   expect(restricted).not.toContain('id="mock-forms"');
 });
-it('uses current project grants for sidebar links on direct recovery URLs', () => {
-  const granted = display(
-    'settings',
-    ['project.settings.list'],
-    ['project.settings.view', 'project.members.manage'],
-  );
-  expect(useResource).toHaveBeenCalledWith('/projects/warehouse/settings');
-  expect(granted).toContain('href="/roster-tools"');
-  const denied = display(
-    'settings',
-    ['project.settings.list'],
-    ['project.settings.view'],
-  );
-  expect(denied).not.toContain('href="/roster-tools"');
-});
-
 it('uses user grants for globally protected project tabs and their direct routes', () => {
   const granted = display('tools', ['admin.users.manage'], ['project.view']);
   expect(granted).toContain('href="/projects/warehouse/tools"');

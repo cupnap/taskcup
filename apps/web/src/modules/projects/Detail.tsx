@@ -24,7 +24,7 @@ import {
 } from 'react-router-dom';
 import { command, send } from '../../client';
 import { useProjectEvents } from '../../realtime';
-import { Shell } from '../workspace/Shell';
+import { useShellProject } from '../workspace/shell-project';
 import { hasAction } from '../../feature';
 import { projectNavigation } from '../../navigation';
 import { features } from '../../registry';
@@ -89,6 +89,7 @@ export function ProjectLayout() {
   const endpoint = alias ? '/projects/by-key/' + encodeURIComponent(id!) :
     contextPath ? base + '/' + contextPath : management ? base + '/settings' : base;
   const result = useResource<Project>(user ? endpoint : null);
+  useShellProject(id, result.data, !!result.error);
   const sectionLabel = match?.[0]?.route.label;
   const projectName = result.error ? undefined : result.data?.name;
   usePageTitle(projectName && sectionLabel ? t(sectionLabel) + ' · ' + projectName : projectName, true);
@@ -111,19 +112,15 @@ export function ProjectLayout() {
   );
   if (result.error)
     return (
-      <Shell>
+      <>
         <Notice error={result.error} />
         {!demo && user && id && result.error === 'NOT_FOUND' && <Link className="btn" to={
           '/request-access?' + new URLSearchParams({target: 'project', reference: id})
         }>{t('identity.requestAccess')}</Link>}
-      </Shell>
+      </>
     );
   if (!result.data)
-    return (
-      <Shell>
-        <Loading />
-      </Shell>
-    );
+    return <Loading />;
   const project = result.data;
   if (alias) return <Navigate replace to={pathname.replace(/^\/projects\/[^/]+/, '/projects/' + project.id) + search + hash} />;
   const visiblePages = pages.filter(page => demoProjectPageVisible(page.path,demo) && projectPageAvailable(project,page.path));
@@ -146,7 +143,7 @@ export function ProjectLayout() {
     />
   );
   return (
-    <Shell project={project}>
+    <>
       <div className="project-heading">
         <ProjectMark value={project.key} avatar={project.avatar} />
         <div>
@@ -182,7 +179,7 @@ export function ProjectLayout() {
           <div className="project-settings-body">{outlet}</div>
         </div>
       ) : outlet}
-    </Shell>
+    </>
   );
 }
 export function ProjectRedirect({ to }: { to: string }) {

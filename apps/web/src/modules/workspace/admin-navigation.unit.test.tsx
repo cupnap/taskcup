@@ -30,7 +30,7 @@ function display(global: readonly Action[], path = '/projects') {
   vi.mocked(useResource).mockReturnValue({ refresh: vi.fn() } as unknown as ReturnType<typeof useResource>);
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
-      <Shell><i /></Shell>
+      <Shell />
     </MemoryRouter>,
   );
 }

@@ -24,21 +24,21 @@ export function AppRoutes() {
       element: <ProjectRedirect to={to} />,
     })),
     {
-      path: 'projects/:id',
-      element: <ProjectLayout />,
-      children: features
-        .flatMap((f) => f.projectPages ?? [])
-        .map((tab) => ({
-          ...(tab.path ? { path: tab.path } : { index: true as const }),
-          element: (
-            <ProjectPage permission={tab.permission} available={tab.available}>{tab.element}</ProjectPage>
-          ),
-        })),
-    },
-    {
       element: <Shell />,
       children: [
         { index: true, element: <Navigate to={afterLogin()} replace /> },
+        {
+          path: 'projects/:id',
+          element: <ProjectLayout />,
+          children: features
+            .flatMap((f) => f.projectPages ?? [])
+            .map((tab) => ({
+              ...(tab.path ? { path: tab.path } : { index: true as const }),
+              element: (
+                <ProjectPage permission={tab.permission} available={tab.available}>{tab.element}</ProjectPage>
+              ),
+            })),
+        },
         ...features.flatMap((f) => f.pages ?? []),
         { path: '*', element: <NotFound /> },
       ],

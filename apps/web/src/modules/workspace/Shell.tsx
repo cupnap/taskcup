@@ -8,7 +8,9 @@ import { hasAction } from '../../feature';
 import { features } from '../../registry';
 import { Avatar, Logo, Notice, ProjectMark } from '../../ui/components';
 import { Icon } from '../../ui/icon';
-import { usePages, useTask } from '../../ui/hooks';
+import { useTask } from '../../ui/hooks';
+import {useSteadyPages} from '../../ui/steady-reads';
+import { ShellProject } from './shell-project';
 import { HeaderContext, ProjectBreadcrumbs, WorkspaceBreadcrumbs } from './header-context';
 import {NetworkWarning} from '../policies/NetworkWarning';
 import {SiteAnnouncement} from '../admin-settings/presentation';
@@ -43,8 +45,8 @@ function Sidebar({
   const demo = useDemoMode();
   const {sidebar} = useNavigationState();
   const showProjects = demo || !sidebar || sidebar.sections.includes('projects');
-  const list = usePages<Project>(user && showProjects ? '/projects' : null, projectVersion);
-  const stars = usePages<Project>(!demo && showProjects && user?.actions?.includes('projects.star') ? '/projects?starred=true' : null,projectVersion);
+  const list = useSteadyPages<Project>(user && showProjects ? '/projects' : null, projectVersion);
+  const stars = useSteadyPages<Project>(!demo && showProjects && user?.actions?.includes('projects.star') ? '/projects?starred=true' : null,projectVersion);
   const favourites = stars.items.filter(item => item.starred);
   const { t } = useText();
   const { pathname } = useLocation();
@@ -154,13 +156,8 @@ function WorkspaceHelpLinks({enabled, open}: {enabled: boolean; open: () => void
   </>;
 }
 
-export function Shell({
-  project,
-  children,
-}: {
-  project?: Project;
-  children?: ReactNode;
-}) {
+export function Shell() {
+  const [project, setProject] = useState<Project>();
   const { user, signOut, required } = useSession();
   const demo = useDemoMode();
   const { t } = useText();
@@ -296,7 +293,7 @@ export function Shell({
             <HeaderContext.Provider value={headerContext}>
               <AdminGate adminPage={pathname.startsWith('/admin/') && hasAction('mfa.admin.verify', user.actions)}>
                 {pathname.startsWith('/admin/') && hasAction('policies.manage', user.actions) && <NetworkWarning/>}
-                {children ?? <Outlet />}
+                <ShellProject.Provider value={setProject}><Outlet /></ShellProject.Provider>
               </AdminGate>
             </HeaderContext.Provider>
           </ArchiveIssuePath.Provider>

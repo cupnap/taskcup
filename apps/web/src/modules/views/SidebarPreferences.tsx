@@ -1,11 +1,12 @@
-import {Fragment, useEffect, useState, type ReactNode} from 'react';
+import {Fragment, useRef, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import type {NavigationEntry, Page, SidebarSection} from '@taskcup/shared';
 import {sidebarSectionSchema, sidebarSectionsSchema} from '@taskcup/shared';
 import {send} from '../../client';
 import {useText, type MessageKey} from '../../i18n';
 import {useSession} from '../../session';
-import {useResource} from '../../ui/hooks';
+import {useCalmValue} from '../../ui/calm-value';
+import {useSteadyResource} from '../../ui/steady-reads';
 import {Icon} from '../../ui/icon';
 import {issuePage} from '../issues/api';
 import {navigationHref, useNavigationState} from './navigation-state';
@@ -27,18 +28,17 @@ type Preferences = {sections: SidebarSection[]};
 
 function SidebarLinks({mode}: {mode: 'recent' | 'starred'}) {
   const {version} = useNavigationState();
-  const result = useResource<Page<NavigationEntry>>('/views/navigation?' + new URLSearchParams({mode, limit: '5'}));
-  const issues = useRecentIssueResource(mode === 'recent');
-  const refreshItems = result.refresh;
-  useEffect(() => {
-    if (version) refreshItems();
-  }, [version, refreshItems]);
-  return <>
-    {issues.data?.items.map(item => <Link className="side-link views-side-link" key={item.id} title={item.key + ' ' + item.title}
+  const rows = useRef<HTMLDivElement>(null);
+  const result = useSteadyResource<Page<NavigationEntry>>('/views/navigation?' + new URLSearchParams({mode, limit: '5'}), version);
+  const recent = useRecentIssueResource(mode === 'recent');
+  const issues = useCalmValue(recent.data, rows, '.side-scroll');
+  const places = useCalmValue(result.data, rows, '.side-scroll');
+  return <div ref={rows}>
+    {issues?.items.map(item => <Link className="side-link views-side-link" key={item.id} title={item.key + ' ' + item.title}
       to={issuePage(item.key)}><Icon name="file" /><span>{item.key} {item.title}</span></Link>)}
-    {result.data?.items.map(item => <Link className="side-link views-side-link" key={item.kind + item.id} title={item.name}
+    {places?.items.map(item => <Link className="side-link views-side-link" key={item.kind + item.id} title={item.name}
       to={navigationHref(item)}><Icon name={mode === 'starred' ? 'star' : 'clock'} /><span>{item.name}</span></Link>)}
-  </>;
+  </div>;
 }
 
 export function SidebarPreferences({links}: {links: Partial<Record<SidebarSection, ReactNode>>}) {

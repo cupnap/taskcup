@@ -6,6 +6,7 @@ import {useText} from '../../i18n';
 import {useSession} from '../../session';
 import {EmptyState, Input, Loading, Notice} from '../../ui/components';
 import {usePages, useTask} from '../../ui/hooks';
+import {useSteadyPages} from '../../ui/steady-reads';
 import {Icon} from '../../ui/icon';
 import type {ProjectContext} from './Detail';
 
@@ -14,7 +15,7 @@ export function SidebarShortcuts({project}: {project?:Project}) {
   const {t} = useText();
   const {projectVersion} = useSession();
   const visible = project?.actions.includes('project.view');
-  const list = usePages<ProjectShortcut>(project && visible ? '/projects/' + project.id + '/shortcuts' : null, projectVersion);
+  const list = useSteadyPages<ProjectShortcut>(project && visible ? '/projects/' + project.id + '/shortcuts' : null, projectVersion);
   if (!visible || !list.items.length) return null;
   return <section className="sidebar-project-shortcuts" aria-label={t('projects.shortcuts')}>
     <p className="nav-heading project-group">{t('projects.shortcuts')}</p>
