@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useId,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {command,RequestError} from '../../client';
 import {useText} from '../../i18n';
@@ -8,8 +8,10 @@ import {useResource,useTask} from '../../ui/hooks';
 import {Icon} from '../../ui/icon';
 import {AdminGate} from '../mfa/AdminGate';
 import {TokenVerification} from '../mfa/TokenVerification';
+import {consentedScopes,consentProblem,type ConsentChoice} from './consent-scopes';
+import {ConsentScopes} from './ConsentScopes';
 import {clearConsent,rememberConsent} from './login-return';
-import {scopeLabels,type OAuthScope} from './model';
+import type {OAuthScope} from './model';
 
 type RequestDetails={name:string;anonymousRegistration:boolean;unverified:boolean;scopes:OAuthScope[];redirect_uri:string;resource?:string;review_token:string};
 
@@ -48,11 +50,19 @@ function Decision({search,details}:{search:string;details:ReturnType<typeof useR
   const {t}=useText();
   const task=useTask();
   const [verify,setVerify]=useState(false);
+  const [changed,change]=useState<ConsentChoice>();
+  const problemId=useId();
+  const requested=details.data?.scopes??[];
+  const choice=changed??{kept:requested,projects:'all'};
+  const problem=consentProblem(requested,choice);
   const loginRequired=details.error==='OAUTH_LOGIN_REQUIRED'||task.error==='OAUTH_LOGIN_REQUIRED';
   function decide(allow:boolean) {
     void task.run(async()=>{
       try {
-        const {url}=await command<{url:string}>('/oauth/consent','POST',{...Object.fromEntries(new URLSearchParams(search)),review_token:details.data?.review_token,allow});
+        const scopes=consentedScopes(requested,choice);
+        const narrowed=allow&&requested.some(scope=>!scopes.includes(scope));
+        const {url}=await command<{url:string}>(narrowed?'/oauth/consent/narrowed':'/oauth/consent','POST',{
+          ...Object.fromEntries(new URLSearchParams(search)),review_token:details.data?.review_token,...narrowed?{scopes}:{allow}});
         window.location.assign(url);
       } catch (error) {
         if (error instanceof RequestError&&error.code==='TOKEN_VERIFICATION_REQUIRED') setVerify(true);
@@ -68,7 +78,7 @@ function Decision({search,details}:{search:string;details:ReturnType<typeof useR
   if(details.error) return <><p className="notice error" role="alert">{t('oauth.invalid')}</p>
     <Link to="/projects">{t('workspace.allProjects')}</Link></>;
   if(!details.data) return <Loading/>;
-  const {name,scopes,redirect_uri,resource}=details.data;
+  const {name,redirect_uri,resource}=details.data;
   return <div className="oauth-decision">
     <div>{details.data.anonymousRegistration
       ? <p>{t('oauth.openQuote')}<bdi>{name}</bdi>{t('oauth.closeQuote')}</p>
@@ -79,14 +89,15 @@ function Decision({search,details}:{search:string;details:ReturnType<typeof useR
       <strong>{t('oauth.unverifiedClient')}</strong>
     </div>}
     <div className="oauth-account"><Avatar name={user.name}/><div><small>{t('oauth.signedIn')}</small><strong>{user.name}</strong><span>{user.email}</span></div></div>
-    <div><h2 className="oauth-scopes-heading">{t('oauth.access')}</h2><ul className="oauth-permissions">{scopes.map(scope=>
-      <li key={scope}><Icon name="checkSquare"/>{t(scopeLabels[scope])}</li>)}</ul></div>
+    <ConsentScopes requested={requested} choice={choice} change={change}/>
     {resource&&<div className="oauth-value"><span>{t('oauth.resource')}</span><code>{resource}</code></div>}
     <div className="oauth-value"><span>{t('oauth.returns')}</span><code>{redirect_uri}</code></div>
     <Notice {...task}/>
     {task.error==='OAUTH_REVIEW_EXPIRED'&&<button className="btn" type="button" onClick={()=>{task.clear();details.refresh();}}>{t('workspace.retry')}</button>}
     {verify&&<TokenVerification close={()=>setVerify(false)} confirmed={()=>setVerify(false)}/>}
-    <div className="button-row"><button type="button" className="btn primary" disabled={task.busy||task.error==='OAUTH_REVIEW_EXPIRED'} onClick={()=>decide(true)}>{t('oauth.allow')}</button>
+    <p className="oauth-problem" id={problemId} role="status">{problem&&t(problem)}</p>
+    <div className="button-row"><button type="button" className="btn primary" aria-describedby={problem&&problemId}
+      disabled={task.busy||!!problem||task.error==='OAUTH_REVIEW_EXPIRED'} onClick={()=>decide(true)}>{t('oauth.allow')}</button>
       <button type="button" className="btn" disabled={task.busy||task.error==='OAUTH_REVIEW_EXPIRED'} onClick={()=>decide(false)}>{t('oauth.deny')}</button></div>
   </div>;
 }

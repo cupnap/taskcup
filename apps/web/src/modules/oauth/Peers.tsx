@@ -7,6 +7,7 @@ import {Badge,EmptyState,Input,Loading,Notice} from '../../ui/components';
 import {usePages,useTask} from '../../ui/hooks';
 import {Icon} from '../../ui/icon';
 import {scopeLabels,type OAuthScope} from './model';
+import {ScopeTags} from './ScopeTags';
 
 type Peer={id:string;name:string;origin:string;scopes:OAuthScope[]};
 type AdminPeer=Peer&{clientId:string;enabled:boolean;secretConfigured:boolean;redirectUri:string};
@@ -103,7 +104,7 @@ export function PersonalPeers() {
     {peers.items.map(peer=><article key={peer.id} className="panel oauth-record">
       <div className="oauth-record-head"><h2>{peer.name}</h2><Badge variant={peer.status==='connected'?'live':'neutral'} text={t(`oauth.peer.${peer.status}`)}/></div>
       <code>{peer.origin}</code>
-      <ul className="oauth-tags" aria-label={t('oauth.access')}>{peer.scopes.map(scope=><li key={scope}>{t(scopeLabels[scope])}</li>)}</ul>
+      <ScopeTags scopes={peer.scopes}/>
       {peer.resources.length>0&&<div className="oauth-value"><span>{t('oauth.resources')}</span>
         {peer.resources.map(resource=><div key={resource.id}>{resource.name} <code>{resource.url}</code></div>)}</div>}
       <div className="button-row">

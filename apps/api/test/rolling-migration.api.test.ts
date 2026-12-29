@@ -213,3 +213,25 @@ test('a replica of release 1.3.0 keeps its transfers while the polling state of 
     FROM information_schema.columns WHERE table_name='peer_project_passes' AND column_name='polling'`);
   assert.deepEqual(column, {nullable:'YES', initial:null});
 });
+
+test('a live replica keeps earlier delegated access while administrative clients gain the project feature scopes', async t => {
+  const migration = '4633_oauth_feature_scope_grants.sql';
+  const live = async (pool: Pool) => (await pool.query<{scopes:string[]}>('SELECT scopes FROM oauth_live_access ORDER BY scopes')).rows.map(row => row.scopes);
+  const earlier = [['project:admin','read'],['read'],['write']];
+  const f = await createTestServer(undefined, undefined, '4633', async pool => {
+    const {rows:[user]} = await pool.query<{id:string}>("INSERT INTO users(name,email) VALUES('Диспетчер','dispatcher@example.test') RETURNING id");
+    for (const scopes of [...earlier,['project:releases']]) await pool.query(`WITH app AS (
+      INSERT INTO oauth_clients(owner_id,name,redirect_uris,domains,scopes,auth_method)
+        VALUES($1,'Помощник','{https://app.example.test/}','{app.example.test}','{read,write,project:admin}','none') RETURNING id
+    ), consent AS (INSERT INTO oauth_grants(client_id,user_id,scopes) SELECT id,$1,$2 FROM app RETURNING id),
+    family AS (INSERT INTO oauth_families(grant_id,scopes) SELECT id,$2 FROM consent RETURNING id)
+    INSERT INTO oauth_access_tokens(family_id,scopes,token_hash) SELECT id,$2,encode(sha256(id::text::bytea),'hex') FROM family`, [user!.id,scopes]);
+    assert.deepEqual(await live(pool), earlier);
+    await pool.query("INSERT INTO cluster_nodes(release,state) VALUES('scheduler-leases','ready')");
+    await migrate(pool, '4634', {rolling:true});
+    assert.equal(await recorded(pool, migration), true);
+    await pool.query("UPDATE cluster_nodes SET state='draining' WHERE release='scheduler-leases'");
+  });
+  t.after(() => f.close());
+  assert.deepEqual(await live(f.db.pool), [['project:admin','read'],['project:releases'],['read'],['write']]);
+});

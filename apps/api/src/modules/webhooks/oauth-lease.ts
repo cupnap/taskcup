@@ -1,5 +1,6 @@
 import {Inject,Injectable} from '@nestjs/common';
 import {Database} from '../../core';
+import {oauthApiScopesSql} from '../../core/oauth-resources';
 import {Retention} from '../../core/retention';
 import {positiveSetting} from '../../core/token-admission';
 
@@ -26,7 +27,7 @@ export class OAuthWebhookRenewal extends Retention {
         JOIN oauth_live_grants g ON g.id=s.oauth_grant_id
         WHERE s.oauth_auto_renew AND s.state='active' AND s.deleted_at IS NULL
           AND s.oauth_expires_at<=statement_timestamp()+interval '7 days'
-          AND 'manage:webhook'=ANY(g.scopes) AND g.scopes && ARRAY['read','write','project:admin','system:admin']
+          AND 'manage:webhook'=ANY(g.scopes) AND g.scopes && ${oauthApiScopesSql}
         ORDER BY s.oauth_expires_at,s.id LIMIT $1 FOR UPDATE OF s SKIP LOCKED
       )
       UPDATE webhook_subscriptions s SET oauth_expires_at=statement_timestamp()+${oauthWebhookLifetime}

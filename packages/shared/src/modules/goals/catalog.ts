@@ -4,9 +4,9 @@ import {idSchema} from '../../common';
 export const grants = {
   'goals.home': {scope: 'global', authenticated: true, tokenScope: 'read'},
   'goals.view': {scope: 'project', extensionRule: true, roles: ['admin', 'member', 'viewer'], sysadmin: true, tokenScope: 'read'},
-  'goals.manage': {scope: 'project', extensionRule: true, roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', audit: true},
+  'goals.manage': {scope: 'project', extensionRule: true, roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', additionalTokenScopes: ['project:goals'], audit: true},
   'goals.edit': {scope: 'project', extensionRule: true, roles: ['admin', 'member', 'viewer'], sysadmin: true, tokenScope: 'project:admin',
-    additionalTokenScopes: ['write'], audit: true},
+    additionalTokenScopes: ['write', 'project:goals'], audit: true},
   'goals.publish': {scope: 'project', extensionRule: true, roles: ['admin', 'member'], sysadmin: true, tokenScope: 'write', audit: true},
   'goals.follow': {scope: 'project', extensionRule: true, roles: ['admin', 'member', 'viewer'], sysadmin: true, tokenScope: 'write'},
   'goals.home.write': {scope: 'global', authenticated: true, tokenScope: 'write', audit: true},

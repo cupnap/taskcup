@@ -1,13 +1,17 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import type {User} from '@taskcup/shared';
+import {projectFunctionScopes,type User} from '@taskcup/shared';
 import {command} from '../../client';
 import {useText} from '../../i18n';
 import {useSession} from '../../session';
 import {Field,Input,Notice} from '../../ui/components';
 import {usePages,useTask} from '../../ui/hooks';
+import {withoutIncludedFunctions} from '../integrations/project-functions';
+import {ScopeFields} from '../integrations/ScopeFields';
 import {CredentialNotice} from './CredentialNotice';
 import {lines,scopeLabels,type Client,type OAuthScope} from './model';
+
+const serviceScopes:readonly OAuthScope[]=['read','write','project:admin',...projectFunctionScopes];
 
 export function ClientForm({client,close,saved}:{client?:Client;close:()=>void;saved:(item:Client&{secret?:string})=>void}) {
   const {t}=useText();
@@ -16,13 +20,13 @@ export function ClientForm({client,close,saved}:{client?:Client;close:()=>void;s
   const [machine,setMachine]=useState(!!client?.serviceAccountId);
   const [accountQuery,searchAccounts]=useState('');
   const accounts=usePages<User>(machine&&!client?'/service-accounts?'+new URLSearchParams({q:accountQuery}):null);
-  const scopes=(Object.keys(scopeLabels) as OAuthScope[]).filter(scope=>
-    !machine||['read','write','project:admin'].includes(scope));
+  const [selected,select]=useState<OAuthScope[]>(client?.scopes??['read']);
+  const offered=(Object.keys(scopeLabels) as OAuthScope[]).filter(scope=>!machine||serviceScopes.includes(scope));
   return <form className="panel oauth-form" onSubmit={event=>{
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const values={
-      name:form.get('name'),redirectUris:lines(form.get('redirectUris')),scopes:form.getAll('scope'),
+      name:form.get('name'),redirectUris:lines(form.get('redirectUris')),scopes:withoutIncludedFunctions(offered.filter(scope=>selected.includes(scope))),
       distributed:client?.dynamicRegistration?undefined:!machine&&form.has('distributed'),clientUri:form.get('clientUri')||null,
     };
     void task.run(async()=>{
@@ -56,10 +60,8 @@ export function ClientForm({client,close,saved}:{client?:Client;close:()=>void;s
     </div>}
     {!machine&&<Field label={t('oauth.callback')} hint="oauth.callbackHelp"><textarea dir="ltr" name="redirectUris" required rows={2}
       defaultValue={client?.redirectUris.join('\n')} placeholder={t('oauth.callbackExample')} autoCapitalize="off" spellCheck={false}/></Field>}
-    <fieldset className="oauth-scopes"><legend>{t('oauth.access')}</legend>
-      {scopes.map(scope=><label className="oauth-check" key={scope}><input type="checkbox" name="scope" value={scope}
-        defaultChecked={client?client.scopes.includes(scope):scope==='read'}/>{t(scopeLabels[scope])}</label>)}
-    </fieldset>
+    <ScopeFields className="oauth-scopes" legend={t('oauth.access')} offered={offered} selected={selected} label={scope=>t(scopeLabels[scope])}
+      toggle={(scope,checked)=>select(current=>checked?[...current,scope]:current.filter(item=>item!==scope))}/>
     {!machine&&<label className="oauth-check"><input name="distributed" type="checkbox" disabled={client?.dynamicRegistration} defaultChecked={client?.distributed}/>{t('oauth.distributed')}</label>}
     {client&&<p className="muted">{t('oauth.editHelp')}</p>}
     <CredentialNotice task={task}/>

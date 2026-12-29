@@ -3,7 +3,7 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import type {Request,Response} from 'express';
 import type {PoolClient} from 'pg';
 import {z} from 'zod';
-import {idSchema,type Actor} from '@taskcup/shared';
+import {grantableOauthScopes,idSchema,oauthApiScopes,oauthScopes,type Actor} from '@taskcup/shared';
 import {AccessService,ApiError,Database,Public,Require,SessionOnly,parse,tokenHash,type ActorRequest,type Transaction} from '../../core';
 import {ApiQuery,ApiResponse,ApiBody} from '../../core/api-schema';
 import {mcpResource,resourceIndicator} from '../../core/oauth-resources';
@@ -13,7 +13,7 @@ import {accountSessionProof} from '../sessions';
 import {requireTokenVerification} from '../mail';
 import {unverifiedScopes} from './management-schemas';
 import {consentActivity} from './activity';
-import {credential,issuer,consentGrant} from './store';
+import {credential,issuer,consentGrant,lockConsent,removedScopes} from './store';
 
 const text=z.string().min(1).max(2048).refine(value=>Array.from(value).every(c=>c.charCodeAt(0)>=32 && c.charCodeAt(0)!==127));
 const authorization=z.object({
@@ -26,11 +26,19 @@ const authorization=z.object({
 const destination=authorization.pick({redirect_uri:true,client_id:true,state:true}).strip();
 type Destination=z.output<typeof destination>;
 const review=authorization.extend({interaction:z.string().regex(/^\d{13}\.[0-9a-f]{64}$/).optional()});
-const decision=review.extend({allow:z.boolean(),review_token:z.string().regex(/^tov_[A-Za-z0-9_-]{43}$/).optional()});
+const ticket=z.string().regex(/^tov_[A-Za-z0-9_-]{43}$/);
+const decision=review.extend({allow:z.boolean(),review_token:ticket.optional()});
+const narrowed=review.extend({review_token:ticket,
+  scopes:z.array(z.enum(oauthScopes)).min(1).max(oauthScopes.length).refine(items=>new Set(items).size===items.length)
+    .describe('Scopes the person keeps. A requested project:admin can be replaced with narrower project scopes.')});
 type Params=z.output<typeof review>;
 const info=z.object({anonymousRegistration:z.boolean(),unverified:z.boolean(),name:z.string(),scopes:z.array(z.string()),redirect_uri:z.string(),review_token:z.string(),resource:z.string().optional()});
 const missing=()=>new ApiError(404,'NOT_FOUND','Application not found');
 const invalid=()=>new ApiError(400,'INVALID_INPUT','Invalid authorization request');
+// A field of the other consent route would change the decision, so it is refused instead of being dropped.
+function rejectField(input:unknown,field:string) {
+  if (input!==null && typeof input==='object' && field in input) throw invalid();
+}
 const loginRequired=()=>new ApiError(403,'OAUTH_LOGIN_REQUIRED','Sign in again to continue');
 function callback(p:Destination,params:Record<string,string>) {
   const url=new URL(p.redirect_uri);
@@ -62,9 +70,18 @@ export class Authorization {
 
   private requestedScopes(p:Params,app:{scopes:string[];unverified:boolean}) {
     const scopes=p.scope.split(' ');
-    if (scopes.some(s=>!app.scopes.includes(s)) || scopes.length!==new Set(scopes).size) return;
+    const grantable=grantableOauthScopes(app.scopes);
+    if (scopes.some(s=>!grantable.includes(s)) || scopes.length!==new Set(scopes).size) return;
     const permitted=app.unverified?unverifiedScopes(scopes):scopes;
     return permitted.length?permitted:undefined;
+  }
+
+  private keptScopes(requested:string[],kept:string[]|undefined) {
+    if (!kept) return requested;
+    const grantable=grantableOauthScopes(requested);
+    const opensApi=(scopes:string[])=>scopes.some(scope=>oauthApiScopes.some(api=>api===scope));
+    if (kept.some(scope=>!grantable.includes(scope)) || (opensApi(requested) && !opensApi(kept))) throw invalid();
+    return kept;
   }
 
   private async load(client:PoolClient,p:Params,actor:Actor) {
@@ -96,12 +113,13 @@ export class Authorization {
       if (app && !scopes) return callback(p,{error:'invalid_scope'});
       if (p.prompt==='none') {
         if (!actor) return callback(p,{error:'login_required'});
+        await lockConsent(tx.client,p.client_id,actor.id);
         const {rows:[grant]}=await tx.client.query<{id:string}>(`SELECT g.id FROM oauth_live_grants live
           JOIN oauth_grants g ON g.id=live.id WHERE live.client_id=$1 AND live.user_id=$2 AND $3::text[] <@ live.scopes
           AND g.resource IS NOT DISTINCT FROM $4 AND g.revoked_at IS NULL FOR SHARE OF g`,[p.client_id,actor.id,scopes!,p.resource??null]);
         if (!grant || scopes!.includes('offline_access')) return callback(p,{error:'consent_required'});
         try {
-          return await this.approve(tx,p,actor,scopes!,grant.id);
+          return await this.approve(tx,p,actor,scopes!,{existingGrant:grant.id});
         } catch(error) {
           if (error instanceof ApiError && error.getStatus()<500) return callback(p,{error:'interaction_required'});
           throw error;
@@ -165,20 +183,36 @@ export class Authorization {
   @Require('oauth.self') @SessionOnly() @Post('consent') @HttpCode(200) @Header('Cache-Control','no-store')
   @ApiResponse(z.object({url:z.string()}))
   decide(@ApiBody(decision) input:unknown,@Req() req:ActorRequest) {
-    const {allow,review_token,...p}=parse(decision,input);
+    rejectField(input,'scopes');
+    const {allow,...p}=parse(decision,input);
+    return this.answer(p,req.actor,allow);
+  }
+
+  // A separate route: a replica of the previous release has no such route and fails instead of granting the whole request.
+  @Require('oauth.self') @SessionOnly() @Post('consent/narrowed') @HttpCode(200) @Header('Cache-Control','no-store')
+  @ApiResponse(z.object({url:z.string()}))
+  narrow(@ApiBody(narrowed) input:unknown,@Req() req:ActorRequest) {
+    rejectField(input,'allow');
+    const {scopes,...p}=parse(narrowed,input);
+    return this.answer(p,req.actor,true,scopes);
+  }
+
+  private answer({review_token,...p}:Omit<z.output<typeof decision>,'allow'>,actor:Actor,allow:boolean,kept?:string[]) {
     return this.db.transaction(async tx=>{
-      const {scopes,name,unverified}=await this.load(tx.client,p,req.actor);
+      const {scopes:requested,name,unverified}=await this.load(tx.client,p,actor);
       consentActivity({id:p.client_id,name},allow);
       if (!allow) return {url:callback(p,{error:'access_denied'})};
+      const scopes=this.keptScopes(requested,kept);
       const accepted=await tx.client.query(`DELETE FROM oauth_reviews WHERE token_hash=$1 AND session_id=$2
         AND request_hash=$3 AND expires_at>statement_timestamp()`,
-        [tokenHash(review_token??''),req.actor.sessionId,this.reviewHash(p,name,unverified)]);
+        [tokenHash(review_token??''),actor.sessionId,this.reviewHash(p,name,unverified)]);
       if (!accepted.rowCount) throw new ApiError(409,'OAUTH_REVIEW_EXPIRED','Review the application permissions again');
-      return {url:await this.approve(tx,p,req.actor,scopes)};
+      return {url:await this.approve(tx,p,actor,scopes,{removed:removedScopes(requested,scopes)})};
     });
   }
 
-  private async approve(tx:Transaction,p:Params,actor:Actor,scopes:string[],existingGrant?:string) {
+  private async approve(tx:Transaction,p:Params,actor:Actor,scopes:string[],
+    {existingGrant,removed}:{existingGrant?:string;removed?:string[]}) {
     const {client}=tx;
     const {rows:[user]}=await client.query<{permitted:boolean}>(`SELECT sso_personal_tokens_allowed(id) AS permitted
       FROM users WHERE id=$1 AND active AND NOT service_account FOR SHARE`,[actor.id]);
@@ -188,7 +222,7 @@ export class Authorization {
     if (actor.sysadmin) await this.access.requireAdminVerification(actor,{client});
     await requireTokenVerification(client,actor);
     const authTime=await this.authTime(client,p,actor);
-    const grant=existingGrant ?? await consentGrant(client,p.client_id,actor.id,scopes,p.resource);
+    const grant=existingGrant ?? await consentGrant(client,p.client_id,actor.id,scopes,p.resource,removed);
     const {rows:[family]}=await client.query<{id:string}>('INSERT INTO oauth_families(grant_id,scopes) VALUES($1,$2) RETURNING id',[grant,scopes]);
     const code=credential('toc');
     await client.query(`INSERT INTO oauth_codes(code_hash,family_id,redirect_uri,challenge,nonce,auth_time)

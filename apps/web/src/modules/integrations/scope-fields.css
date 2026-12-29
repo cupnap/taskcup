@@ -1,0 +1,7 @@
+.scope-check { display:flex; align-items:baseline; gap:8px; line-height:1.5; min-width:0; }
+.scope-check input { align-self:start; margin:4px 0 0; flex:none; accent-color:var(--accent); }
+.scope-functions { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; margin:0; padding:10px 12px 12px; min-width:0; border:1px solid var(--border); border-radius:6px; }
+fieldset.scope-functions > legend { font-weight:600; font-size:13px; margin:0; padding-inline:6px; }
+.scope-notes { grid-column:1/-1; display:grid; gap:4px; color:var(--muted); font-size:12px; }
+.scope-notes p { margin:0; }
+@media(max-width:650px) { .scope-functions { grid-template-columns:minmax(0,1fr); } }

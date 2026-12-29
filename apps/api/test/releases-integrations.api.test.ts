@@ -15,7 +15,7 @@ test('release administration honors token scopes and produces a safe, committed 
   const routes = '/projects/{projectId}/versions/';
   assert.ok('released' in spec.paths[routes + '{versionId}/release']!.post.responses['200']!.content['application/json'].schema.properties);
   assert.ok('transferId' in spec.paths[routes + '{versionId}/release']!.post.responses['202']!.content['application/json'].schema.properties);
-  assert.deepEqual(spec.paths[routes + 'transfers/{transferId}']!.get['x-token-scopes'], ['project:admin']);
+  assert.deepEqual(spec.paths[routes + 'transfers/{transferId}']!.get['x-token-scopes'], ['project:admin', 'project:releases']);
   const token = async (scope: string) => (await response<{secret: string}>(await f.request(f.admin, '/profile/tokens', 'POST', {
     name: 'Проверка области ' + scope, scopes: [scope],
   }), 201)).secret;

@@ -8,6 +8,8 @@ import { EmptyState, Field, Input, Loading, Notice, Title } from '../../ui/compo
 import { Icon } from '../../ui/icon';
 import { usePages, useTask } from '../../ui/hooks';
 import { TokenVerification } from '../mfa/TokenVerification';
+import { useScopeSummary, withoutIncludedFunctions } from './project-functions';
+import { ScopeFields } from './ScopeFields';
 import { HeaderContextSlot, WorkspaceBreadcrumbs } from '../workspace/header-context';
 
 function TokenSecret({value, close}: {value:string; close:()=>void}) {
@@ -38,6 +40,7 @@ export function TokenManager({issuePath, listPath, revokePath, emptyHint, allOwn
   issuePath?:string; listPath:string; revokePath:string; emptyHint:MessageKey; allOwners?:boolean; systemScope?:boolean; monitoringScope?:boolean; directoryScope?:boolean; provisionScope?:boolean;
 }) {
   const {t,date} = useText();
+  const summary = useScopeSummary();
   const [creating,setCreating] = useState(false);
   const [provision,setProvision] = useState(false);
   const [scopes,setScopes] = useState<TokenScope[]>(['read']);
@@ -74,7 +77,7 @@ export function TokenManager({issuePath, listPath, revokePath, emptyHint, allOwn
       const data = new FormData(e.currentTarget);
       void mutate(async()=>{
         const issued = await send<{secret:string}>(issuePath,'POST',createApiTokenSchema,{
-          name:data.get('name'),days:Number(data.get('days')),scopes:provision?['directory:provision']:scopes,
+          name:data.get('name'),days:Number(data.get('days')),scopes:provision?['directory:provision']:withoutIncludedFunctions(scopes),
         });
         setSecret(issued.secret);
         setCreating(false);
@@ -85,19 +88,14 @@ export function TokenManager({issuePath, listPath, revokePath, emptyHint, allOwn
         <Input label={t('integrations.name')} name="name" maxLength={120} required autoFocus/>
         <Input label={t('integrations.days')} name="days" type="number" defaultValue={90} min={1} max={365} required/>
       </div>
-      <fieldset className="int-scopes"><legend>{t('integrations.scopes')}</legend>
-        {available.map(scope=>
-          <label key={scope}><input type="checkbox" checked={!provision && scopes.includes(scope)} disabled={provision}
-            onChange={event=>{
-              const checked = event.target.checked;
-              setScopes(current=>checked
-                ? [...current.filter(item=>scope!=='monitoring' || item!=='read'),scope]
-                : current.filter(item=>item!==scope));
-            }}/>
-            {t(`integrations.${scope}`)}</label>)}
-        {provisionScope && <label><input type="checkbox" checked={provision}
+      <ScopeFields className="int-scopes" legend={t('integrations.scopes')} offered={available} selected={provision?[]:scopes} disabled={provision}
+        label={scope=>t(`integrations.${scope}`)} hint={t('integrations.scopeAccountHelp',{permission:t('releases.action.releases.manage')})}
+        toggle={(scope,checked)=>setScopes(current=>checked
+          ? [...current.filter(item=>scope!=='monitoring' || item!=='read'),scope]
+          : current.filter(item=>item!==scope))}>
+        {provisionScope && <label className="scope-check"><input type="checkbox" checked={provision}
           onChange={event=>setProvision(event.target.checked)}/>{t('integrations.directory:provision')}</label>}
-      </fieldset>
+      </ScopeFields>
       <div className="button-row"><button className="btn primary" disabled={task.busy || (!provision && !scopes.length)}>{t('integrations.issue')}</button>
         <button className="btn" type="button" disabled={task.busy} onClick={()=>setCreating(false)}>{t('workspace.cancel')}</button></div>
     </form>}
@@ -114,7 +112,7 @@ export function TokenManager({issuePath, listPath, revokePath, emptyHint, allOwn
       <th>{t('integrations.name')}</th><th>{t('integrations.created')}</th><th>{t('identity.expires')}</th><th>{t('integrations.lastUsed')}</th>
       <th><span className="sr-only">{t('integrations.revoke')}</span></th>
     </tr></thead><tbody>{list.items.map(row=><tr key={row.id}>
-      <td><strong>{row.name}</strong><small>{row.scopes.map(scope=>t(`integrations.${scope}`)).join(', ')}</small>
+      <td><strong>{row.name}</strong><small>{summary(row.scopes,scope=>t(`integrations.${scope}`)).join(', ')}</small>
         {allOwners && <small>{t('integrations.owner')}{' '}{owners.items.find(person=>person.id===row.ownerId)?.name ?? row.ownerId}</small>}</td>
       <td data-label={t('integrations.created')}>{date(row.createdAt)}</td>
       <td data-label={t('identity.expires')}>{date(row.expiresAt)}</td>

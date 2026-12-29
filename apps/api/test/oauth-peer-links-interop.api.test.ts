@@ -7,7 +7,10 @@ import {SecretStore} from '../src/modules/secrets';
 import {issueFixture,response} from './issues-fixture';
 import {until} from './fixtures/webhooks';
 
-test('two Taskcups establish, refresh and disconnect a delegated application link over TLS',async t=>{
+for (const [name,scopes,kept] of [
+  ['a delegated application link',['read','offline_access'],undefined],
+  ['a link that the person narrowed to releases',['read','project:admin','offline_access'],['read','project:releases','offline_access']],
+] as const) test('two Taskcups establish, refresh and disconnect '+name+' over TLS',async t=>{
   const child=fork(join(__dirname,'fixtures/oauth-peer-provider.ts'),[],{execArgv:['--import','tsx'],stdio:['ignore','ignore','inherit','ipc']});
   const exited=once(child,'exit');
   t.after(async()=>{if(child.connected)child.disconnect();await exited;});
@@ -19,7 +22,6 @@ test('two Taskcups establish, refresh and disconnect a delegated application lin
   process.env.OUTBOUND_ALLOWLIST='127.0.0.1';
   t.after(()=>{if(before===undefined) delete process.env.OUTBOUND_ALLOWLIST;else process.env.OUTBOUND_ALLOWLIST=before;});
   process.env.APP_ORIGIN=origin;
-  const scopes=['read','offline_access'];
   const remoteHeaders={origin:remote.origin,cookie:remote.cookie,'x-taskcup-request':'1','content-type':'application/json'};
   const app=await response<{id:string;secret:string}>(await fetch(remote.origin+'/api/oauth/clients',{method:'POST',headers:remoteHeaders,
     body:JSON.stringify({name:'Производственный Taskcup',redirectUris:[origin+'/api/oauth/peers/callback'],scopes})}),201);
@@ -35,8 +37,8 @@ test('two Taskcups establish, refresh and disconnect a delegated application lin
   assert.equal(auth.status,303);
   const consent=new URL(auth.headers.get('location')!);
   const review=await response<{review_token:string}>(await fetch(remote.origin+'/api/oauth/consent'+consent.search,{headers:remoteHeaders}),200);
-  const callback=await response<{url:string}>(await fetch(remote.origin+'/api/oauth/consent',{method:'POST',headers:remoteHeaders,
-    body:JSON.stringify({...Object.fromEntries(consent.searchParams),review_token:review.review_token,allow:true})}),200);
+  const callback=await response<{url:string}>(await fetch(remote.origin+'/api/oauth/consent'+(kept ? '/narrowed' : ''),{method:'POST',headers:remoteHeaders,
+    body:JSON.stringify({...Object.fromEntries(consent.searchParams),review_token:review.review_token,...(kept ? {scopes:kept} : {allow:true})})}),200);
   const destination=new URL(callback.url);
   assert.equal(destination.origin,origin);
   assert.equal((await local(f.member.cookie,'/oauth/peers/callback'+destination.search)).status,303);
@@ -46,13 +48,14 @@ test('two Taskcups establish, refresh and disconnect a delegated application lin
     return page.items[0]?.status==='connected' ? page.items[0] : undefined;
   };
   const first=await until(connected,'live Taskcup resource discovery',10_000);
-  assert.deepEqual(first.resources[0]?.scopes,scopes);
+  assert.deepEqual(first.resources[0]?.scopes,kept ?? scopes);
   assert.equal(first.resources[0]?.url,remote.origin);
   const {rows:[link]}=await f.db.pool.query<{id:string}>('SELECT id FROM oauth_peer_links WHERE peer_id=$1 AND NOT invalidated',[peer.id]);
   const bundle=async()=>JSON.parse((await f.app.get(SecretStore).read(f.db.pool,{namespace:'oauth-peer-link',reference:link!.id}))!) as {access:string;refresh:string};
   const oldTokens=await bundle();
   await response(await local(f.member.cookie,path+'/refresh','POST',{}),204);
-  await until(connected,'real refresh-token grant',10_000);
+  const renewed=await until(connected,'real refresh-token grant',10_000);
+  assert.deepEqual(renewed.resources[0]?.scopes,kept ?? scopes);
   const current=await bundle();
   assert.notEqual(current.access,oldTokens.access);
   assert.notEqual(current.refresh,oldTokens.refresh);

@@ -1,5 +1,5 @@
 import {Controller,Delete,Get,HttpCode,Inject,Post,Req,Res} from '@nestjs/common';
-import {taskcupUnion,taskcupRecord,taskcupNumber,idSchema,tokenScopeSchema} from '@taskcup/shared';
+import {taskcupUnion,taskcupRecord,taskcupNumber,idSchema,oauthApiScopes} from '@taskcup/shared';
 import type {Response} from 'express';
 import {randomUUID} from 'node:crypto';
 import {z,ZodError} from 'zod';
@@ -57,7 +57,7 @@ function checkHeaders(req:ActorRequest,method:string,params:Record<string,unknow
   }
 }
 
-@ApiRootServer() @ApiSecurity({bearerAuth:[]},...tokenScopeSchema.options.map(scope=>({oauth2:[scope]})))
+@ApiRootServer() @ApiSecurity({bearerAuth:[]},...oauthApiScopes.map(scope=>({oauth2:[scope]})))
 @Controller('mcp') @Require('mcp.connect')
 export class McpTransport {
   constructor(@Inject(Database) private readonly db:Database,@Inject(McpSettingsService) private readonly settings:McpSettingsService,

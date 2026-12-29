@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {idSchema} from '../../common';
 
 export const grants = {
-  'timeline.manage': {scope:'project', roles:['admin'], tokenScope:'project:admin', audit:true},
+  'timeline.manage': {scope:'project', roles:['admin'], tokenScope:'project:admin', additionalTokenScopes: ['project:reports'], audit:true},
 } as const;
 
 export const events = {

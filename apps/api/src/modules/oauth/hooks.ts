@@ -2,7 +2,7 @@ import {Controller,Delete,Get,Header,HttpCode,Inject,Post,Req,Res} from '@nestjs
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {Response} from 'express';
-import {dateTimeCheck,urlCheck,idSchema,pageSchema,pageResultSchema,webhookCreateSchema,tokenScopeSchema} from '@taskcup/shared';
+import {dateTimeCheck,urlCheck,idSchema,pageSchema,pageResultSchema,webhookCreateSchema,oauthApiScopes} from '@taskcup/shared';
 import {AccessService,ApiError,Database,Require,UnscopedParams,parse,type ActorRequest} from '../../core';
 import {ApiBody,ApiRequestHeaders,ApiParam,ApiQuery,ApiResponse,ApiSecurity} from '../../core/api-schema';
 import {apiResource} from '../../core/oauth-resources';
@@ -12,7 +12,7 @@ import {requireLiveMutationToken} from '../../core/token-admission';
 import {lockStoredQueryFields,QueryService} from '../query';
 import {SecretStore} from '../secrets';
 import {WebhookSubscriptions,cancelPending,oauthWebhookGap,oauthWebhookLifetime,oauthWebhookReconnect,webhookSecret} from '../webhooks';
-import {credential} from './store';
+import {credential,lockConsent} from './store';
 
 const events=z.enum(['issue.created','issue.updated','issue.deleted','issue.commented','issue.comment.edited','issue.comment.deleted','releases.changed','comment.pin.changed','comment.reaction.changed']);
 const trigger=z.enum(['issueTransitioned','versionCreated']);
@@ -36,7 +36,7 @@ const renewalInput=z.object({autoRenew:z.literal(true).optional()}).strict().opt
 
 @Controller('oauth/projects/:projectId/webhooks')
 @Require('oauth.webhooks','projectId')
-@ApiSecurity(...tokenScopeSchema.options.map(scope=>({oauth2:['manage:webhook',scope]})))
+@ApiSecurity(...oauthApiScopes.map(scope=>({oauth2:['manage:webhook',scope]})))
 export class OAuthWebhooks {
   constructor(@Inject(Database) private readonly db:Database,
     @Inject(AccessService) private readonly access:AccessService,
@@ -62,6 +62,7 @@ export class OAuthWebhooks {
     const projectId=req.scope!.projectId!;
     const bindings = await this.query.validate(req.actor,values.tql || undefined);
     const registered=await this.db.transaction(async ({client})=>{
+      await lockConsent(client,req.actor.token!.oauthClientId!,req.actor.id);
       // Serialize the five registrations available to one app for this user across projects.
       const {rows:[app]}=await client.query<{client_uri:string|null;redirect_uris:string[];name:string}>(`SELECT c.client_uri,c.redirect_uris,c.name
         FROM oauth_grants g JOIN oauth_clients c ON c.id=g.client_id WHERE g.id=$1 FOR UPDATE OF g`,[grantId]);

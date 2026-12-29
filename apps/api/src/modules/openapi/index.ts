@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Inject, Module, RequestMethod } from '@nestjs/common';
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryModule, DiscoveryService, MetadataScanner } from '@nestjs/core';
-import { actionRules, adfDocumentComponents, errorSchema, idSchema, richDocumentComponents, richDocumentSchema, oauthScopeDescriptions, scopesForAction } from '@taskcup/shared';
+import { actionRules, adfDocumentComponents, errorSchema, idSchema, richDocumentComponents, richDocumentSchema, oauthApiScopes, oauthScopeDescriptions, scopesForAction } from '@taskcup/shared';
 import { z, type ZodType } from 'zod';
 import { documentSchema, schemaAllowsUndefined } from '../../core/schema-document';
 import { apiResponseMedia, apiRequestMedia, apiRequestHeaders, apiSecurityKey, apiRootServerKey, apiAdditionalResponses, apiBodyMediaKey, ApiResponse, apiExampleKey, apiMediaKey, apiSchemas, apiResponseKey, apiUploadKey, documentedWebhooks, pathSchemas } from '../../core/api-schema';
@@ -146,8 +146,8 @@ export function openApiDocument(discovery: DiscoveryService) {
       oauthClientBasic:{type:'http',scheme:'basic',description:'Registered confidential OAuth client ID and secret'},
       oauth2:{type:'oauth2',flows:{
         authorizationCode:{authorizationUrl:'/api/oauth/authorize',tokenUrl:'/api/oauth/token',scopes:oauthScopeDescriptions},
-        clientCredentials:{tokenUrl:'/api/oauth/token',scopes:{read:oauthScopeDescriptions.read,write:oauthScopeDescriptions.write,
-          'project:admin':oauthScopeDescriptions['project:admin']}},
+        clientCredentials:{tokenUrl:'/api/oauth/token',scopes:Object.fromEntries(oauthApiScopes
+          .filter(scope=>scope!=='system:admin').map(scope=>[scope,oauthScopeDescriptions[scope]]))},
       }},
       bearerAuth:{type:'http',scheme:'bearer',description:'Personal or service account API token'},
       cookieAuth:{type:'apiKey',in:'cookie',name:'taskcup_session',

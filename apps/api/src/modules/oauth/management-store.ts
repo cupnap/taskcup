@@ -1,7 +1,7 @@
 import {Inject,Injectable} from '@nestjs/common';
 import {isIP} from 'node:net';
 import type {PoolClient} from 'pg';
-import {searchPageSchema,type Actor,tokenScopeSchema} from '@taskcup/shared';
+import {oauthApiScopes,searchPageSchema,type Actor,tokenScopeSchema} from '@taskcup/shared';
 import {AccessService,ApiError,Database,parse,tokenHash,type Transaction} from '../../core';
 import {lockRegistrationPolicy,trustsDestination} from '../../core/mcp-registration';
 import {appendAudit} from '../../core/audit';
@@ -138,7 +138,7 @@ export class OAuthManagement {
       const settings=await lockRegistrationPolicy(tx.client);
       if (!input.redirectUris.every(uri=>trustsDestination(uri,settings))) throw new ApiError(400,'DCR_REDIRECT_DENIED','Untrusted redirect URI');
       if (input.clientUri && !trustsDestination(input.clientUri,settings)) throw invalid();
-      if (input.scopes.some(scope=>!['read','write','project:admin','system:admin','offline_access'].includes(scope))) throw invalid();
+      if (input.scopes.some(scope=>scope!=='offline_access' && !oauthApiScopes.some(allowed=>allowed===scope))) throw invalid();
       await this.registrationBudget(tx.client,null,source.ip);
       const app=await this.insertClient(tx,input,null,true);
       await appendAudit(tx.client,app,{action:'oauth.register',actorId:null,via:'system',credentialId:null,

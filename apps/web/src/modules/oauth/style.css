@@ -13,7 +13,7 @@
 .oauth-value > span,.oauth-account small { color:var(--muted); font-size:12px; }
 .oauth-value code { overflow-wrap:anywhere; font-size:13px; }
 .oauth-grid,.oauth-scopes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; }
-.oauth-scopes { padding:12px; border:1px solid var(--border); border-radius:6px; min-width:0; }
+.oauth-scopes { margin:0; padding:12px; border:1px solid var(--border); border-radius:6px; min-width:0; }
 .oauth-scopes legend { font-weight:600; padding-inline:6px; font-size:13px; }
 .oauth-check { display:flex; align-items:baseline; gap:8px; line-height:1.5; }
 .oauth-check input { align-self:start; margin:4px 0 0; flex:none; }
@@ -34,6 +34,11 @@
 .oauth-account span:not(.avatar) { color:var(--muted); }
 .oauth-permissions { list-style:none; margin:6px 0 0; padding:0; gap:6px; }
 .oauth-permissions li { display:flex; align-items:baseline; gap:8px; }
+.oauth-consent-scopes { display:grid; gap:14px; }
+.oauth-consent-scopes .oauth-scopes { grid-template-columns:minmax(0,1fr); }
+.oauth-consent-scopes .oauth-permissions { margin:0; }
+.oauth-problem { font-size:13px; font-weight:600; }
+.oauth-problem:empty { display:none; }
 .oauth-permissions .icon { align-self:center; color:var(--accent); }
 .oauth-page .button-row,.oauth-decision .button-row { flex-wrap:wrap; }
 @media(max-width:650px) {

@@ -55,7 +55,8 @@
     "4622_peer_sync_cutover_pages.sql": "expand",
     "4623_peer_sync_parent_links.sql": "expand",
     "4624_peer_sync_external_people.sql": "expand",
-    "4632_peer_sync_polling.sql": "expand"
+    "4632_peer_sync_polling.sql": "expand",
+    "4633_oauth_feature_scope_grants.sql": "expand"
   },
   "supersededMigrations": [
     "3804_jira_compat_issue_updated_order_concurrent.sql",

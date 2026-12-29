@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {idSchema} from '../../common';
 
 export const grants = {
-  'customfields.manage': { audit:true, tokenScope: 'project:admin',scope: 'project', roles: ['admin'], sysadmin: true},
+  'customfields.manage': { audit:true, tokenScope: 'project:admin', additionalTokenScopes: ['project:fields'],scope: 'project', roles: ['admin'], sysadmin: true},
   'customfields.global': { audit:true, tokenScope: 'system:admin',scope: 'global', sysadmin: true},
 } as const;
 export const events = {

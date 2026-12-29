@@ -4,7 +4,7 @@ import {componentOperationSchema} from './schemas';
 
 export const grants = {
   'components.view': {scope: 'project', roles: ['admin', 'member', 'viewer'], sysadmin: true, tokenScope: 'read'},
-  'components.manage': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', audit: true},
+  'components.manage': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', additionalTokenScopes: ['project:components'], audit: true},
 } as const;
 
 export const events = {

@@ -5,7 +5,7 @@ import {issueConfigKindSchema} from './schemas';
 export const grants = {
   'issue-config.manage': {scope: 'global', sysadmin: true, tokenScope: 'system:admin', audit: true},
   'issue-config.project.assign': {scope: 'global', sysadmin: true, tokenScope: 'system:admin', audit: true},
-  'issue-config.project.manage': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', audit: true},
+  'issue-config.project.manage': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', additionalTokenScopes: ['project:fields'], audit: true},
 } as const;
 
 export const events = {

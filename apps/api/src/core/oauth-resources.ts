@@ -1,3 +1,4 @@
+import {oauthApiScopes} from '@taskcup/shared';
 import {z} from 'zod';
 
 export const issuer=()=>new URL(process.env.APP_ORIGIN??'http://localhost:5173').origin;
@@ -12,3 +13,6 @@ export const resourceIndicator=z.string().max(2048).refine(value=>{
   const url=new URL(value);
   return !url.username && !url.password;
 });
+
+// Any of these scopes lets a delegated credential reach the API.
+export const oauthApiScopesSql='ARRAY['+oauthApiScopes.map(scope=>"'"+scope+"'").join(',')+']::text[]';

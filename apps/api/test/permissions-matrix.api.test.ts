@@ -76,7 +76,7 @@ const globalDefaults: Partial<Record<Action, ActionRule>> = {
   'account.self': { pluginDenied:true, tokenScope:'read', scope: 'global', authenticated: true },
   'admin.users.manage': { pluginDenied:true, audit:true, tokenScope:'system:admin', scope: 'global', sysadmin: true },
   'board.read': { tokenScope: 'read', scope: 'global', authenticated: true },
-  'board.configure': { audit: true, tokenScope: 'project:admin', scope: 'global', authenticated: true },
+  'board.configure': { audit: true, tokenScope: 'project:admin', additionalTokenScopes: ['project:boards'], scope: 'global', authenticated: true },
   'board.order': { tokenScope: 'write', scope: 'global', authenticated: true },
   'board.configureSystem': { audit: true, tokenScope: 'system:admin', pluginDenied: true, scope: 'global', sysadmin: true },
   'sprint.configure': { audit: true, tokenScope: 'write', scope: 'global', authenticated: true },

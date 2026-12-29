@@ -4,7 +4,14 @@ import {dateTimeCheck, ipSchema} from '../../validation';
 import { idSchema, nameSchema, pageSchema } from '../../common';
 import {localeSchema} from '../localization/schemas';
 
-export const tokenScopeSchema = z.enum(['read', 'write', 'project:admin', 'system:admin', 'directory:admin', 'monitoring', 'directory:provision']);
+// Each scope opens one project feature. project:admin includes all of them, and none includes
+// project membership, permissions or settings.
+export const projectFunctionScopes = [
+  'project:releases', 'project:components', 'project:boards', 'project:goals', 'project:forms', 'project:reports', 'project:fields',
+] as const;
+export const tokenScopeSchema = z.enum([
+  'read', 'write', 'project:admin', 'system:admin', 'directory:admin', 'monitoring', 'directory:provision', ...projectFunctionScopes,
+]);
 export type TokenScope = z.infer<typeof tokenScopeSchema>;
 export const createApiTokenSchema = z.object({
   name: nameSchema,

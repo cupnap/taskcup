@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {projectFunctionScopes} from '@taskcup/shared';
 import {createTestServer} from './harness';
 
 test('RFC 8414 and OpenID discovery advertise the configured Taskcup issuer and S256', async t => {
@@ -18,12 +19,21 @@ test('RFC 8414 and OpenID discovery advertise the configured Taskcup issuer and 
   }
 });
 
+test('MCP metadata keeps the scopes that registered clients already request', async t => {
+  const f = await createTestServer();
+  t.after(f.close);
+  const doc = await (await fetch(f.base.replace(/\/api$/, '') + '/.well-known/oauth-protected-resource/mcp')).json();
+  assert.deepEqual(doc.scopes_supported, ['read','write','project:admin','system:admin','offline_access']);
+});
+
 test('OpenAPI documents both OAuth flows, root discovery and separate userinfo and dynamic webhook scopes',async t=>{
   const f=await createTestServer();
   t.after(f.close);
   const spec=await (await fetch(f.base+'/openapi.json')).json();
   assert.equal(spec.components.securitySchemes.oauth2?.flows?.authorizationCode?.tokenUrl,'/api/oauth/token');
   assert.equal(spec.components.securitySchemes.oauth2.flows.clientCredentials.tokenUrl,'/api/oauth/token');
+  assert.deepEqual(Object.keys(spec.components.securitySchemes.oauth2.flows.clientCredentials.scopes),
+    ['read','write','project:admin',...projectFunctionScopes]);
   assert.deepEqual(spec.paths['/.well-known/openid-configuration'].get.servers,[{url:'/'}]);
   assert.deepEqual(spec.paths['/oauth/userinfo'].get.security,[{oauth2:['openid']}]);
   assert.ok(spec.paths['/oauth/projects/{projectId}/webhooks'].post.security.some((r:{oauth2?:string[]})=>

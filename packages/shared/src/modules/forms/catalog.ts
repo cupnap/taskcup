@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {idSchema} from '../../common';
 
 export const grants = {
-  'forms.manage': {scope:'project',roles:['admin'],sysadmin:true,tokenScope:'project:admin',audit:true,extensionRule:true},
+  'forms.manage': {scope:'project',roles:['admin'],sysadmin:true,tokenScope:'project:admin', additionalTokenScopes: ['project:forms'],audit:true,extensionRule:true},
   'forms.read': {scope:'project',roles:['admin','member','viewer'],sysadmin:true,tokenScope:'read',extensionRule:true},
   'forms.edit': {scope:'project',roles:['admin','member'],sysadmin:true,tokenScope:'write',audit:true,extensionRule:true},
 } as const;

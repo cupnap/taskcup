@@ -11,6 +11,7 @@ import { siteOutbound } from '../../core/outbound';
 import { byName, queryPage } from '../../core/pagination';
 import { lockStoredQueryFields, possibleStoredFieldReferences, QueryService, registerStoredQueryDependencies } from '../query';
 import { SecretStore } from '../secrets';
+import {oauthApiScopesSql} from '../../core/oauth-resources';
 import {oauthWebhookGap,oauthWebhookLive,oauthWebhookReconnect} from './oauth-lease';
 
 type Connection = Pick<PoolClient, 'query'>;
@@ -96,7 +97,7 @@ export class WebhookSubscriptions {
           'oauthScopes',ARRAY['manage:webhook','read'],'scopes',ARRAY['read'],'pluginProjectIds',oauth_visible_projects(g.client_id))) AS token
         FROM webhook_subscriptions s JOIN oauth_live_grants g ON g.id=s.oauth_grant_id JOIN users u ON u.id=g.user_id
         WHERE s.id=$1 AND g.user_id=$2 AND s.project_id=$3 AND ${oauthWebhookLive}
-          AND 'manage:webhook'=ANY(g.scopes) AND g.scopes && ARRAY['read','write','project:admin','system:admin']`,
+          AND 'manage:webhook'=ANY(g.scopes) AND g.scopes && ${oauthApiScopesSql}`,
         [oauthHookId,ownerId,projectId]);
       if (actor && await this.access.can(actor,'oauth.webhooks',{projectId},db,'read') &&
           await this.access.can(actor,'project.view',{projectId},db,'read')) return {actor};

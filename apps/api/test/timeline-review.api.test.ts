@@ -136,7 +136,7 @@ test('Timeline is a project feature: switching it off hides the timeline like ot
   )).rowCount, 1);
   const {paths} = await response<{paths:Record<string,{put:{'x-token-scopes':string[]}}>}>(
     await f.request(f.admin, '/openapi.json'), 200);
-  assert.deepEqual(paths['/projects/{projectId}/timeline/settings']?.put['x-token-scopes'], ['project:admin']);
+  assert.deepEqual(paths['/projects/{projectId}/timeline/settings']?.put['x-token-scopes'], ['project:admin', 'project:reports']);
 });
 
 test('Review: epic rollup includes each child bar even with one date', async t => {

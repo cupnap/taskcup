@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {taskcupRecord} from '../../validation-record';
 import {urlCheck} from '../../validation';
 import { idSchema, nameSchema } from '../../common';
-import { tokenScopeSchema } from '../tokens/schemas';
+import { projectFunctionScopes, tokenScopeSchema } from '../tokens/schemas';
 import { webhookEventSchema } from '../webhook/schemas';
 
 import {pluginLinkSchema,pluginSlotSchema} from './slots';
@@ -65,7 +65,7 @@ const fields = {
   version:z.string().max(64).regex(/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/),
   description:manifestDescription, descriptionRu:manifestDescription.optional(),
   descriptions:taskcupRecord(localeSchema,manifestDescription).optional(), icon:assetPath.optional(),
-  scopes:z.array(tokenScopeSchema.exclude(['directory:admin', 'monitoring', 'directory:provision'])).max(4).refine(unique),
+  scopes:z.array(tokenScopeSchema.exclude(['directory:admin', 'monitoring', 'directory:provision', ...projectFunctionScopes])).max(4).refine(unique),
   events:z.array(webhookEventSchema).max(webhookEventSchema.options.length).refine(unique),
   modules:z.array(moduleSchema).max(32).refine(modules => unique(modules.map(m => m.key))),
 };

@@ -1,4 +1,4 @@
-import {taskcupPipeline,  taskcupNumber } from '@taskcup/shared';
+import {grantableOauthScopes,taskcupPipeline,  taskcupNumber } from '@taskcup/shared';
 import {Inject,Injectable,type OnModuleInit,type OnModuleDestroy,type OnApplicationBootstrap} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -142,7 +142,9 @@ export class PeerWorker implements OnModuleInit,OnModuleDestroy,OnApplicationBoo
     if(!parsed.success)throw new PeerFailure(false);
     const pair=parsed.data;
     const granted=pair.scope?.split(' ') ?? bundle.granted ?? bundle.scopes;
-    if(!granted.every(s=>(bundle.granted??bundle.scopes).includes(s)) ||
+    // The person may have replaced project:admin with narrower scopes on the other site.
+    const accepted=grantableOauthScopes(bundle.granted ?? bundle.scopes);
+    if(!granted.every(s=>accepted.includes(s)) ||
       pair.refresh_token && !granted.includes('offline_access') || !exchange && !pair.refresh_token)throw new PeerFailure(false);
     const {code:_code,verifier:_verifier,...rest}=bundle;
     const next:GrantBundle={...rest,granted,access:pair.access_token,refresh:pair.refresh_token};

@@ -244,7 +244,7 @@ test('custom report API documents token scopes and webhooks respect current repo
   const route = '/projects/{projectId}/reports/saved';
   type Doc = {paths: Record<string, Record<string, {'x-token-scopes': string[]}>>};
   const docs = await response<Doc>(await f.request(f.admin,'/openapi.json'),200);
-  assert.deepEqual(docs.paths[route]?.post?.['x-token-scopes'],['project:admin']);
+  assert.deepEqual(docs.paths[route]?.post?.['x-token-scopes'],['project:admin','project:reports']);
   assert.ok(docs.paths[route+'/{reportId}/data']?.get?.['x-token-scopes'].includes('read'));
   const token = async (scope: string) => (await response<{secret:string}>(
     await f.request(f.admin,'/profile/tokens','POST',{name:'Область для отчёта '+scope,scopes:[scope]}),201,

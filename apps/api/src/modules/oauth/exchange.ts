@@ -3,7 +3,7 @@ import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 import type {Request,Response} from 'express';
 import type {PoolClient} from 'pg';
 import {z} from 'zod';
-import {taskcupNumber,idSchema} from '@taskcup/shared';
+import {taskcupNumber,grantableOauthScopes,idSchema} from '@taskcup/shared';
 import {Database,SignedPublic,tokenHash} from '../../core';
 import {ApiSecurity,ApiAdditionalResponse,ApiBody,ApiBodyMediaType,ApiResponse} from '../../core/api-schema';
 import {lockRegistrationPolicy,trustsClient,type ClientDestinations} from '../../core/mcp-registration';
@@ -196,7 +196,7 @@ export class Exchange {
 
   private async machineAccess(client:PoolClient,app:App,input:TokenInput,record:RecordTokenActivity) {
     if (!app.service_account_id || app.auth_method==='none') throw new OAuthError('unauthorized_client');
-    const scopes=subset(input.scope,app.scopes);
+    const scopes=input.scope===undefined?app.scopes:subset(input.scope,grantableOauthScopes(app.scopes));
     if (scopes.some(s=>['offline_access','openid','profile','email','system:admin'].includes(s))) throw new OAuthError('invalid_scope');
     const active=await client.query(`SELECT FROM users u WHERE id=$1 AND service_account AND active
       AND NOT EXISTS(SELECT FROM plugin_installations p WHERE p.account_id=u.id) FOR SHARE OF u`,[app.service_account_id]);

@@ -4,7 +4,7 @@ import {savedReportOperationSchema} from './saved';
 
 export const grants = {
   'report.view': {tokenScope:'read',scope:'project',roles:['admin','member','viewer']},
-  'report.manage': {tokenScope:'project:admin',scope:'project',roles:['admin'],audit:true},
+  'report.manage': {tokenScope:'project:admin', additionalTokenScopes: ['project:reports'],scope:'project',roles:['admin'],audit:true},
 } as const;
 
 export const events = {

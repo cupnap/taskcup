@@ -12,7 +12,8 @@ const origin=taskcupPipeline(z.string().max(2048).refine(v=>{
     return url.protocol==='https:' && (v===url.origin || v===url.origin+'/');
   } catch {return false;}
 }).transform(v=>new URL(v).origin));
-const scopes=z.array(z.enum([...tokenScopeSchema.options,'offline_access'])).min(1).max(5)
+const scope=z.enum([...tokenScopeSchema.options,'offline_access']);
+const scopes=z.array(scope).min(1).max(scope.options.length)
   .refine(items=>new Set(items).size===items.length && items.some(s=>s!=='offline_access'));
 const secret=z.string().min(1).max(2048).regex(/^[\x21-\x7e]+$/);
 export const peerInput=z.object({name:nameSchema,origin,clientId:idSchema,scopes,secret:secret.optional()}).strict();

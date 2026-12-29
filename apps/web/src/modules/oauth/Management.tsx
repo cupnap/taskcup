@@ -9,7 +9,8 @@ import {Icon} from '../../ui/icon';
 import {HeaderContextSlot,WorkspaceBreadcrumbs} from '../workspace/header-context';
 import {AdminPeers,PersonalPeers} from './Peers';
 import {Applications} from './Applications';
-import {lines,scopeLabels,type Grant} from './model';
+import {lines,type Grant} from './model';
+import {ScopeTags} from './ScopeTags';
 
 const policyPath='/admin/oauth/policy';
 type Policy={approvalRequired:boolean;allowedDomains:string[]};
@@ -40,7 +41,7 @@ export function GrantList({admin=false}:{admin?:boolean}) {
         {admin&&<p>{grant.userName}</p>}
         <div className="oauth-value"><span>{t('oauth.resource')}</span><code>{grant.resource}</code></div>
         <p className="muted">{t('oauth.granted',{date:date(grant.createdAt)})}</p>
-        <ul className="oauth-tags" aria-label={t('oauth.access')}>{grant.scopes.map(scope=><li key={scope}>{t(scopeLabels[scope])}</li>)}</ul>
+        <ScopeTags scopes={grant.scopes}/>
         <div><button className="btn danger" disabled={task.busy} onClick={()=>{
           if(window.confirm(t('oauth.confirmRevoke',{name:grant.name}))) void task.run(async()=>{
             await command(path+'/'+grant.id,'DELETE');refresh(v=>v+1);

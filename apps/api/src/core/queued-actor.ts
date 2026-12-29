@@ -1,5 +1,6 @@
 import type {Actor, TokenScope} from '@taskcup/shared';
 import type {PoolClient} from 'pg';
+import {oauthApiScopesSql} from './oauth-resources';
 import {selectablePerson} from './selectable-people';
 
 export type QueuedCredential = {
@@ -31,7 +32,7 @@ export function queuedActorSnapshotSql({actorId, projectId, tokenId, delegated, 
       CASE WHEN ${projectId}::uuid IS NULL AND o.client_id IS NOT NULL THEN oauth_visible_projects(o.client_id) END AS "currentProjects",
       CASE WHEN ${delegated}::boolean THEN
         CASE WHEN o.id IS NOT NULL THEN ARRAY(SELECT unnest(o.scopes)
-          INTERSECT SELECT unnest(ARRAY['read','write','project:admin','system:admin'])) END
+          INTERSECT SELECT unnest(${oauthApiScopesSql})) END
       ELSE (
         SELECT CASE WHEN p.id IS NULL THEN t.scopes ELSE ARRAY(
           SELECT unnest(t.scopes) INTERSECT SELECT jsonb_array_elements_text(p.manifest->'scopes')

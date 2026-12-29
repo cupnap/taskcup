@@ -4,7 +4,7 @@ import {screenKindSchema} from './schemas';
 
 export const grants = {
   'screens.manage': {scope: 'global', sysadmin: true, tokenScope: 'system:admin', audit: true},
-  'screens.configure': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', audit: true},
+  'screens.configure': {scope: 'project', roles: ['admin'], sysadmin: true, tokenScope: 'project:admin', additionalTokenScopes: ['project:fields'], audit: true},
   'screens.pin': {scope: 'project', roles: ['admin', 'member', 'viewer'], sysadmin: true, tokenScope: 'write'},
 } as const;
 

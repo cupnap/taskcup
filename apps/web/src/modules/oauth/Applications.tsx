@@ -8,7 +8,8 @@ import {Icon} from '../../ui/icon';
 import {HeaderContextSlot,WorkspaceBreadcrumbs} from '../workspace/header-context';
 import {CredentialNotice} from './CredentialNotice';
 import {ClientForm} from './ClientForm';
-import {scopeLabels,type Client} from './model';
+import type {Client} from './model';
+import {ScopeTags} from './ScopeTags';
 
 function ClientSecret({item,hide}:{item:{secret:string;id:string};hide:()=>void}) {
   const {t}=useText();
@@ -73,7 +74,7 @@ export function Applications({admin=false}:{admin?:boolean}) {
           {item.serviceAccountId&&<div className="oauth-value"><span>{t('oauth.bot')}</span><code>{item.serviceAccountId}</code></div>}
           {item.redirectUris.length>0&&<div className="oauth-value"><span>{t('oauth.callback')}</span>
             {item.redirectUris.map(uri=><code key={uri}>{uri}</code>)}</div>}
-          <ul className="oauth-tags" aria-label={t('oauth.access')}>{item.scopes.map(scope=><li key={scope}>{t(scopeLabels[scope])}</li>)}</ul>
+          <ScopeTags scopes={item.scopes}/>
           <p className="muted">{t('oauth.metrics',{grants:number(item.grants),tokens:number(item.issuedTokens)})}</p>
           {item.lastIssuedAt&&<p className="muted">{t('oauth.lastIssued',{date:date(item.lastIssuedAt)})}</p>}
           <div className="button-row">{admin?<>
