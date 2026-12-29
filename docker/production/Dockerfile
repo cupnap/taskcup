@@ -53,6 +53,7 @@ COPY --from=api-runtime /out/api/node_modules ./apps/api/node_modules
 COPY --from=api-runtime /out/api/LICENSE.txt /out/api/THIRD-PARTY-NOTICES.txt ./
 COPY --from=api-runtime /work/apps/api/dist ./apps/api/dist
 COPY --from=api-runtime /work/apps/api/migrations ./apps/api/migrations
+RUN install -d -m 0755 docker docker/production
 COPY --chmod=0644 docker/production/release-compatibility.json ./docker/production/
 COPY --chmod=0644 docker/production/api-entrypoint.sh docker/production/verify-database.mjs ./
 USER node
@@ -129,6 +130,7 @@ RUN apk add --no-cache nodejs icu-data-full \
 COPY --from=build-extract /out/extract/package.json ./apps/api/
 COPY --from=build-extract /out/extract/node_modules ./apps/api/node_modules
 COPY --from=build-extract /out/extract/LICENSE.txt /out/extract/THIRD-PARTY-NOTICES.txt ./
+RUN install -d -m 0755 apps/api/dist apps/api/dist/modules apps/api/dist/modules/security-detect apps/api/dist/modules/security-detect/extract
 COPY --from=build-api --chmod=0644 /work/apps/api/dist/modules/security-detect/extract/*.mjs ./apps/api/dist/modules/security-detect/extract/
 USER node
 RUN --network=none node -e "import('./apps/api/dist/modules/security-detect/extract/runner.mjs')"
@@ -161,6 +163,7 @@ COPY --from=api-runtime /out/api/node_modules ./apps/api/node_modules
 COPY --from=api-runtime /out/api/LICENSE.txt /out/api/THIRD-PARTY-NOTICES.txt ./
 COPY --from=api-runtime /work/apps/api/migrations ./apps/api/migrations
 COPY --from=build-backup /out/backup ./apps/api/
+RUN install -d -m 0755 docker docker/production
 COPY --chmod=0644 docker/production/release-compatibility.json ./docker/production/
 USER node
 RUN --network=none node -e "require('./apps/api/tools/site-backup/archive-cli.js')" \
