@@ -1,5 +1,10 @@
 # Taskcup
 
+[![Latest release](https://img.shields.io/github/v/release/cupnap/taskcup?label=release&color=2563eb)](https://github.com/cupnap/taskcup/releases/latest)
+[![Release build status](https://img.shields.io/github/actions/workflow/status/cupnap/taskcup/release.yml?event=push&label=build)](https://github.com/cupnap/taskcup/actions/workflows/release.yml)
+[![Release file downloads](https://img.shields.io/github/downloads/cupnap/taskcup/total?label=downloads&color=2563eb)](https://github.com/cupnap/taskcup/releases)
+[![License](https://img.shields.io/github/license/cupnap/taskcup?label=license&color=2563eb)](LICENSE)
+
 Self-hosted issue tracking for software, business and support teams. One installation, your own server, every feature available to everyone. There are no paid editions.
 
 [Русская версия](README.ru.md)

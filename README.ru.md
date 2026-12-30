@@ -1,5 +1,10 @@
 # Taskcup
 
+[![Последний выпуск](https://img.shields.io/github/v/release/cupnap/taskcup?label=release&color=2563eb)](https://github.com/cupnap/taskcup/releases/latest)
+[![Состояние сборки выпуска](https://img.shields.io/github/actions/workflow/status/cupnap/taskcup/release.yml?event=push&label=build)](https://github.com/cupnap/taskcup/actions/workflows/release.yml)
+[![Загрузки файлов выпусков](https://img.shields.io/github/downloads/cupnap/taskcup/total?label=downloads&color=2563eb)](https://github.com/cupnap/taskcup/releases)
+[![Лицензия](https://img.shields.io/github/license/cupnap/taskcup?label=license&color=2563eb)](LICENSE)
+
 Трекер задач для разработки, бизнеса и поддержки, который ставится на ваш сервер. Все функции доступны всем, платных редакций нет.
 
 [English version](README.md)
