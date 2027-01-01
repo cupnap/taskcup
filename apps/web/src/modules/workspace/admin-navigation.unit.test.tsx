@@ -120,6 +120,10 @@ describe('administration menu', () => {
     expect(current[0]).toContain('href="/admin/permissions/directory"');
   });
 
+  it('names the About page in the header', () => {
+    expect(display(['account.self'], '/about')).toMatch(/<div class="crumb">.*?<b>О системе<\/b>/);
+  });
+
   it('names the group in administration breadcrumbs', () => {
     const html = display(sysadmin, '/admin/webhooks');
     const crumbs = /<nav class="project-crumbs"[^>]*>(.*?)<\/nav>/.exec(html)?.[1] ?? '';

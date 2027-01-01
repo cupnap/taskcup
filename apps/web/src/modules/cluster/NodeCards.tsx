@@ -7,7 +7,7 @@ import './style.css';
 
 type Node = ClusterStatus['nodes'][number];
 
-const statusStyle = {
+export const nodeStateStyle = {
   ready:'live', degraded:'cluster-warning', draining:'', stopped:'', unreachable:'cluster-danger',
 };
 
@@ -105,7 +105,7 @@ export function NodeCards({nodes,leaders,sampledAt,heading='cluster.nodes',jobsO
             <h3 className="cluster-release">{t('cluster.releaseTag',{
               version:node.release==='development' ? t('cluster.development') : node.release,
             })}</h3>
-            <Badge variant={statusStyle[node.state]} text={t(`cluster.state.${node.state}`)}/>
+            <Badge variant={nodeStateStyle[node.state]} text={t(`cluster.state.${node.state}`)}/>
           </div>
           <dl className="cluster-node-details">
             <div className="cluster-node-id"><dt>{t('cluster.nodeId')}</dt><dd><code>{node.id}</code></dd></div>

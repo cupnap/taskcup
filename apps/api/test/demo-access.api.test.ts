@@ -196,7 +196,7 @@ test('demo mutation inventory is reviewed and every other registered mutation is
     assert.ok(response.status === 403 || response.status === 404, `${verb} ${path} returned ${response.status}`);
     await response.body?.cancel();
   }
-  assert.equal(createHash('sha256').update(declared).digest('hex'), '6508867583342330894909776cae3c906198187101127ed3dc93f8a3ed7eb2cb');
+  assert.equal(createHash('sha256').update(declared).digest('hex'), '3fb875180acc065ffafa85b17dad6c601ea379dafabf5e36ac4f8b9a1f3cb234');
 });
 
 type Visit = {user_id:string; project_id:string; key:string};

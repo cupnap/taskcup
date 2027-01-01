@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import type { Project, SidebarSection } from '@taskcup/shared';
+import type { About, Project, SidebarSection } from '@taskcup/shared';
 import { useSession } from '../../session';
 import { useText } from '../../i18n';
 import { administrationSection, currentItem, sidebarMenus } from '../../navigation';
@@ -8,7 +8,7 @@ import { hasAction } from '../../feature';
 import { features } from '../../registry';
 import { Avatar, Logo, Notice, ProjectMark } from '../../ui/components';
 import { Icon } from '../../ui/icon';
-import { useTask } from '../../ui/hooks';
+import { useResource, useTask } from '../../ui/hooks';
 import {useSteadyPages} from '../../ui/steady-reads';
 import { ShellProject } from './shell-project';
 import { HeaderContext, ProjectBreadcrumbs, WorkspaceBreadcrumbs } from './header-context';
@@ -28,6 +28,7 @@ import { ArchiveIssuePath, ProjectArchiveBanner, ShellReadOnly } from './project
 import {customizableSidebarItem, SidebarPreferences} from '../views/SidebarPreferences';
 import {useNavigationState} from '../views/navigation-state';
 import {DemoBanner, useDemoMode} from '../demo/Demo';
+import {aboutPath, SidebarVersion, VersionMenuLink} from '../about/version';
 import {NotificationBell} from '../notifications/NotificationBell';
 
 const demoSections = new Set<SidebarSection>(['allProjects', 'dashboards', 'boards', 'search', 'projects']);
@@ -36,10 +37,12 @@ function Sidebar({
   close,
   toggle,
   project,
+  about,
 }: {
   close?: () => void;
   toggle?: ReactNode;
   project?: Project;
+  about?: About;
 }) {
   const { user, projectVersion } = useSession();
   const demo = useDemoMode();
@@ -128,12 +131,13 @@ function Sidebar({
           </nav>
         )}
       </div>
+      <SidebarVersion about={about} />
     </>
   );
 }
-function DesktopSidebar({panel, project}: {panel: SidebarPanel; project?: Project}) {
+function DesktopSidebar({panel, project, about}: {panel: SidebarPanel; project?: Project; about?: About}) {
   return <aside className="sidebar" id={sidebarId} ref={panel.panel} data-peek={panel.peek || undefined} {...panel.hover}>
-    <Sidebar project={project} toggle={!panel.hidden && <SidebarToggle panel={panel} />} />
+    <Sidebar project={project} about={about} toggle={!panel.hidden && <SidebarToggle panel={panel} />} />
     <SidebarResizer panel={panel.panel} width={panel.width} />
   </aside>;
 }
@@ -160,6 +164,7 @@ export function Shell() {
   const [project, setProject] = useState<Project>();
   const { user, signOut, required } = useSession();
   const demo = useDemoMode();
+  const {data: about} = useResource<About>(user && !user.anonymous && !demo ? '/about' : null);
   const { t } = useText();
   const { pathname, search, hash } = useLocation();
   const path=pathname+search+hash;
@@ -202,7 +207,7 @@ export function Shell() {
   }, []);
   if (!user) return <Navigate replace to={required ? '/setup' : '/login'} />;
   const adminSection = administrationSection(features, pathname);
-  const section = pathname === '/profile' ? 'workspace.profile' : 'workspace.projects';
+  const section = pathname === '/profile' ? 'workspace.profile' : pathname === aboutPath ? 'about.title' : 'workspace.projects';
   return <KeyboardProvider key={user.id}>
     <WorkspaceCommands project={project}>{({launch, openHelp, enabled}) => (
     <div className="application" data-sidebar={sidebar.hidden ? 'hidden' : undefined} style={sidebar.style}>
@@ -210,7 +215,7 @@ export function Shell() {
       <a className="skip" href="#main">
         {t('workspace.skip')}
       </a>
-      <DesktopSidebar panel={sidebar} project={project} />
+      <DesktopSidebar panel={sidebar} project={project} about={about} />
       <dialog
         className="mobile-drawer"
         ref={dialog}
@@ -222,7 +227,7 @@ export function Shell() {
       >
         {drawerOpen && (
           <div className="drawer-body">
-            <Sidebar project={project} close={() => dialog.current?.close()} />
+            <Sidebar project={project} about={about} close={() => dialog.current?.close()} />
           </div>
         )}
       </dialog>
@@ -271,6 +276,7 @@ export function Shell() {
               {!demo && <><Link to="/profile"><Icon name="profile" />{t('workspace.profile')}</Link>
                 <InviteMenuLink /><InstallMenu /></>}
               <WorkspaceHelpLinks enabled={enabled} open={() => showWorkspaceHelp(menu.current,openHelp)}/>
+              {!demo && <VersionMenuLink about={about} />}
               <button
                 onClick={() => void task.run(signOut)}
                 disabled={task.busy}

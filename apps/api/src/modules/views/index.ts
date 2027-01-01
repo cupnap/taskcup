@@ -17,6 +17,7 @@ import {ListGrouping} from './list-grouping';
 import {ProjectSections} from './project-sections';
 import {ScheduleController} from './schedule';
 import {PersonalActivityController, ProjectViewsController, ViewsActivity} from './activity';
+import {MyDayController, MyDayReader} from './my-day';
 import {ViewsSummary} from './summary';
 
 const emptyQuery = z.object({}).strict();
@@ -122,8 +123,8 @@ class PersonalViewsController {
 
 @Module({
   imports: [BoardModule, DashboardModule, IssuesModule, QueryModule],
-  controllers: [PersonalViewsController, ScheduleController, ProjectViewsController, PersonalActivityController],
-  providers: [ViewNavigation, ViewSidebar, ProjectSections, ListGrouping, ViewsActivity, ViewsSummary],
+  controllers: [PersonalViewsController, MyDayController, ScheduleController, ProjectViewsController, PersonalActivityController],
+  providers: [ViewNavigation, MyDayReader, ViewSidebar, ProjectSections, ListGrouping, ViewsActivity, ViewsSummary],
   exports: [ViewNavigation],
 })
 export class featureModule {}

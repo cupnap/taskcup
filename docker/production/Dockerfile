@@ -40,7 +40,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 ENV NODE_ENV=production PORT=3000 ATTACHMENTS_DIR=/var/lib/taskcup/attachments
 ARG TASKCUP_RELEASE_VERSION=development
 ARG TASKCUP_RELEASE_REVISION=unknown
-ENV TASKCUP_RELEASE_VERSION=${TASKCUP_RELEASE_VERSION}
+ARG TASKCUP_RELEASE_DATE=
+ENV TASKCUP_RELEASE_VERSION=${TASKCUP_RELEASE_VERSION} TASKCUP_RELEASE_DATE=${TASKCUP_RELEASE_DATE}
 LABEL org.opencontainers.image.title="Taskcup API" \
       org.opencontainers.image.source="https://github.com/cupnap/taskcup" \
       org.opencontainers.image.version="${TASKCUP_RELEASE_VERSION}" \

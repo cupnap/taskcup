@@ -13,6 +13,7 @@ import {HeaderContextSlot, WorkspaceBreadcrumbs} from '../workspace/header-conte
 import {issuePage} from '../issues/api';
 import {NavigationStar} from './NavigationStar';
 import {navigationHref, useNavigationState} from './navigation-state';
+import {MyDay} from './MyDay';
 import {ActivityFeed} from './Activity';
 import {useVisibleIssuePages} from './visible-issues';
 
@@ -24,7 +25,7 @@ const icons: Record<NavigationEntry['kind'], IconName> = {
   plan: 'calendar',
 };
 
-const tabs = ['assigned', 'worked', 'viewed', 'starred', 'boards', 'recent'] as const;
+const tabs = ['day', 'assigned', 'worked', 'viewed', 'starred', 'boards', 'recent'] as const;
 type Tab = typeof tabs[number];
 function isTab(value: string | null): value is Tab {
   return tabs.some(tab => tab === value);
@@ -114,7 +115,7 @@ export function YourWork() {
     .filter(page => !isTab(page.id) && hasAction(page.permission, user?.actions))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const extension = extensions.find(page => page.id === selected);
-  const tab = isTab(selected) ? selected : extension ? undefined : 'assigned';
+  const tab = isTab(selected) ? selected : extension ? undefined : 'day';
   const active = extension?.id ?? tab;
   const links = [...tabs.map(id => ({id, label: `views.${id}` as const})), ...extensions];
   const tabRow = useRef<HTMLElement>(null);
@@ -145,14 +146,14 @@ export function YourWork() {
         {t(label)}
       </Link>)}
     </nav>
-    <section className="panel views-work-panel" aria-label={t(extension?.label ?? `views.${tab ?? 'assigned'}`)}>
+    {tab === 'day' ? <MyDay /> : <section className="panel views-work-panel" aria-label={t(extension?.label ?? `views.${tab ?? 'assigned'}`)}>
       {extension?.element}
       {tab === 'assigned' || tab === 'worked' ? <IssueList key={tab} worked={tab === 'worked'} userId={user.id} /> : null}
       {tab === 'boards' && <BoardsList />}
       {tab === 'viewed' && <RecentIssueList />}
       {tab === 'starred' && <NavigationList mode="starred" />}
       {tab === 'recent' && <NavigationList mode="recent" />}
-    </section>
+    </section>}
     {tab === 'worked' && <div className="views-work-activity"><ActivityFeed path="/views/activity" /></div>}
   </section>;
 }

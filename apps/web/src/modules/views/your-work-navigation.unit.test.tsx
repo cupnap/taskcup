@@ -32,7 +32,7 @@ it('the Agent Sessions integration renders a registered Your Work section only f
   const denied = display(['views.personal.read']);
   expect(denied).not.toContain('href="/your-work?section=agent-sessions"');
   expect(denied).not.toContain('id="agent-session-fixture"');
-  expect(denied).toMatch(/aria-current="page" href="\/your-work\?section=assigned"/);
+  expect(denied).toMatch(/aria-current="page" href="\/your-work\?section=day"/);
 });
 
 it('a starred plan links to its workspace path', () => {

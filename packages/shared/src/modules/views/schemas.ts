@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {dateTimeCheck} from '../../validation';
 import {idSchema, pageSchema} from '../../common';
 import {issueListGroupingSchema} from '../issue/schemas';
+export * from './my-day';
 export * from './schedule';
 export * from './activity-schemas';
 

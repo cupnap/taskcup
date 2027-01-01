@@ -29,7 +29,7 @@ const reads = [
   'issues/:issueKey/watchers', 'issues/:issueKey/links', 'issues/:issueKey/links/types',
   'issues/:issueKey/parent', 'issues/:issueKey/subtasks', 'issues/:issueKey/children',
   'query/search', 'query/global', 'query/count', 'query/suggestions',
-  'views/sidebar', 'views/navigation', 'views/list-grouping', 'views/recent-issues', 'views/activity',
+  'views/sidebar', 'views/navigation', 'views/list-grouping', 'views/recent-issues', 'views/activity', 'views/my-day', 'views/my-day/next',
   'notifications', 'notifications/unread-count',
   'worklog/settings',
   'dashboards', 'dashboards/default', 'dashboards/favorites', 'dashboards/:dashboardId',

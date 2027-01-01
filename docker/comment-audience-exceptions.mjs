@@ -1,6 +1,8 @@
 // Each entry identifies a read whose audience is enforced outside its SQL
 // fragment, or an internal read that never presents the selected comment.
 export const commentReadExceptions = [
+  ['modules/views/my-day.ts', 'from issue_comments c where c.author_id=', 'Reads only when the person wrote their own comments. It never presents a comment.'],
+  ['modules/views/my-day.ts', 'from issue_comments c where c.issue_id=n.id and c.author_id=', 'Reads only the time of the person\'s own latest comment. It never presents the comment.'],
   ['modules/issues/comment-withdrawals.ts', 'from issue_comments c join issues i on i.id=c.issue_id where i.project_id=$1 and c.issue_id=$2 and c.id=$3 for update of c', 'Transfer revocation locks the receipt-scoped audience for deletion under peer-sync.manage. It never presents the comment.'],
   ['modules/ai-agents/sessions.ts', 'from issue_comments where id=$1 and issue_id=$2', 'Checks the owner and executor against the live audience immediately afterward.'],
   ['modules/automation/comment-policy.ts', 'from issue_comments where id=$1 and issue_id=$2 for share', 'Locks the source to serialize visibility changes with automation.'],

@@ -1,0 +1,17 @@
+.side-version {
+  flex: none;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+.side-version:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; }
+.menu-version { margin-inline-start: auto; color: var(--muted); }
+.about-page { max-width: 640px; }
+.about-page .panel { padding: 16px 18px; }
+.about-page h2 { margin: 24px 0 10px; }
+.about-facts { display: grid; gap: 12px; margin: 0; }
+.about-facts dt { color: var(--muted); font-size: 12px; }
+.about-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; }
+.about-changes { margin: 14px 0 0; }

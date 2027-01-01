@@ -166,6 +166,7 @@ test('demo showcase reads stay within one project and keep automation and settin
     await response(await get(foreign+suffix),404);
     await response(await get(path+suffix,other.cookie),404);
   }
+  for (const day of ['/views/my-day', '/views/my-day/next']) await response(await get(day),200);
   for (const suffix of ['', '/issues', '/notes?format=text', '/approvers']) {
     await response(await get(path+'/versions/'+version+suffix),200);
     await response(await get(path+'/versions/'+foreignVersion+suffix),404);
