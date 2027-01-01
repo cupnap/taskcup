@@ -140,6 +140,12 @@ if [[ -z $domain && $yes == 0 && -t 0 ]]; then read -r -p 'Taskcup hostname: ' d
 awk -F. '{for (i=1; i<=NF; i++) if (length($i)>63) exit 1}' <<< "$domain" ||
   die 'Each hostname label must be at most 63 characters.'
 need_engine=0 need_compose=0 edge_running=
+# The container health checks use start_interval, which older engines reject.
+require_engine() {
+  local engine_version
+  engine_version=$(docker version --format '{{.Server.Version}}') || die 'Could not read the Docker Engine version.'
+  dpkg --compare-versions "${engine_version#v}" ge 25.0.0 || die 'Taskcup requires Docker Engine 25 or newer.'
+}
 compose_available() {
   local installed_version
   installed_version=$(docker compose version --short 2>/dev/null) || return
@@ -149,6 +155,7 @@ if command -v docker >/dev/null; then
   endpoint=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}
   [[ $endpoint == unix://* ]] || die 'Taskcup requires a local Docker Engine.'
   docker info >/dev/null 2>&1 || die 'Docker Engine is installed but unavailable. Start Docker and rerun the installer.'
+  require_engine
   if docker info --format '{{json .SecurityOptions}}' | grep -q 'name=rootless'; then
     die 'Taskcup requires rootful Docker to preserve client addresses at the HTTPS edge.'
   fi
@@ -399,6 +406,7 @@ fi
 if (( need_engine )) && [[ -d /run/systemd/system ]] && systemctl cat docker.service >/dev/null 2>&1; then
   systemctl enable --now docker.service
 fi
+require_engine
 engine_version=$(docker version --format '{{.Server.Version}}')
 require_secure_proxy_engine "$engine_version"
 compose_available || die 'Docker Compose 2.24 or newer is required.'

@@ -46,6 +46,7 @@ site.example.com/tasks is unsupported.
 Download the Docker installer and read it before running it. It asks for
 permission before installing Docker. Pass --install-docker to grant that
 permission for an unattended installation. The script verifies its bundle.
+If Docker is already installed, it must be Engine 25 or newer.
 
   release=https://github.com/cupnap/taskcup/releases/latest/download
   curl -fLO "$release/install.sh" &&

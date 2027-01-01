@@ -71,9 +71,11 @@ services:
     networks: [database]
     healthcheck:
       test: [CMD-SHELL, taskcup-postgres-health]
-      interval: 2s
+      interval: 30s
       timeout: 3s
-      retries: 45
+      start_period: 2m
+      start_interval: 2s
+      retries: 3
 
   migrate:
     <<: *api
@@ -101,9 +103,11 @@ services:
     command: [node, apps/api/dist/main.js]
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 2s
+      interval: 30s
       timeout: 3s
-      retries: 45
+      start_period: 2m
+      start_interval: 2s
+      retries: 3
 
   web:
     <<: *restricted
@@ -156,9 +160,11 @@ services:
       - extract-socket:/run/taskcup-extract
     healthcheck:
       test: [CMD, node, -e, "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
-      interval: 2s
+      interval: 30s
       timeout: 3s
-      retries: 30
+      start_period: 2m
+      start_interval: 2s
+      retries: 3
 
   backup-db:
     init: true
@@ -176,9 +182,11 @@ services:
     networks: [verification]
     healthcheck:
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, taskcup_verify, -d, postgres]
-      interval: 2s
+      interval: 30s
       timeout: 3s
-      retries: 30
+      start_period: 2m
+      start_interval: 2s
+      retries: 3
 
   backup:
     <<: *restricted

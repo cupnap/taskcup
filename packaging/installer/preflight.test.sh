@@ -105,6 +105,8 @@ refuses 'The fixed proxy IPv4 address must belong to the Docker bridge' --behind
 echo 'installer preflight: shared Docker network and fixed proxy address checked before changes'
 FIXTURE_ENGINE_VERSION=27.5.1 refuses 'Behind a proxy requires Docker Engine 28 or newer' --behind-proxy
 echo 'installer preflight: Docker Engine without loopback port isolation refused before changes'
+FIXTURE_ENGINE_VERSION=24.0.9 refuses 'Taskcup requires Docker Engine 25 or newer'
+echo 'installer preflight: Docker Engine without start_interval support refused before changes'
 
 # Simulate a daemon with the official repository configured but no Compose plugin.
 sed -i 's/echo 2\.24\.0/exit 1/' /usr/local/bin/docker

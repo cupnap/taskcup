@@ -43,7 +43,7 @@ x-api: &api
       bind: {create_host_path: false}
   networks: [backend]
   healthcheck:
-    # Check HTTP readiness without starting another Node process every two seconds.
+    # Check HTTP readiness without starting another Node process.
     test:
       - CMD
       - bash
@@ -53,10 +53,11 @@ x-api: &api
         printf '%s\r\n' 'GET /api/health/ready HTTP/1.1' 'Host: 127.0.0.1:3000' 'Connection: close' '' >&3
         read -r protocol status reason <&3
         [[ $$protocol == HTTP/* && $$status == 2[0-9][0-9] ]]
-    interval: 2s
+    interval: 30s
     timeout: 5s
-    start_period: 30s
-    retries: 5
+    start_period: 2m
+    start_interval: 2s
+    retries: 3
 
 x-web: &web
   init: true
@@ -72,10 +73,11 @@ x-web: &web
   networks: [frontend]
   healthcheck:
     test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))"]
-    interval: 2s
+    interval: 30s
     timeout: 3s
-    start_period: 30s
-    retries: 5
+    start_period: 2m
+    start_interval: 2s
+    retries: 3
 
 services:
   migrate:
@@ -144,9 +146,11 @@ services:
     networks: [backend]
     healthcheck:
       test: [CMD-SHELL, taskcup-postgres-health]
-      interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 40
+      start_period: 2m
+      start_interval: 1s
+      retries: 3
 
   extract:
     init: true
@@ -167,9 +171,11 @@ services:
       - extract-socket:/run/taskcup-extract
     healthcheck:
       test: [CMD, node, -e, "require('node:http').get({socketPath:'/run/taskcup-extract/extract.sock',path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
-      interval: 5s
+      interval: 30s
       timeout: 3s
-      retries: 12
+      start_period: 2m
+      start_interval: 5s
+      retries: 3
 
   backup-db:
     profiles: [backup]
@@ -184,9 +190,11 @@ services:
     networks: [backup-verification]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
-      interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 40
+      start_period: 2m
+      start_interval: 1s
+      retries: 3
 
   site-backup:
     init: true

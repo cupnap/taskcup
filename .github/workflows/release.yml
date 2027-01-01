@@ -109,12 +109,14 @@ jobs:
           esac
           mkdir -p "$RUNNER_TEMP/images"
           revision=$(git rev-parse HEAD)
+          released=$(git show -s --format=%cI HEAD)
           for target in api web postgres extract backup; do
             archive="$RUNNER_TEMP/images/$target.tar"
             image="ghcr.io/cupnap/taskcup-$target:$TASKCUP_VERSION"
             docker buildx build --platform "linux/$ARCH" --target "$target" \
               --build-arg "TASKCUP_RELEASE_VERSION=$TASKCUP_VERSION" \
               --build-arg "TASKCUP_RELEASE_REVISION=$revision" \
+              --build-arg "TASKCUP_RELEASE_DATE=$released" \
               --output "type=oci,dest=$archive,compression=gzip" \
               --sbom=true --provenance=mode=min -f docker/production/Dockerfile .
             skopeo --override-os linux --override-arch "$ARCH" copy "oci-archive:$archive" "docker-daemon:$image"
@@ -259,50 +261,30 @@ jobs:
         run: docker logout ghcr.io
 
   installer-assets:
-    name: Build and verify installer files
+    name: Build installer files
     needs: [validate, publish-images]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      actions: read # Reuse verified artifacts from this run.
-      packages: read # Pull the images while testing the first, initially private release.
+      actions: read # Reuse the artifact from an earlier attempt of this run.
     env:
       VERSION: ${{ needs.validate.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Look for the verified artifact from an earlier attempt
+      - name: Look for the artifact from an earlier attempt
         id: artifact
         if: github.run_attempt != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_NAME: installer
         run: bash .github/check-release-artifact.sh "$ARTIFACT_NAME"
-      - name: Grant the runner access to KVM
+      - name: Build the installer files
         if: steps.artifact.outputs.exists != 'true'
         run: |
-          test -c /dev/kvm
-          sudo chown "$(id -u)" /dev/kvm
-          sudo chmod u+rw /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-      - name: Build and verify the installer files
-        if: steps.artifact.outputs.exists != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          output="$RUNNER_TEMP/installer"
-          mkdir -p "$output"
-          export DOCKER_CONFIG
-          DOCKER_CONFIG=$(mktemp -d)
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          unset GH_TOKEN
-          for component in api web postgres extract backup; do
-            docker pull "ghcr.io/cupnap/taskcup-$component:$VERSION"
-          done
-          packaging/installer/build.sh "$VERSION" "$output"
-          packaging/installer/test.sh "$output"
+          mkdir -p "$RUNNER_TEMP/installer"
+          packaging/installer/build.sh "$VERSION" "$RUNNER_TEMP/installer"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.artifact.outputs.exists != 'true'
         with:
@@ -314,9 +296,71 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Every scenario checks the same uploaded files that the draft publishes.
+  installer-tests:
+    name: Verify the installer (${{ matrix.scenario }})
+    needs: [validate, installer-assets]
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - local
+          - debian:12:internal
+          - debian:13:internal
+          - ubuntu:22.04:internal
+          - ubuntu:24.04:internal
+          - ubuntu:24.04:file
+          - debian:13:automatic
+          - debian:13:proxy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read # Download the installer files from any attempt of this run.
+      packages: read # Pull the images while testing the first, initially private release.
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: installer
+          path: ${{ runner.temp }}/installer
+      - name: Grant the runner access to KVM
+        if: matrix.scenario != 'local'
+        run: |
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          sudo chmod u+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Verify the installer files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
+        run: |
+          mkdir -p "$EVIDENCE_DIR"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          for component in api web postgres extract backup; do
+            docker pull "ghcr.io/cupnap/taskcup-$component:$VERSION"
+          done
+          if [[ $SCENARIO == local ]]; then
+            packaging/installer/local-runtime.test.sh "$RUNNER_TEMP/installer/taskcup-local.yaml" "$VERSION"
+          else
+            TASKCUP_SYSTEM_CASES=$SCENARIO TASKCUP_TEST_SKIP_LOCAL=1 \
+              packaging/installer/test.sh "$RUNNER_TEMP/installer"
+          fi
+
   draft:
     name: Upload the release draft
-    needs: [validate, linux-assets, publish-images, installer-assets, attest-images]
+    needs: [validate, linux-assets, publish-images, installer-assets, installer-tests, attest-images]
     runs-on: ubuntu-24.04
     permissions:
       actions: read # Download verified release files from all attempts of this run.

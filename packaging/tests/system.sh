@@ -142,7 +142,9 @@ save_release_images() {
 prepare_installer() {
   mkdir -p "$fixture/releases"/{base,next,broken}
   local archive=$release/taskcup-$version-compose.tar.gz
-  cp -- "$release/install.sh" "$archive" "$fixture/releases/base/"
+  # A workflow artifact keeps the file contents but drops the executable bit.
+  install -m 0755 -- "$release/install.sh" "$fixture/releases/base/"
+  cp -- "$archive" "$fixture/releases/base/"
   caddy_release=$(tar -xOf "$archive" ./compose.yaml | sed -nE 's/^[[:space:]]+image: (caddy:.*)/\1/p')
   [[ -n $caddy_release ]] || fail 'the Compose archive did not name its Caddy image'
   caddy_image=${caddy_release%%@*}
