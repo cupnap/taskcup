@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "Koneksi sedang sibuk.",
   "Cookie registration is unavailable": "Pendaftaran dengan kuki tidak tersedia.",
   "Copy this work item in smaller groups": "Salin tugas ini dalam kelompok yang lebih kecil.",
+  "Could not load the application description": "Deskripsi aplikasi tidak dapat dimuat.",
   "Could not complete outbound request": "Permintaan keluar tidak dapat diselesaikan.",
   "Could not load manifest from this URL": "Manifes tidak dapat dimuat dari URL ini.",
   "Could not resolve outbound destination": "Tujuan permintaan keluar tidak dapat diresolusikan.",

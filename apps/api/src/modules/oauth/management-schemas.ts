@@ -5,6 +5,10 @@ import {oauthScopes} from './store';
 const distinct = (items:unknown[]) => items.length===new Set(items).size;
 const scope = z.enum(oauthScopes);
 const scopes = z.array(scope).min(1).max(oauthScopes.length).refine(distinct);
+export const mcpScopes=['read','write','project:admin','system:admin','offline_access'];
+export const identityScopes=['openid','email','profile'];
+// What an MCP client may ask for when it does not say. The person still chooses on the consent screen.
+export const defaultClientScopes:z.output<typeof scopes>=['read','write','project:admin'];
 // Only these scopes can be delegated before an administrator reviews an ownerless client.
 export function unverifiedScopes(requested:string[]) {
   return requested.filter(scope=>scope==='read' || scope==='write' || scope==='offline_access');
@@ -12,7 +16,7 @@ export function unverifiedScopes(requested:string[]) {
 export const authMethod = z.enum(['client_secret_basic','client_secret_post','none']);
 
 // Persist the original string for byte-exact redirect matching. Parse only to validate the destination.
-const registrationUri = z.string().min(1).max(2048).refine(value=>{
+export const registrationUri = z.string().min(1).max(2048).refine(value=>{
   if (/\s|[\\#*]/u.test(value) || Array.from(value).some(c=>c.charCodeAt(0)<32 || c.charCodeAt(0)===127)
     || !/^[a-z][a-z0-9+.-]*:\/\/[^/]/i.test(value) || !URL.canParse(value)) return false;
   const parsed = new URL(value);
@@ -22,7 +26,7 @@ const registrationUri = z.string().min(1).max(2048).refine(value=>{
       isMcpNativeClient(parsed));
 });
 export const uri=registrationUri.refine(value=>/^https?:/i.test(value));
-const registrationRedirects=z.array(registrationUri).max(32).refine(distinct);
+export const registrationRedirects=z.array(registrationUri).max(32).refine(distinct);
 const redirects = z.array(uri).max(32).refine(distinct);
 export const editable = z.object({
   name:nameSchema,redirectUris:redirects,clientUri:uri.nullable(),scopes,distributed:z.boolean(),
@@ -34,10 +38,13 @@ export const createClient = editable.extend({
 export const anonymousClient=createClient.extend({redirectUris:registrationRedirects,clientUri:registrationUri.nullable().default(null)});
 export type ClientInput = z.output<typeof createClient>;
 export const patchClient = editable.partial().strict().refine(value=>Object.keys(value).length>0);
-export const adminPatch = z.object({approved:z.boolean().optional(),enabled:z.boolean().optional()}).strict().refine(value=>Object.keys(value).length>0);
+export const adminPatch = z.object({approved:z.boolean().optional(),enabled:z.boolean().optional(),
+  expected:z.object({name:z.string(),redirectUris:z.array(z.string()),scopes:z.array(z.string())}).strict().optional()
+    .describe('Content being approved. Required for a client described by a metadata document.'),
+}).strict().refine(({approved,enabled})=>approved!==undefined || enabled!==undefined);
 export const revokeClientAccess = z.object({expectedEnabled:z.boolean()}).strict();
 export const appOutput = editable.extend({
-  redirectUris:registrationRedirects,clientUri:registrationUri.nullable(),id:idSchema,ownerId:idSchema.nullable(),ownerName:nameSchema.nullable(),authMethod,serviceAccountId:idSchema.nullable(),approved:z.boolean(),enabled:z.boolean(),
+  redirectUris:registrationRedirects,clientUri:registrationUri.nullable(),metadataUrl:z.string().nullable(),id:idSchema,ownerId:idSchema.nullable(),ownerName:nameSchema.nullable(),authMethod,serviceAccountId:idSchema.nullable(),approved:z.boolean(),enabled:z.boolean(),
   grants:taskcupNumber(),issuedTokens:taskcupNumber(),secretConfigured:z.boolean(),dynamicRegistration:z.boolean(),createdAt:z.string().check(dateTimeCheck),lastIssuedAt:z.string().check(dateTimeCheck).nullable(),
 });
 export type ClientInfo = z.output<typeof appOutput>;
@@ -57,7 +64,7 @@ export const registerInput = z.object({
   software_statement:z.string().optional(),
 });
 // Validate the wire value before nameSchema trims leading and trailing whitespace.
-const visibleClientName=taskcupPipeline(z.string()
+export const visibleClientName=taskcupPipeline(z.string()
   .refine(name=>!/[^\S ]|[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/u.test(name)).pipe(nameSchema));
 export const anonymousRegisterInput=registerInput.extend({client_name:visibleClientName.optional()});
 export const registeredOutput = z.object({

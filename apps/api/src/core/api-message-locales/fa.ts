@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "اتصال مشغول است.",
   "Cookie registration is unavailable": "ثبت‌نام با کوکی در دسترس نیست.",
   "Copy this work item in smaller groups": "این مورد کاری را در گروه‌های کوچک‌تر کپی کنید.",
+  "Could not load the application description": "بارگیری توضیحات برنامه ممکن نبود.",
   "Could not complete outbound request": "انجام درخواست خروجی ممکن نبود.",
   "Could not load manifest from this URL": "بارگیری مانیفست از این URL ممکن نبود.",
   "Could not resolve outbound destination": "مقصد درخواست خروجی قابل تفکیک نبود.",

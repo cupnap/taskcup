@@ -33,6 +33,7 @@
 .mcp-blocked p { margin:0 0 4px; }
 .mcp-setup { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; }
 .mcp-setup pre { flex:1 1 20rem; min-width:0; margin:0; padding:10px 12px; background:var(--soft); white-space:pre-wrap; overflow-wrap:anywhere; border-radius:4px; }
+.mcp-open { align-self:flex-start; }
 .mcp-panel textarea { width:100%; }
 .mcp-panel textarea[aria-invalid=true] { border-color:var(--danger); }
 .mcp-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }

@@ -13,7 +13,7 @@ import {ConsentScopes} from './ConsentScopes';
 import {clearConsent,rememberConsent} from './login-return';
 import type {OAuthScope} from './model';
 
-type RequestDetails={name:string;anonymousRegistration:boolean;unverified:boolean;scopes:OAuthScope[];redirect_uri:string;resource?:string;review_token:string};
+type RequestDetails={name:string;anonymousRegistration:boolean;unverified:boolean;scopes:OAuthScope[];redirect_uri:string;resource?:string;clientHost?:string;review_token:string};
 
 export function Consent() {
   const {user}=useSession();
@@ -75,10 +75,13 @@ function Decision({search,details}:{search:string;details:ReturnType<typeof useR
     <Notice error="OAUTH_LOGIN_REQUIRED"/>
     <button className="btn primary" disabled={task.busy} onClick={()=>void task.run(signOut)}>{t('identity.signIn')}</button>
   </div>;
+  if(details.error==='OAUTH_CLIENT_METADATA') return <><Notice error={details.error}/>
+    <Link to="/projects">{t('workspace.allProjects')}</Link></>;
   if(details.error) return <><p className="notice error" role="alert">{t('oauth.invalid')}</p>
     <Link to="/projects">{t('workspace.allProjects')}</Link></>;
   if(!details.data) return <Loading/>;
-  const {name,redirect_uri,resource}=details.data;
+  const {name,redirect_uri,resource,clientHost}=details.data;
+  const local=details.data.anonymousRegistration&&['localhost','127.0.0.1','[::1]'].includes(new URL(redirect_uri).hostname);
   return <div className="oauth-decision">
     <div>{details.data.anonymousRegistration
       ? <p>{t('oauth.openQuote')}<bdi>{name}</bdi>{t('oauth.closeQuote')}</p>
@@ -90,8 +93,10 @@ function Decision({search,details}:{search:string;details:ReturnType<typeof useR
     </div>}
     <div className="oauth-account"><Avatar name={user.name}/><div><small>{t('oauth.signedIn')}</small><strong>{user.name}</strong><span>{user.email}</span></div></div>
     <ConsentScopes requested={requested} choice={choice} change={change}/>
+    {clientHost&&<div className="oauth-value"><span>{t('oauth.clientHost')}</span><code>{clientHost}</code></div>}
     {resource&&<div className="oauth-value"><span>{t('oauth.resource')}</span><code>{resource}</code></div>}
     <div className="oauth-value"><span>{t('oauth.returns')}</span><code>{redirect_uri}</code></div>
+    {local&&<p className="muted">{t('oauth.localReturn')}</p>}
     <Notice {...task}/>
     {task.error==='OAUTH_REVIEW_EXPIRED'&&<button className="btn" type="button" onClick={()=>{task.clear();details.refresh();}}>{t('workspace.retry')}</button>}
     {verify&&<TokenVerification close={()=>setVerify(false)} confirmed={()=>setVerify(false)}/>}

@@ -57,7 +57,8 @@
     "4624_peer_sync_external_people.sql": "expand",
     "4632_peer_sync_polling.sql": "expand",
     "4633_oauth_feature_scope_grants.sql": "expand",
-    "4634_views_project_sections.sql": "expand"
+    "4634_views_project_sections.sql": "expand",
+    "4635_oauth_client_documents.sql": "expand"
   },
   "supersededMigrations": [
     "3804_jira_compat_issue_updated_order_concurrent.sql",

@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "Подключение занято.",
   "Cookie registration is unavailable": "Регистрация с использованием файлов cookie недоступна.",
   "Copy this work item in smaller groups": "Скопируйте задачу с меньшим числом дочерних задач или связей.",
+  "Could not load the application description": "Не удалось загрузить описание приложения.",
   "Could not complete outbound request": "Не удалось выполнить исходящий запрос.",
   "Could not load manifest from this URL": "Не удалось загрузить манифест по этому URL.",
   "Could not resolve outbound destination": "Не удалось определить адрес назначения исходящего запроса.",

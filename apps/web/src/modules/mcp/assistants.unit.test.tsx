@@ -61,3 +61,18 @@ it('warns about a blocked assistant and offers the settings only to administrato
   await open(['mcp.connect','mcp.manage']);
   expect(host.querySelector('a[href="/admin/mcp"]')).not.toBeNull();
 });
+
+it('copies the address in the same click that opens Claude',async()=>{
+  const copied:string[]=[];
+  document.execCommand=()=>{copied.push((document.activeElement as HTMLTextAreaElement).value);return true;};
+  await open(['mcp.connect']);
+  const link=host.querySelector<HTMLAnchorElement>('a.mcp-open')!;
+  expect(link.href).toBe('https://claude.ai/customize/connectors');
+  link.addEventListener('click',event=>event.preventDefault());
+  link.focus();
+  await act(async()=>link.click());
+  expect(copied).toEqual([url]);
+  expect(document.activeElement).toBe(link);
+  await choose('ChatGPT');
+  expect(host.querySelector('a.mcp-open')).toBeNull();
+});

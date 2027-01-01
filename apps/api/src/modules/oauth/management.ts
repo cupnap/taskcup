@@ -7,7 +7,7 @@ import {ApiSecurity,ApiAdditionalResponse,ApiBody,ApiParam,ApiQuery,ApiResponse}
 import {clientAddress} from '../../core/client-address';
 import {clientFamily} from '../../core/audit';
 import {OAuthManagement} from './management-store';
-import {adminPatch,anonymousClient,anonymousRegisterInput,appOutput,createClient,grantOutput,issuedApp,patchClient,policy,registeredOutput,registerInput,registrationError,revokeClientAccess,unverifiedScopes} from './management-schemas';
+import {adminPatch,anonymousClient,defaultClientScopes,identityScopes,anonymousRegisterInput,appOutput,createClient,grantOutput,issuedApp,patchClient,policy,registeredOutput,registerInput,registrationError,revokeClientAccess,unverifiedScopes} from './management-schemas';
 
 @Controller('oauth/clients')
 @Require('oauth.self')
@@ -114,7 +114,7 @@ class DynamicRegistration {
       return {error};
     };
     const source={ip:await clientAddress(req),userAgent:clientFamily(req.get('user-agent'))};
-    if(!req.actor) await this.service.admitRegistration(source.ip);
+    if(!req.actor) await this.service.admitRegistration(source.ip,'dcr');
     if (!req.is('application/json')) return bad('invalid_client_metadata');
     const result = (req.actor?registerInput:anonymousRegisterInput).safeParse(body);
     if (!result.success) return bad(result.error.issues.some(e=>e.path[0]==='redirect_uris')?'invalid_redirect_uri':'invalid_client_metadata');
@@ -122,7 +122,9 @@ class DynamicRegistration {
     if (!meta.redirect_uris.length) return bad('invalid_redirect_uri');
     if (meta.software_statement!==undefined) return bad('unapproved_software_statement');
     const refresh = meta.grant_types.includes('refresh_token');
-    const scopes = meta.scope?.split(' ') ?? (refresh?['read','offline_access']:['read']);
+    const named = meta.scope?.split(' ');
+    // Clients of an MCP server copy identity scopes from server metadata. A client without an owner never holds them.
+    const scopes = (req.actor?named:named?.filter(scope=>!identityScopes.includes(scope))) ?? [...(req.actor?['read']:defaultClientScopes),...(refresh?['offline_access']:[])];
     if (!meta.grant_types.includes('authorization_code') || scopes.includes('offline_access')!==refresh)
       return bad('invalid_client_metadata');
     const availableScopes=req.actor?scopes:unverifiedScopes(scopes);
@@ -148,5 +150,5 @@ class DynamicRegistration {
   }
 }
 
-@Module({providers:[OAuthManagement],controllers:[DeveloperClients,ConnectedApps,OAuthAdministration,DynamicRegistration]})
+@Module({providers:[OAuthManagement],exports:[OAuthManagement],controllers:[DeveloperClients,ConnectedApps,OAuthAdministration,DynamicRegistration]})
 export class ManagementModule {}

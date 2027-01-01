@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "De verbinding is bezet.",
   "Cookie registration is unavailable": "Registratie via cookies is niet beschikbaar.",
   "Copy this work item in smaller groups": "Kopieer dit werkitem in kleinere groepen.",
+  "Could not load the application description": "De beschrijving van de app kon niet worden geladen.",
   "Could not complete outbound request": "Het uitgaande verzoek kon niet worden voltooid.",
   "Could not load manifest from this URL": "Het manifest kon niet vanaf deze URL worden geladen.",
   "Could not resolve outbound destination": "Het doeladres van het uitgaande verzoek kon niet worden bepaald.",

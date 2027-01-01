@@ -29,6 +29,7 @@ x-api: &api
     APP_ORIGIN: "http://localhost:${TASKCUP_LOCAL_PORT:-8080}"
     COOKIE_SECURE: "false"
     TRUSTED_PROXY_HOST: edge
+    OAUTH_CLIENT_METADATA: ${OAUTH_CLIENT_METADATA:-true}
     PATH: /usr/local/bin:/usr/bin:/bin:/run/taskcup/config/api
   networks: [database, backend]
 

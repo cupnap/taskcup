@@ -10,7 +10,8 @@ export type DiagnosticLog = {
   component: ObservabilityLogLevel['component'];
   event: 'framework' | 'request' | 'request_failed' | 'network_policy_bypass' | 'issue_transfer_retry'
     | 'schema_backfill_skipped' | 'schema_backfill_retry' | 'backfill_portion_deferred' | 'backfill_portion_failed'
-    | 'mail_bulk_projections_expired' | 'ai_job_failed' | 'project_record_rejected';
+    | 'mail_bulk_projections_expired' | 'ai_job_failed' | 'project_record_rejected' | 'oauth_client_document_failed';
+  host?: string;
   remoteId?: string;
   jobId?: string;
   attempts?: number;
@@ -146,6 +147,12 @@ export class DiagnosticLogger implements LoggerService {
       const remoteId = 'remoteId' in message && typeof message.remoteId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(message.remoteId)
         ? message.remoteId : undefined;
       this.emit({level,component,event:'project_record_rejected',remoteId,errorCode:message.errorCode});
+      return;
+    }
+    if (context === 'OAuthClientDocuments' && typeof message === 'object' && message && 'errorCode' in message &&
+        typeof message.errorCode === 'string' && /^[A-Z0-9_]{1,80}$/.test(message.errorCode) &&
+        'host' in message && typeof message.host === 'string' && /^[a-z0-9.-]{1,253}$/.test(message.host)) {
+      this.emit({level,component,event:'oauth_client_document_failed',host:message.host,errorCode:message.errorCode});
       return;
     }
     if (context === 'IssueTransferWorker' && typeof message === 'object' && message && 'jobId' in message &&

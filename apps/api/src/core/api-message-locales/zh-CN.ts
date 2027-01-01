@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "连接繁忙。",
   "Cookie registration is unavailable": "无法通过 Cookie 注册。",
   "Copy this work item in smaller groups": "请缩小每批的范围，再分批复制此工作项。",
+  "Could not load the application description": "无法加载应用说明。",
   "Could not complete outbound request": "无法完成出站请求。",
   "Could not load manifest from this URL": "无法从此 URL 加载清单。",
   "Could not resolve outbound destination": "无法解析出站请求的目标地址。",

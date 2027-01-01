@@ -12,7 +12,7 @@ export const scopeLabels = {
 export type OAuthScope=keyof typeof scopeLabels;
 export type AuthMethod='none'|'client_secret_basic'|'client_secret_post';
 export type Client={
-  id:string;name:string;redirectUris:string[];scopes:OAuthScope[];clientUri:string|null;authMethod:AuthMethod;
+  id:string;name:string;redirectUris:string[];scopes:OAuthScope[];clientUri:string|null;metadataUrl:string|null;authMethod:AuthMethod;
   serviceAccountId:string|null;dynamicRegistration:boolean;distributed:boolean;approved:boolean;enabled:boolean;ownerId:string|null;ownerName?:string|null;secretConfigured:boolean;
   grants:number;issuedTokens:number;lastIssuedAt:string|null;
 };

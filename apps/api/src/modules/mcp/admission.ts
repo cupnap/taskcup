@@ -59,7 +59,7 @@ export async function checkClient(conn:Connection,actor:Actor,settings:McpSettin
     throw new ApiError(403,'FORBIDDEN','MCP credential is not allowed');
   if(token.oauthClientId){
     const {rows:[client]}=await conn.query<ClientDestinations & {owner_id:string|null;domains:string[]}>(
-      'SELECT owner_id,domains,redirect_uris,client_uri FROM oauth_clients WHERE id=$1',[token.oauthClientId]);
+      'SELECT owner_id,domains,redirect_uris,client_uri,metadata_url FROM oauth_clients WHERE id=$1',[token.oauthClientId]);
     if(!client || (client.owner_id===null && !trustsClient(client,settings)) ||
       (settings.allowedDomains.length && (!client.domains.length || !client.domains.every(domain=>settings.allowedDomains.includes(domain)))))
       throw new ApiError(403,'FORBIDDEN','MCP client is not allowed');

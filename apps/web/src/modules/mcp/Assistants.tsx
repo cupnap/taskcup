@@ -6,13 +6,14 @@ import {useSession} from '../../session';
 import {Loading,Notice,Title} from '../../ui/components';
 import {useResource} from '../../ui/hooks';
 import {Icon} from '../../ui/icon';
-import {Copy} from '../vcs/Clipboard';
+import {Copy,copySelection} from '../vcs/Clipboard';
 import {HeaderContextSlot,WorkspaceBreadcrumbs} from '../workspace/header-context';
 
-type Guide={name:MessageKey;help:MessageKey;web?:true;setup:(url:string)=>string};
+type Guide={name:MessageKey;help:MessageKey;web?:true;open?:{href:string;label:MessageKey;note:MessageKey};setup:(url:string)=>string};
 const address=(url:string)=>url;
 const guides:Record<McpClient,Guide>={
-  claude:{name:'mcp.claude',help:'mcp.claudeHelp',web:true,setup:address},
+  claude:{name:'mcp.claude',help:'mcp.claudeHelp',web:true,setup:address,
+    open:{href:'https://claude.ai/customize/connectors',label:'mcp.openClaude',note:'mcp.claudeTeam'}},
   chatgpt:{name:'mcp.chatgpt',help:'mcp.chatgptHelp',web:true,setup:address},
   claudeCode:{name:'mcp.claudeCode',help:'mcp.claudeCodeHelp',
     setup:url=>`claude mcp add --scope user --transport http taskcup ${url}\nclaude mcp login taskcup`},
@@ -57,6 +58,11 @@ function ClientGuide({connection}:{connection:McpConnection}) {
     </div>}
     <p>{t(guide.help)}{guide.web && <> {t('mcp.webHelp')}</>}</p>
     <div className="mcp-setup"><pre dir="ltr" tabIndex={0}>{setup}</pre><Copy value={setup}/></div>
+    {guide.open && <>
+      <a className="btn primary mcp-open" href={guide.open.href} target="_blank" rel="noreferrer" onClick={()=>{copySelection(setup);}}>
+        {t(guide.open.label)}</a>
+      <p className="muted">{t(guide.open.note)}</p>
+    </>}
     <p className="muted">{t('mcp.signInHelp')}</p>
   </section>;
 }

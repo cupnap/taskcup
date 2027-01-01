@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {Inject,Injectable} from '@nestjs/common';
 import {isIP} from 'node:net';
 import type {PoolClient} from 'pg';
@@ -10,13 +11,14 @@ import {requireLiveMutationToken} from '../../core/token-admission';
 import {accountSessionProof,securityPolicy} from '../sessions';
 import {requireTokenVerification} from '../mail';
 import {credential,issuer} from './store';
+import type {ClientDocument} from './client-documents';
 import {adminPatch,createClient,patchClient,policy,type ClientInfo,type ClientInput} from './management-schemas';
 
 const missing = () => new ApiError(404,'NOT_FOUND','Resource not found');
 const forbidden = () => new ApiError(403,'FORBIDDEN','Permission denied');
 const invalid = () => new ApiError(400,'INVALID_INPUT','Invalid OAuth client configuration');
 const absent = () => new ApiError(401,'UNAUTHENTICATED','Sign in required');
-const appView = `SELECT c.id,c.owner_id AS "ownerId",owner.name AS "ownerName",c.name,c.redirect_uris AS "redirectUris",c.client_uri AS "clientUri",
+const appView = `SELECT c.id,c.owner_id AS "ownerId",owner.name AS "ownerName",c.name,c.redirect_uris AS "redirectUris",c.client_uri AS "clientUri",c.metadata_url AS "metadataUrl",
   c.scopes,c.auth_method AS "authMethod",c.secret_hash IS NOT NULL AS "secretConfigured",c.service_account_id AS "serviceAccountId",
   c.dynamic_registration AS "dynamicRegistration",c.distributed,c.approved,c.enabled,c.created_at AS "createdAt",coalesce(m.issued_tokens,0)::float8 AS "issuedTokens",m.last_issued_at AS "lastIssuedAt",
   (SELECT count(*)::float8 FROM oauth_grants g WHERE g.client_id=c.id AND g.revoked_at IS NULL) AS grants
@@ -34,6 +36,12 @@ function changed(tx:Transaction,clientId:string) {
 }
 
 // Consent refers to the reviewed redirect destinations, permissions and identity of the application.
+// The order of addresses and scopes carries no meaning.
+type ClientContent={name:string;redirectUris:string[];scopes:string[]};
+function sameContent(a:ClientContent,b:ClientContent) {
+  return isDeepStrictEqual([a.name,new Set(a.redirectUris),new Set(a.scopes)],[b.name,new Set(b.redirectUris),new Set(b.scopes)]);
+}
+
 async function withdraw(tx:Transaction,clientId:string) {
   await tx.client.query('UPDATE oauth_grants SET revoked_at=statement_timestamp() WHERE client_id=$1 AND revoked_at IS NULL',[clientId]);
 }
@@ -67,7 +75,7 @@ export class OAuthManagement {
     }
   }
 
-  private async validate(client:PoolClient,input:ClientInput) {
+  private async validate(client:PoolClient,input:ClientInput,documentUrl?:string) {
     const {redirectUris,scopes,clientUri,serviceAccountId} = input;
     if (serviceAccountId) {
       if (redirectUris.length || input.authMethod==='none' || input.distributed ||
@@ -76,7 +84,7 @@ export class OAuthManagement {
         AND NOT EXISTS(SELECT FROM plugin_installations p WHERE p.account_id=u.id) FOR SHARE OF u`,[serviceAccountId])).rowCount)
         throw missing();
     } else if (!redirectUris.length) throw invalid();
-    const domains = [...new Set([...redirectUris,...(clientUri?[clientUri]:[])].map(raw=>new URL(raw).hostname))].sort();
+    const domains = [...new Set([...redirectUris,...(clientUri?[clientUri]:[]),...(documentUrl?[documentUrl]:[])].map(raw=>new URL(raw).hostname))].sort();
     const {rows:[rule]} = await client.query<{allowed:boolean}>(`SELECT cardinality(allowed_domains)=0 OR
       (cardinality($1::text[])>0 AND $1 <@ allowed_domains) AS allowed FROM oauth_policy FOR SHARE`,[domains]);
     if (!rule?.allowed) throw new ApiError(400,'OAUTH_DOMAIN_DENIED','Client domain is outside the allowed list');
@@ -118,17 +126,17 @@ export class OAuthManagement {
 
   // Count anonymous attempts even when the RFC metadata is rejected. Commit the
   // reservation before parsing it, without letting one denied IP spend site quota.
-  async admitRegistration(ip:string) {
+  async admitRegistration(ip:string,kind:'dcr'|'cimd') {
     await this.db.transaction(async ({client})=>{
       const {rows}=await client.query<{subject:string;spent:number}>(`INSERT INTO mcp_budgets AS b(subject,spent,reset_at)
         SELECT subject,1,statement_timestamp()+interval '1 minute'
-        FROM (VALUES ('dcr/site'),('dcr/ip/'||encode(sha256(convert_to(
+        FROM (VALUES ($2||'/site'),($2||'/ip/'||encode(sha256(convert_to(
           coalesce(host(mcp_registration_network($1::inet)),'unknown'),'UTF8')),'hex'))) AS bucket(subject) ORDER BY subject
         ON CONFLICT(subject) DO UPDATE SET
           spent=CASE WHEN b.reset_at<=statement_timestamp() THEN 1 ELSE b.spent+1 END,
           reset_at=CASE WHEN b.reset_at<=statement_timestamp() THEN excluded.reset_at ELSE b.reset_at END
-        RETURNING subject,spent`,[isIP(ip)?ip:null]);
-      if(rows.some(row=>row.spent>(row.subject==='dcr/site'?300:30)))
+        RETURNING subject,spent`,[isIP(ip)?ip:null,kind]);
+      if(rows.some(row=>row.spent>(row.subject===kind+'/site'?300:30)))
         throw new ApiError(429,'RATE_LIMITED','Registration request limit reached');
     });
   }
@@ -144,6 +152,39 @@ export class OAuthManagement {
       await appendAudit(tx.client,app,{action:'oauth.register',actorId:null,via:'system',credentialId:null,
         objectId:app.id,projectId:null,...source,details:{method:'POST',route:'/oauth/register'}});
       return app;
+    });
+  }
+
+  // Create or update the client described by a document that the caller has already validated.
+  saveDocument(url:string,input:ClientDocument,seconds:{refresh:number;valid:number},source:{ip:string;userAgent:string}) {
+    return this.db.transaction(async tx=>{
+      const {client}=tx;
+      // Saving the MCP settings locks them before the clients.
+      const settings=await lockRegistrationPolicy(client);
+      const {rows:[old]}=await client.query<{id:string;approved:boolean;name:string;redirect_uris:string[];scopes:string[]}>(
+        'SELECT id,approved,name,redirect_uris,scopes FROM oauth_clients WHERE metadata_url=$1 FOR UPDATE',[url]);
+      if (![url,...input.redirectUris].every(uri=>trustsDestination(uri,settings))) throw new ApiError(400,'DCR_REDIRECT_DENIED','Untrusted redirect URI');
+      const clientUri=input.clientUri && trustsDestination(input.clientUri,settings)?input.clientUri:null;
+      const domains=await this.validate(client,{...input,clientUri:null,authMethod:'none',serviceAccountId:null,distributed:false},url);
+      if (!old) {
+        const {rows:[recent]}=await client.query<{full:boolean}>(`SELECT count(*)>=200 AS full FROM oauth_clients
+          WHERE metadata_url IS NOT NULL AND created_at>statement_timestamp()-interval '24 hours'`);
+        if (recent?.full) throw new ApiError(429,'RATE_LIMITED','Daily dynamic registration limit reached');
+      }
+      // The administrator approved a particular name, set of return addresses and scopes.
+      const reviewed=!old || (sameContent({name:old.name,redirectUris:old.redirect_uris,scopes:old.scopes},input));
+      const {rows:[row]}=await client.query<{id:string;inserted:boolean}>(`INSERT INTO oauth_clients AS c(owner_id,name,client_uri,redirect_uris,domains,scopes,
+        auth_method,dynamic_registration,metadata_url,metadata_refresh_at,metadata_valid_until)
+        VALUES(NULL,$1,$2,$3,$4,$5,'none',true,$6,statement_timestamp()+$7*interval '1 second',statement_timestamp()+$8*interval '1 second')
+        ON CONFLICT(metadata_url) WHERE metadata_url IS NOT NULL DO UPDATE SET name=excluded.name,client_uri=excluded.client_uri,
+          redirect_uris=excluded.redirect_uris,domains=excluded.domains,scopes=excluded.scopes,approved=c.approved AND $9,
+          metadata_refresh_at=excluded.metadata_refresh_at,metadata_valid_until=excluded.metadata_valid_until
+        RETURNING id,xmax=0 AS inserted`,[input.name,clientUri,input.redirectUris,domains,input.scopes,url,seconds.refresh,seconds.valid,reviewed]);
+      const id=row!.id;
+      if (!reviewed) await withdraw(tx,id);
+      if (row!.inserted) await appendAudit(client,await getClient(client,id),{action:'oauth.register',actorId:null,via:'system',credentialId:null,
+        objectId:id,projectId:null,...source,details:{method:'GET',route:'/oauth/authorize'}});
+      if (row!.inserted || !reviewed) changed(tx,id);
     });
   }
 
@@ -249,10 +290,13 @@ export class OAuthManagement {
     const input = parse(adminPatch,body);
     return this.db.transaction(async tx=>{
       await this.verify(tx.client,actor,true);
-      const {rowCount} = await tx.client.query(`UPDATE oauth_clients SET approved=coalesce($2,approved),enabled=coalesce($3,enabled),
+      const current=await getClient(tx.client,id,undefined,true);
+      // A document can change between the list and the approval. Approve only what the administrator saw.
+      if (input.approved && (input.expected || current.metadataUrl) && !(input.expected && sameContent(input.expected,current)))
+        throw new ApiError(409,'OAUTH_CLIENT_CHANGED','The app changed. Reload and try again.');
+      await tx.client.query(`UPDATE oauth_clients SET approved=coalesce($2,approved),enabled=coalesce($3,enabled),
         distributed=CASE WHEN owner_id IS NULL THEN false WHEN dynamic_registration THEN coalesce($2,approved) ELSE distributed END
         WHERE id=$1`,[id,input.approved,input.enabled]);
-      if (!rowCount) throw missing();
       if (input.enabled===false || input.approved===false) await withdraw(tx,id);
       changed(tx,id);
       return getClient(tx.client,id);

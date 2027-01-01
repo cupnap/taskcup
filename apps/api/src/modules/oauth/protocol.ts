@@ -7,6 +7,9 @@ import {apiResource,mcpResource} from '../../core/oauth-resources';
 import {ApiResponse,ApiSecurity,ApiRootServer} from '../../core/api-schema';
 import {SecretsModule} from '../secrets';
 import {Authorization} from './authorization';
+import {ClientDocuments} from './client-documents';
+import {ManagementModule} from './management';
+import {mcpScopes} from './management-schemas';
 import {Exchange} from './exchange';
 import {identityClaims,OidcKeys} from './oidc';
 import {issuer,oauthScopes} from './store';
@@ -21,6 +24,7 @@ const metadataSchema=z.object({
   token_endpoint_auth_methods_supported:strings,introspection_endpoint_auth_methods_supported:strings,
   revocation_endpoint_auth_methods_supported:strings,scopes_supported:strings,claims_supported:strings,
   protected_resources:z.array(url),response_modes_supported:strings,authorization_response_iss_parameter_supported:z.literal(true),
+  client_id_metadata_document_supported:z.boolean(),
 });
 const protectedMetadata=z.object({resource:url,authorization_servers:z.array(url),scopes_supported:strings,bearer_methods_supported:strings});
 function describeResource(resource:string) {
@@ -30,6 +34,8 @@ const methods=['client_secret_basic','client_secret_post','none'];
 @Public()
 @ApiRootServer() @Controller('.well-known')
 class Discovery {
+  constructor(@Inject(ClientDocuments) private readonly documents:ClientDocuments) {}
+
   @Get('oauth-authorization-server') @ApiResponse(metadataSchema)
   oauth() {return this.metadata();}
 
@@ -43,9 +49,9 @@ class Discovery {
   api() {return describeResource(apiResource());}
 
   @Get('oauth-protected-resource/mcp') @ApiResponse(protectedMetadata)
-  mcp() {return {...describeResource(mcpResource()),scopes_supported:['read','write','project:admin','system:admin','offline_access']};}
+  mcp() {return {...describeResource(mcpResource()),scopes_supported:mcpScopes};}
 
-  private metadata() {
+  private async metadata() {
     const base=issuer()+'/api/oauth/';
     return {issuer:issuer(),authorization_endpoint:base+'authorize',token_endpoint:base+'token',
       registration_endpoint:base+'register',jwks_uri:base+'jwks',userinfo_endpoint:base+'userinfo',
@@ -56,7 +62,8 @@ class Discovery {
       token_endpoint_auth_methods_supported:methods,introspection_endpoint_auth_methods_supported:methods.filter(m=>m!=='none'),
       revocation_endpoint_auth_methods_supported:methods,scopes_supported:oauthScopes,
       claims_supported:['iss','sub','aud','exp','iat','auth_time','nonce','name','email','email_verified'],
-      protected_resources:[issuer(),apiResource(),mcpResource()],response_modes_supported:['query'],authorization_response_iss_parameter_supported:true};
+      protected_resources:[issuer(),apiResource(),mcpResource()],response_modes_supported:['query'],authorization_response_iss_parameter_supported:true,
+      client_id_metadata_document_supported:await this.documents.supported()};
   }
 }
 const userinfo=z.object({sub:idSchema,email:z.string().optional(),name:z.string().optional(),email_verified:z.boolean().optional()});
@@ -92,5 +99,5 @@ class Resources {
   }
 }
 
-@Module({imports:[SecretsModule],controllers:[Authorization,Discovery,Exchange,Resources],providers:[OidcKeys,OAuthRetention]})
+@Module({imports:[SecretsModule,ManagementModule],controllers:[Authorization,Discovery,Exchange,Resources],providers:[ClientDocuments,OidcKeys,OAuthRetention]})
 export class ProtocolModule {}

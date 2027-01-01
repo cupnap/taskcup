@@ -145,6 +145,25 @@ Use an internal name and certificate
      and its management policy.
    If your browser has its own certificate store, import the public root there too.
 
+Connect AI assistants without outgoing internet access
+
+Some AI clients identify themselves by an HTTPS address, and the API downloads
+the client description from it. Only origins trusted in the MCP server settings
+are contacted. If the API cannot reach the internet, set
+OAUTH_CLIENT_METADATA=false in its environment: /etc/taskcup/api.env with the
+installer, the private environment file with Compose, or apiEnv with Helm.
+Clients then register dynamically at /api/oauth/register. An outgoing domain
+list in the access policy has the same effect.
+
+If you changed the trusted registration origins, keep the origins of the clients
+you use: https://claude.ai for Claude and Claude Code, https://chatgpt.com for
+ChatGPT and https://vscode.dev for VS Code. The page for connecting an AI
+assistant shows which addresses are blocked.
+
+If a proxy only lets selected paths through to AI services, allow /mcp,
+/.well-known/, /api/oauth/token, /api/oauth/revoke, /api/oauth/jwks and
+/api/oauth/register. People open /api/oauth/authorize in their own browser.
+
 For the Linux archive, use --database-url-file with a mode 0600 file
 to supply a dedicated PostgreSQL 17 database. Enable pgvector and
 give its owner CREATEDB and CONNECT on the postgres maintenance database

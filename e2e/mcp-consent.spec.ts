@@ -1,4 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {expect,signInOwner,test} from './fixtures';
 import {captureScreen} from './screen-audit';
 
@@ -66,4 +67,51 @@ test('MCP consent heads the request with the return host before and after admini
   } finally {
     await page.request.patch('/api/admin/oauth/clients/'+client,{headers,data:{enabled:false}});
   }
+});
+
+test('consent names the site that describes the application and warns about a local return address',async ({page,baseURL})=>{
+  const headers=await signInOwner(page.request,baseURL!);
+  const described='https://claude.ai/oauth/claude-code-client-metadata';
+  const {Pool}=createRequire('/work/apps/api/package.json')('pg') as {Pool:new (options:{connectionString:string|undefined})=>{
+    query<T>(text:string,values:unknown[]):Promise<{rows:T[]}>;end():Promise<void>;
+  }};
+  const db=new Pool({connectionString:process.env.DATABASE_URL});
+  let client:string|undefined;
+  try {
+    const {rows:[row]}=await db.query<{id:string}>(`INSERT INTO oauth_clients(name,redirect_uris,domains,scopes,auth_method,dynamic_registration,
+      metadata_url,metadata_refresh_at,metadata_valid_until) VALUES('Помощник кладовщика','{http://localhost/callback}','{claude.ai,localhost}',
+      '{read,write,offline_access}','none',true,$1,now()+interval '1 hour',now()+interval '1 day') RETURNING id`,[described]);
+    client=row!.id;
+    const params=new URLSearchParams({client_id:described,redirect_uri:'http://localhost:51990/callback',scope:'read write offline_access',
+      response_type:'code',resource:new URL('/mcp',baseURL).href,code_challenge_method:'S256',code_challenge:randomBytes(32).toString('base64url')});
+    await page.goto('/api/oauth/authorize?'+params);
+    await expect(page.getByRole('heading',{level:1,name:'localhost:51990',exact:true})).toBeVisible();
+    await expect(page.getByText('claude.ai',{exact:true})).toBeVisible();
+    await expect(page.getByText('Ответ получит программа на вашем компьютере.',{exact:false})).toBeVisible();
+    await captureScreen(page,'mcp','consent-document');
+    await page.goto('/admin/oauth?section=apps');
+    await expect(page.getByText(described,{exact:true})).toBeVisible();
+    await page.request.patch('/api/admin/oauth/clients/'+client,{headers,data:{enabled:false}});
+    await page.goto('/oauth/consent?'+params);
+    await expect(page.getByRole('alert')).toContainText('описание приложения');
+    await expect(page.getByRole('button',{name:'Разрешить доступ'})).toHaveCount(0);
+    await captureScreen(page,'mcp','consent-document-blocked');
+  } finally {
+    if (client) await db.query('DELETE FROM oauth_clients WHERE id=$1',[client]);
+    await db.end();
+  }
+});
+
+test('the connection page copies the server address and opens Claude',async ({page,context,baseURL})=>{
+  await signInOwner(page.request,baseURL!);
+  await context.route('https://claude.ai/**',route=>route.fulfill({contentType:'text/html',body:'<textarea aria-label="URL"></textarea>'}));
+  await page.goto('/profile/mcp');
+  await captureScreen(page,'mcp','connect-claude');
+  const opened=page.waitForEvent('popup');
+  await page.getByRole('link',{name:'Скопировать адрес и открыть Claude'}).click();
+  const claude=await opened;
+  await expect(claude).toHaveURL('https://claude.ai/customize/connectors');
+  await claude.getByLabel('URL').focus();
+  await claude.keyboard.press('ControlOrMeta+V');
+  await expect(claude.getByLabel('URL')).toHaveValue(new URL('/mcp',baseURL).href);
 });

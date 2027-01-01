@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "La conexión está ocupada.",
   "Cookie registration is unavailable": "No está disponible el registro mediante cookies.",
   "Copy this work item in smaller groups": "Copia este elemento de trabajo en grupos más pequeños.",
+  "Could not load the application description": "No se pudo cargar la descripción de la aplicación.",
   "Could not complete outbound request": "No se pudo completar la solicitud saliente.",
   "Could not load manifest from this URL": "No se pudo cargar el manifiesto desde esta URL.",
   "Could not resolve outbound destination": "No se pudo resolver el destino de la solicitud saliente.",

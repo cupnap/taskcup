@@ -19,7 +19,7 @@ async function withdrawUntrusted(client:PoolClient,previous:McpSettings,next:Mcp
   type Registered=ClientDestinations & {id:string};
   let after:string|null=null;
   for(;;){
-    const batch:Registered[]=(await client.query<Registered>(`SELECT c.id,c.redirect_uris,c.client_uri
+    const batch:Registered[]=(await client.query<Registered>(`SELECT c.id,c.redirect_uris,c.client_uri,c.metadata_url
       FROM oauth_clients c WHERE c.owner_id IS NULL AND NOT c.approved AND ($1::uuid IS NULL OR c.id>$1)
       AND EXISTS (SELECT FROM oauth_grants g WHERE g.client_id=c.id AND g.revoked_at IS NULL)
       ORDER BY c.id LIMIT 256 FOR SHARE OF c`,[after])).rows;

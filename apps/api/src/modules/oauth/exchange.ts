@@ -8,6 +8,7 @@ import {Database,SignedPublic,tokenHash} from '../../core';
 import {ApiSecurity,ApiAdditionalResponse,ApiBody,ApiBodyMediaType,ApiResponse} from '../../core/api-schema';
 import {lockRegistrationPolicy,trustsClient,type ClientDestinations} from '../../core/mcp-registration';
 import {issuer,resourceIndicator} from '../../core/oauth-resources';
+import {clientIdentifier,clientMatch} from './client-identifier';
 import {consentGrant,credential,issueAccess} from './store';
 import {tokenActivity,type RecordTokenActivity} from './activity';
 import {clientAddress} from '../../core/client-address';
@@ -16,7 +17,7 @@ import {rotatedPair,refreshOverlapSeconds} from './rotation';
 import {OidcKeys} from './oidc';
 
 const short=z.string().min(1).max(2048).refine(value=>Array.from(value).every(c=>c.charCodeAt(0)>=32 && c.charCodeAt(0)!==127));
-const authentication=z.object({client_id:idSchema.optional(),client_secret:short.optional()});
+const authentication=z.object({client_id:clientIdentifier.optional(),client_secret:short.optional()});
 const tokenRequest=authentication.extend({
   resource:resourceIndicator.optional(),grant_type:short,code:short.optional(),redirect_uri:short.optional(),
   code_verifier:z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/).optional(),
@@ -65,9 +66,9 @@ async function authenticate(client:PoolClient,request:Request,body:z.output<type
   if (header && (body.client_id || body.client_secret)) throw new OAuthError('invalid_request');
   const [id,secret]=header?basicPair(header):[body.client_id,body.client_secret];
   const method=header?'client_secret_basic':secret?'client_secret_post':'none';
-  if (!idSchema.safeParse(id).success) throw invalidClient();
-  const {rows:[app]}=await client.query<App & ClientDestinations & {owner_id:string|null}>(`SELECT c.id,c.name,c.owner_id,c.redirect_uris,c.client_uri,c.auth_method,c.secret_hash,c.scopes,c.service_account_id,
-    oauth_client_allowed(c,p) AS allowed FROM oauth_clients c CROSS JOIN oauth_policy p WHERE c.id=$1 FOR SHARE OF c,p`,[id]);
+  if (!id || !clientIdentifier.safeParse(id).success) throw invalidClient();
+  const {rows:[app]}=await client.query<App & ClientDestinations & {owner_id:string|null}>(`SELECT c.id,c.name,c.owner_id,c.redirect_uris,c.client_uri,c.metadata_url,c.auth_method,c.secret_hash,c.scopes,c.service_account_id,
+    oauth_client_allowed(c,p) AS allowed FROM oauth_clients c CROSS JOIN oauth_policy p WHERE ${clientMatch(id)} FOR SHARE OF c,p`,[id]);
   const validSecret=timingSafeEqual(Buffer.from(tokenHash(secret??'')),Buffer.from(app?.secret_hash??'0'.repeat(64)));
   if (!app || app.auth_method!==method || (method!=='none' && !validSecret)) throw invalidClient();
   if (app.owner_id===null && app.allowed) app.allowed=trustsClient(app,await lockRegistrationPolicy(client));

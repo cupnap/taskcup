@@ -19,7 +19,7 @@ export class OAuthRetention extends Retention {
       counts.push(batch.rowCount??0);
     }
     const registrations=await this.db.transaction(async ({client})=>{
-      const {rows}=await client.query<{id:string}>(`SELECT c.id FROM oauth_clients c WHERE c.owner_id IS NULL AND NOT c.approved
+      const {rows}=await client.query<{id:string}>(`SELECT c.id FROM oauth_clients c WHERE c.owner_id IS NULL AND NOT c.approved AND (c.metadata_url IS NULL OR c.enabled)
         AND c.created_at<statement_timestamp()-interval '24 hours' AND NOT EXISTS(SELECT FROM oauth_grants g WHERE g.client_id=c.id)
         ORDER BY c.created_at,c.id LIMIT 1000 FOR UPDATE OF c SKIP LOCKED`);
       if(!rows.length) return 0;

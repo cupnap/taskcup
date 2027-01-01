@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "Bağlantı meşgul.",
   "Cookie registration is unavailable": "Çerezle kayıt kullanılamıyor.",
   "Copy this work item in smaller groups": "Bu iş kaydını daha küçük gruplar hâlinde kopyalayın.",
+  "Could not load the application description": "Uygulama açıklaması yüklenemedi.",
   "Could not complete outbound request": "Dışa giden istek tamamlanamadı.",
   "Could not load manifest from this URL": "Manifest bu URL'den yüklenemedi.",
   "Could not resolve outbound destination": "Dışa giden isteğin hedef adresi çözümlenemedi.",

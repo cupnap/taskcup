@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "Připojení je vytížené.",
   "Cookie registration is unavailable": "Registrace pomocí souboru cookie není dostupná.",
   "Copy this work item in smaller groups": "Zkopírujte tuto úlohu po menších skupinách.",
+  "Could not load the application description": "Popis aplikace se nepodařilo načíst.",
   "Could not complete outbound request": "Odchozí požadavek se nepodařilo dokončit.",
   "Could not load manifest from this URL": "Manifest se z této adresy URL nepodařilo načíst.",
   "Could not resolve outbound destination": "Nepodařilo se zjistit cílovou adresu odchozího požadavku.",

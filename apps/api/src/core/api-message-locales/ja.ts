@@ -236,6 +236,7 @@ const messages = {
   "Connection is busy": "接続は使用中です。",
   "Cookie registration is unavailable": "Cookie を使った登録は利用できません。",
   "Copy this work item in smaller groups": "この課題をコピーする際は、1 回あたりの対象を減らしてください。",
+  "Could not load the application description": "アプリケーションの説明を読み込めませんでした。",
   "Could not complete outbound request": "外部へのリクエストを完了できませんでした。",
   "Could not load manifest from this URL": "この URL からマニフェストを読み込めませんでした。",
   "Could not resolve outbound destination": "外部リクエストの送信先の名前を解決できませんでした。",

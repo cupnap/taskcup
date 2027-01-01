@@ -43,7 +43,8 @@ export function Applications({admin=false}:{admin?:boolean}) {
   function edit(item:Client|'new') {task.clear();setSecret(undefined);setDraft(item);}
   function moderate(item:Client,change:{approved:boolean}|{enabled:boolean}) {
     if ('approved' in change&&!change.approved&&!window.confirm(t('oauth.confirmUnapprove',{name:item.name}))) return;
-    void task.run(async()=>{await command('/admin/oauth/clients/'+item.id,'PATCH',change);refresh(v=>v+1);},'workspace.saved');
+    void task.run(async()=>{await command('/admin/oauth/clients/'+item.id,'PATCH',
+      'approved' in change&&change.approved?{...change,expected:{name:item.name,redirectUris:item.redirectUris,scopes:item.scopes}}:change);refresh(v=>v+1);},'workspace.saved');
   }
   function revokeAccess(item:Client) {
     if (!window.confirm(t('oauth.confirmRevokeApp',{name:item.name}))) return;
@@ -70,6 +71,7 @@ export function Applications({admin=false}:{admin?:boolean}) {
           <p className="muted">{[t(item.serviceAccountId?'oauth.bot':item.ownerId===null?'oauth.anonymousMcp':item.distributed?'oauth.distributed':'oauth.personal'),t(item.approved?'oauth.approved':'oauth.unapproved')].join(' · ')}</p>
           <div className="oauth-value"><span>{t('oauth.id')}</span><code>{item.id}</code></div>
           {admin&&item.ownerId&&<div className="oauth-value"><span>{t('integrations.owner')}</span>{item.ownerName&&<strong>{item.ownerName}</strong>}<code>{item.ownerId}</code></div>}
+          {item.metadataUrl&&<div className="oauth-value"><span>{t('oauth.metadataUrl')}</span><code>{item.metadataUrl}</code></div>}
           {item.clientUri&&<div className="oauth-value"><span>{t('oauth.site')}</span><code>{item.clientUri}</code></div>}
           {item.serviceAccountId&&<div className="oauth-value"><span>{t('oauth.bot')}</span><code>{item.serviceAccountId}</code></div>}
           {item.redirectUris.length>0&&<div className="oauth-value"><span>{t('oauth.callback')}</span>
